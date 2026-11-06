@@ -4,13 +4,13 @@ plugins {
 }
 
 android {
-    namespace = "com.bardo.bardogit"
+    namespace = "app.bardo"
     compileSdk {
         version = release(37)
     }
 
     defaultConfig {
-        applicationId = "com.bardo.bardogit"
+        applicationId = "app.bardo"
         minSdk = 26
         targetSdk = 37
         versionCode = 1

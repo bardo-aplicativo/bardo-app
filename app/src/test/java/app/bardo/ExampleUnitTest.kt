@@ -1,4 +1,4 @@
-package com.bardo.bardogit
+package app.bardo
 
 import org.junit.Test
 

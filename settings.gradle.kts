@@ -22,6 +22,6 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Bardogit"
+rootProject.name = "Bardo"
 include(":app")
  
