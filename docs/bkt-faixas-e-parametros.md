@@ -17,7 +17,7 @@ Para Identidade (estados do Tom) e Pesquisa de UX (falas do Tom). Cada acorde te
 | Acerto por sorte (P-guess) | 0,25 |
 | Erro por descuido (P-slip) | 0,10 |
 
-Na prática: um aluno que começa do zero chega a **Domina depois de 4 acertos seguidos[⁴](#4-simulação-própria)**. Um erro isolado depois disso não o tira de Domina; dois erros seguidos, sim.
+Na prática: um aluno que começa do zero chega a **Domina depois de 4 acertos seguidos[⁴](#4-simulação-própria)**. Um erro logo depois de chegar lá o devolve a Está aprendendo (0,97 cai para 0,85[⁴](#4-simulação-própria)). A partir do 5º acerto seguido, um erro isolado já não o tira de Domina; dois erros seguidos, sim.
 
 ## O que conta como uma tentativa
 
@@ -49,7 +49,7 @@ Os dois valores respeitam a trava de sanidade do CLAUDE.md: P-guess e P-slip fic
 | --- | --- | --- |
 | Não domina | 0 a 0,40 | Um acerto isolado logo no começo leva o número a 0,36[⁴](#4-simulação-própria) e o aluno continua aqui. Com P-guess em 0,25, um acerto sozinho ainda pode ter sido sorte. |
 | Está aprendendo | 0,40 a 0,95 | Dois acertos seguidos (0,70[⁴](#4-simulação-própria)) já trazem o aluno para cá. É a faixa em que ele passa a maior parte do tempo. |
-| Domina | a partir de 0,95 | 0,95[²](#2-kelly-wang-thompson-e-heffernan-2015) é o corte clássico do BKT, usado desde os primeiros trabalhos de Corbett e Anderson. Um erro isolado depois de dominar não tira o aluno daqui (0,99[⁴](#4-simulação-própria) cai para 0,96[⁴](#4-simulação-própria)). |
+| Domina | a partir de 0,95 | 0,95[²](#2-kelly-wang-thompson-e-heffernan-2015) é o corte clássico do BKT, usado desde os primeiros trabalhos de Corbett e Anderson. Um erro isolado depois de 5 acertos seguidos não tira o aluno daqui (0,99[⁴](#4-simulação-própria) cai para 0,96[⁴](#4-simulação-própria)). Mas um erro logo após o 4º acerto, quando ele acabou de chegar, o devolve a Está aprendendo (0,97 cai para 0,85[⁴](#4-simulação-própria)). |
 
 **Um aviso para a Identidade:** um aluno que alterna acerto e erro fica oscilando entre Não domina e Está aprendendo a cada tentativa (0,36 → 0,16 → 0,47 → 0,19 → 0,52[⁴](#4-simulação-própria)). Se o Tom mudar de estado toda vez, vai parecer instável. Sugestão para a Tutoria: o Tom só muda de estado depois de duas tentativas seguidas na faixa nova.
 

@@ -128,7 +128,7 @@ A Tutoria e a Interface usam estas faixas, nunca o número cru, para decidir e p
 
 Os limites ficam em `app.bardo.learner.bkt.MasteryBands`.
 
-> Com esses valores, um aluno que começa do zero chega a Domina depois de 4 acertos seguidos. Um erro isolado depois disso não o tira de Domina; dois erros seguidos, sim.
+> Com esses valores, um aluno que começa do zero chega a Domina depois de 4 acertos seguidos (0,97). Um erro logo em seguida o devolve a Está aprendendo (0,85). A partir do 5º acerto seguido (0,99), um erro isolado já não o tira de Domina (0,96); dois erros seguidos, sim (0,78).
 
 Justificativas, simulações e como saber se os valores precisam de ajuste: `docs/bkt-faixas-e-parametros.md`.
 
