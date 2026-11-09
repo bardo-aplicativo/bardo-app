@@ -78,12 +78,21 @@ Decidido em 2026-11-06. O Bardo mantém o **TarsosDSP** para detectar notas e, p
 | Alternativa descartada | Reescrever o YIN em Kotlin puro. Só faria sentido para rodar em iOS, que está fora do escopo. |
 | Fonte de áudio | `MediaRecorder.AudioSource.VOICE_RECOGNITION` (sem redução de ruído e sem ganho automático). |
 | 6ª corda (mi grave, ~82 Hz) | O microfone do celular capta mal abaixo de 100 Hz, então o erro de oitava não é bug. Como o app sabe a nota esperada, uma detecção em ~2× a frequência esperada conta como acerto. |
+| Implementação | `TarsosPitchDetector`, em `app.bardo.domain.audio`, implementa `PitchDetector`. Algoritmo padrão: YIN. |
+| Dependência | `be.tarsos.dsp:core:2.5`, do repositório Maven `https://mvn.0110.be/releases`. Só o módulo `core`: o `jvm` serve para computador e não funciona no Android. |
+| Valores provisórios | Confiança mínima `0.85` e silêncio abaixo de RMS `0.01`, em `TarsosPitchDetector`. Trocar pelos medidos no roteiro com violão real. |
 
 Regras:
 - O arquivo `LICENSE` (GPL-3.0) fica na raiz do repositório.
 - Não adicione dependências com licença incompatível com a GPL-3.0. Na dúvida, pare e pergunte.
 - A GPL cobre o código. Fontes, ícones e imagens mantêm as licenças próprias deles.
 - O resto do app acessa a detecção só pela interface `PitchDetector`, em `app.bardo.domain.audio`. Nada fora desse pacote importa classes do TarsosDSP.
+- Exceção temporária: a tela de teste `app.bardo.ui.dev.TarsosTestScreen` usa o `TarsosPitchDetector` diretamente, para mostrar o painel de diagnóstico. Ela não importa o TarsosDSP.
+
+> Tela de teste **temporária**: até as primeiras telas reais existirem, o app abre na tela de teste do TarsosDSP.
+> Ela não faz parte do design. Remover (ou mover para um menu de desenvolvedor) quando o teste com violão terminar.
+
+Roteiro do teste com violão real e o que cada arquivo faz: `docs/teste-tarsos.md`.
 
 ---
 
