@@ -1,0 +1,243 @@
+# CLAUDE.md — Bardo
+
+> Leia este arquivo inteiro antes de escrever qualquer código neste repositório.
+> Ele registra decisões já tomadas entre as equipes. Não reabra essas decisões no código:
+> se algo aqui parecer errado, **pare e pergunte** em vez de "corrigir" por conta própria.
+
+Itens marcados com `⏳ PENDENTE` ainda não foram decididos. Enquanto estiverem pendentes,
+não invente um valor: use o placeholder indicado e avise no PR.
+
+---
+
+## 1. O que é o Bardo
+
+O Bardo é um app Android que ensina violão para iniciantes, ouvindo o aluno tocar pelo microfone.
+Ele funciona como um **sistema tutor inteligente**: modela o que o aluno já domina e escolhe o próximo exercício a partir disso.
+Projeto da disciplina de Design Digital, feito por equipes de estudantes de Design, com o Claude como líder técnico.
+
+**Stack:** Kotlin · Jetpack Compose · Android (minSdk a definir no `build.gradle`) · designs vindos do Figma via MCP · repositório `bardo-aplicativo/bardo-app` no GitHub · contas de usuário para salvar e sincronizar progresso.
+
+**Plataforma e licença:** só Android (iOS fora do escopo) · código aberto sob GPL-3.0. Ver seção 4.
+
+---
+
+## 2. Arquitetura: as quatro camadas do tutor
+
+O app segue o modelo clássico de sistema tutor inteligente. Cada camada tem um pacote próprio e
+**só conversa com as vizinhas pelas interfaces públicas** descritas abaixo.
+
+| Camada | Pacote | O que mora aqui | O que NÃO mora aqui |
+|---|---|---|---|
+| **Domínio** | `app.bardo.domain` | O conhecimento de violão: notas, cordas, acordes, trastes, afinação, o catálogo de habilidades (*skills*) e os pré-requisitos entre elas. Também a **detecção de áudio** (captura do microfone e identificação de nota, uma corda por vez; ver seções 3 e 4). | Nada sobre o aluno específico. Nada de UI. |
+| **Tutoria** | `app.bardo.tutoring` | A pedagogia: qual exercício vem depois, quando dar dica, quando revisar, quando avançar de faixa de maestria. Lê o modelo do aluno e o catálogo do domínio e decide. | Cálculo de probabilidade (isso é do Aluno). Desenho de tela. |
+| **Aluno** | `app.bardo.learner` | O modelo do aluno: estado de maestria por habilidade (**BKT**), histórico de tentativas, persistência local e sincronização com a conta. | Regras pedagógicas. Conhecimento musical. |
+| **Interface** | `app.bardo.ui` | Telas em Compose, componentes, tema (cores, tipografia), navegação, feedback visual e sonoro. | Lógica de decisão. A UI **mostra** o que a Tutoria decidiu; nunca decide sozinha. |
+
+Fluxo de uma tentativa:
+
+```
+Microfone → [Domínio: detecção] → resultado (acertou/errou + o que tocou)
+         → [Aluno: BKT atualiza P(domínio)] → [Tutoria: decide próximo passo]
+         → [Interface: mostra feedback e próximo exercício]
+```
+
+Regras:
+- A Interface nunca importa nada de `learner` diretamente; ela recebe estado via ViewModel que fala com `tutoring`.
+- O Domínio não conhece o Aluno. Detecção de áudio devolve um resultado; quem interpreta é a Tutoria.
+- Lógica nova vai na camada certa mesmo que "fique mais fácil" colocar em outra.
+
+---
+
+## 3. Decisão: corda vs acorde
+
+Decidido em 2026-11-06, para a primeira versão. A unidade básica de detecção é a **corda**:
+o aluno monta o acorde, toca as cordas uma a uma e o app confere cada uma.
+
+| Aspecto | Decisão |
+|---|---|
+| Motivo | Usa a detecção monofônica já validada, sem o risco da polifônica. O feedback por corda ensina mais que "certo ou errado". |
+| Domínio | Cada acorde é uma lista de 6 cordas, cada uma com casa, dedo e nota esperada, ou "não tocar" (X). |
+| Detecção de áudio | Uma nota por vez. Devolve, por corda: acertou/errou, tipo de erro (corda solta, outra nota, abafada, quase certa), nota ouvida e nota esperada. |
+| BKT | A habilidade é o **acorde inteiro**: um P(L) por acorde. O resultado de cada corda fica no histórico, para as dicas da Tutoria. Ver seção 5. |
+
+> Fora da v1: avaliar o acorde tocado de uma vez, troca de acordes no tempo da música, ritmo e batida.
+> A "prática livre" do acorde inteiro, no fim do exercício, **não é avaliada**. O código não deve fingir que avalia.
+
+Detalhes da decisão e lista de telas: `docs/decisao-corda-por-corda.md`.
+
+---
+
+## 4. Decisão: biblioteca de áudio e licença
+
+Decidido em 2026-11-06. O Bardo mantém o **TarsosDSP** para detectar notas e, por isso, adota a
+**GPL-3.0** de propósito: o código do app é aberto.
+
+| Aspecto | Decisão |
+|---|---|
+| Motivo | O TarsosDSP já está validado com violão real, o prazo é curto e a licença combina com um projeto acadêmico aberto. |
+| Alternativa descartada | Reescrever o YIN em Kotlin puro. Só faria sentido para rodar em iOS, que está fora do escopo. |
+| Fonte de áudio | `MediaRecorder.AudioSource.VOICE_RECOGNITION` (sem redução de ruído e sem ganho automático). |
+| 6ª corda (mi grave, ~82 Hz) | O microfone do celular capta mal abaixo de 100 Hz, então o erro de oitava não é bug. Como o app sabe a nota esperada, uma detecção em ~2× a frequência esperada conta como acerto. |
+| Implementação | `TarsosPitchDetector`, em `app.bardo.domain.audio`, implementa `PitchDetector`. Algoritmo padrão: YIN. |
+| Dependência | `be.tarsos.dsp:core:2.5`, do repositório Maven `https://mvn.0110.be/releases`. Só o módulo `core`: o `jvm` serve para computador e não funciona no Android. |
+| Valores provisórios | Confiança mínima `0.85` e silêncio abaixo de RMS `0.01`, em `TarsosPitchDetector`; tolerâncias de `30` cents (corda certa) e `80` cents (quase certa), em `StringChecker`. Trocar pelos medidos no roteiro com violão real. |
+
+Regras:
+- O arquivo `LICENSE` (GPL-3.0) fica na raiz do repositório.
+- Não adicione dependências com licença incompatível com a GPL-3.0. Na dúvida, pare e pergunte.
+- A GPL cobre o código. Fontes, ícones e imagens mantêm as licenças próprias deles.
+- O resto do app acessa a detecção só pela interface `PitchDetector`, em `app.bardo.domain.audio`. Nada fora desse pacote importa classes do TarsosDSP.
+- Exceção temporária: a tela de teste `app.bardo.ui.dev.TarsosTestScreen` usa o `TarsosPitchDetector` diretamente, para mostrar o painel de diagnóstico. Ela não importa o TarsosDSP.
+
+> Tela de teste **temporária**: até as primeiras telas reais existirem, o app abre na tela de teste do TarsosDSP.
+> Ela não faz parte do design. Remover (ou mover para um menu de desenvolvedor) quando o teste com violão terminar.
+
+Roteiro do teste com violão real e o que cada arquivo faz: `docs/teste-tarsos.md`.
+
+---
+
+## 5. Modelo do aluno: BKT e faixas de maestria
+
+Usamos **Bayesian Knowledge Tracing (BKT)** por habilidade, e a habilidade é o **acorde**.
+Valores decididos em 2026-11-06. Os mesmos quatro valores valem para todos os acordes na v1:
+
+| Parâmetro | Significado | Valor aprovado |
+|---|---|---|
+| `pInit` — P(L₀) | Probabilidade de o aluno já dominar a habilidade antes de praticar | `0.10` |
+| `pTransit` — P(T) | Probabilidade de aprender a habilidade a cada oportunidade | `0.10` |
+| `pGuess` — P(G) | Probabilidade de acertar sem dominar (chute / sorte) | `0.25` |
+| `pSlip` — P(S) | Probabilidade de errar mesmo dominando (escorregão) | `0.10` |
+
+> Os valores ficam **só** em `app.bardo.learner.bkt.BktParams`. Nunca repita números soltos pelo código.
+> Restrição de sanidade, validada em teste: `pGuess < 0.5` e `pSlip < 0.5` (senão o modelo degenera).
+
+O que conta como tentativa:
+- **Uma tentativa** é uma passada completa pelas cordas do acorde, até a tela de resumo.
+- **Acerto:** todas as cordas que devem soar saíram certas na primeira vez, sem "repetir esta corda" nem "pular".
+- **Erro:** qualquer outra coisa.
+- "Refazer só as erradas" e a prática livre **não contam** como tentativa.
+
+Atualização após cada tentativa (não alterar sem aprovação, ver seção 7):
+
+```
+se acertou:  P(L|obs) = P(L)(1−S) / [P(L)(1−S) + (1−P(L))G]
+se errou:    P(L|obs) = P(L)S     / [P(L)S     + (1−P(L))(1−G)]
+depois:      P(L)ₙ₊₁  = P(L|obs) + (1 − P(L|obs)) · T
+```
+
+### Faixas de maestria
+
+A Tutoria e a Interface usam estas faixas, nunca o número cru, para decidir e para exibir progresso.
+
+| Faixa | Nome exibido | Intervalo de P(L) | Comportamento da Tutoria |
+|---|---|---|---|
+| 1 | Não domina | `0 ≤ P(L) < 0.40` | `⏳ PENDENTE` |
+| 2 | Está aprendendo | `0.40 ≤ P(L) < 0.95` | `⏳ PENDENTE` |
+| Dominado | Domina | `P(L) ≥ 0.95` | `⏳ PENDENTE` |
+
+Os limites ficam em `app.bardo.learner.bkt.MasteryBands`.
+
+> Com esses valores, um aluno que começa do zero chega a Domina depois de 4 acertos seguidos (0,97). Um erro logo em seguida o devolve a Está aprendendo (0,85). A partir do 5º acerto seguido (0,99), um erro isolado já não o tira de Domina (0,96); dois erros seguidos, sim (0,78).
+
+Justificativas, simulações e como saber se os valores precisam de ajuste: `docs/bkt-faixas-e-parametros.md`.
+
+---
+
+## 6. Identidade visual: paleta e tipografia
+
+`⏳ PENDENTE` — aguardando a equipe de Identidade entregar a versão que **passa no teste de contraste**
+(WCAG 2.1 AA: 4.5:1 para texto normal, 3:1 para texto grande e componentes de UI).
+
+Até lá:
+- Use apenas os tokens do tema (`BardoTheme`, `MaterialTheme.colorScheme`, `MaterialTheme.typography`).
+- **Nunca** escreva cor ou fonte direto no componente (`Color(0xFF…)`, `FontFamily(...)` fora do tema).
+- Assim, quando a paleta chegar, a troca acontece em um único arquivo.
+
+Quando for aprovada, registrar aqui:
+
+| Token | Hex | Uso | Contraste sobre fundo |
+|---|---|---|---|
+| `primary` | | | |
+| `onPrimary` | | | |
+| `background` | | | |
+| `onBackground` | | | |
+| `surface` | | | |
+| `error` | | | |
+
+| Estilo | Fonte | Peso | Tamanho / altura de linha |
+|---|---|---|---|
+| `displayLarge` | | | |
+| `titleMedium` | | | |
+| `bodyLarge` | | | |
+| `labelLarge` | | | |
+
+Fonte de verdade: o arquivo de Figma da Identidade. Ao importar via MCP, os valores do Figma
+viram tokens em `app.bardo.ui.theme`, nunca valores locais em telas.
+
+---
+
+## 7. Zonas protegidas: ninguém mexe sem avisar
+
+Mudanças nestas áreas exigem **aviso prévio no canal da equipe e aprovação de quem é responsável** antes do merge.
+Se uma tarefa tocar nelas, o Claude deve parar, explicar o que pretende mudar e esperar confirmação.
+
+| Área | Onde fica | Por quê |
+|---|---|---|
+| **Detecção de áudio** | `app.bardo.domain.audio` | Afinada à mão com gravações reais; uma mudança pequena quebra o reconhecimento para todo mundo. |
+| **BKT** | `app.bardo.learner.bkt` | Parâmetros, fórmula e faixas definem toda a progressão pedagógica. Mudança aqui muda o que todo aluno vê. |
+| **Integração** | contas, sincronização, `build.gradle`, CI, dependências, `AndroidManifest.xml` | Afeta todas as equipes ao mesmo tempo e é onde os conflitos de merge doem mais. |
+
+Também vale para estas áreas:
+- Nada de refatoração "de passagem". Corrija o que a tarefa pede e mais nada.
+- Toda mudança vem com teste que mostre o comportamento antes e depois.
+- Não adicione dependências novas sem aprovação, e nunca com licença incompatível com a GPL-3.0 (seção 4).
+
+---
+
+## 8. Convenções de nomes
+
+### Arquivos e código (padrão Kotlin)
+- Classes, objetos, interfaces e telas: `PascalCase` → `PitchDetector.kt`, `LessonScreen.kt`
+- Funções e variáveis: `camelCase` → `updateMastery()`, `pSlip`
+- Constantes: `UPPER_SNAKE_CASE` → `MIN_CONFIDENCE`
+- Um arquivo por classe pública; o nome do arquivo é o nome da classe.
+- Sufixos por papel: `…Screen` (tela Compose), `…ViewModel`, `…Repository`, `…UseCase`, `…Test`.
+- Recursos Android (`res/`): `snake_case` com prefixo de tipo → `ic_tuner.xml`, `bg_lesson_card.xml`.
+- Código, nomes e comentários de código em **inglês**; textos que o usuário vê em **português**, sempre em `strings.xml`, nunca escritos direto na tela.
+
+### Pastas
+```
+app/src/main/java/app/bardo/
+├── domain/      # conhecimento de violão + audio/
+├── tutoring/    # decisões pedagógicas
+├── learner/     # modelo do aluno + bkt/ + sync
+└── ui/          # telas, componentes, theme/
+app/src/test/    # testes unitários, espelhando os pacotes acima
+docs/            # decisões registradas, diagramas
+```
+Pastas e pacotes em minúsculas, sem hífen nem underline.
+
+### Branches
+Formato: `tipo/descricao-curta-em-kebab-case`
+
+| Tipo | Quando usar | Exemplo |
+|---|---|---|
+| `feat/` | nova funcionalidade | `feat/tela-afinador` |
+| `fix/` | correção de bug | `fix/crash-microfone-negado` |
+| `design/` | mudança visual vinda do Figma | `design/paleta-contraste-aa` |
+| `refactor/` | reorganização sem mudar comportamento | `refactor/separar-viewmodel-licao` |
+| `docs/` | documentação, inclusive este arquivo | `docs/decisao-corda-acorde` |
+| `chore/` | build, dependências, configuração | `chore/atualizar-compose` |
+
+- Nunca commitar direto na `main`. Tudo entra por Pull Request.
+- Mensagens de commit no mesmo padrão: `feat: adiciona tela do afinador`.
+
+---
+
+## 9. Como o Claude deve trabalhar aqui
+
+- Antes de codar, diga em qual camada a mudança vai e por quê.
+- Prefira mudanças pequenas e revisáveis a PRs enormes.
+- Explique os passos em linguagem simples: parte da equipe não programa e vai rodar o projeto pelo Android Studio.
+- Se esbarrar em um `⏳ PENDENTE` ou em uma zona protegida, pare e pergunte.
+- Quando uma decisão pendente for tomada, atualize este arquivo no mesmo PR que a implementa.
