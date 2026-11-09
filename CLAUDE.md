@@ -80,7 +80,7 @@ Decidido em 2026-11-06. O Bardo mantém o **TarsosDSP** para detectar notas e, p
 | 6ª corda (mi grave, ~82 Hz) | O microfone do celular capta mal abaixo de 100 Hz, então o erro de oitava não é bug. Como o app sabe a nota esperada, uma detecção em ~2× a frequência esperada conta como acerto. |
 | Implementação | `TarsosPitchDetector`, em `app.bardo.domain.audio`, implementa `PitchDetector`. Algoritmo padrão: YIN. |
 | Dependência | `be.tarsos.dsp:core:2.5`, do repositório Maven `https://mvn.0110.be/releases`. Só o módulo `core`: o `jvm` serve para computador e não funciona no Android. |
-| Valores provisórios | Confiança mínima `0.85` e silêncio abaixo de RMS `0.01`, em `TarsosPitchDetector`. Trocar pelos medidos no roteiro com violão real. |
+| Valores provisórios | Confiança mínima `0.85` e silêncio abaixo de RMS `0.01`, em `TarsosPitchDetector`; tolerâncias de `30` cents (corda certa) e `80` cents (quase certa), em `StringChecker`. Trocar pelos medidos no roteiro com violão real. |
 
 Regras:
 - O arquivo `LICENSE` (GPL-3.0) fica na raiz do repositório.
