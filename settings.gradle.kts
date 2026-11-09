@@ -19,6 +19,11 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        // TarsosDSP is published only in its author's own Maven repository.
+        maven {
+            url = uri("https://mvn.0110.be/releases")
+            content { includeGroup("be.tarsos.dsp") }
+        }
     }
 }
 
