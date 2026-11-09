@@ -7,6 +7,10 @@ on:
     branches: [main]
   workflow_dispatch:
 
+# O CI só lê o repositório: não consegue alterar código nem branches.
+permissions:
+  contents: read
+
 jobs:
   testes-unitarios:
     name: Testes unitários (sem celular)
