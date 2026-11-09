@@ -1,6 +1,11 @@
 <resources>
     <string name="app_name">Bardo</string>
 
+    <!-- Mastery bands (app.bardo.learner.bkt.MasteryBand). Limits in CLAUDE.md, section 5. -->
+    <string name="mastery_band_not_mastered">Não domina</string>
+    <string name="mastery_band_learning">Está aprendendo</string>
+    <string name="mastery_band_mastered">Domina</string>
+
     <!-- TarsosDSP test screen (temporary, see docs/teste-tarsos.md) -->
     <string name="tarsos_test_title">Teste do TarsosDSP</string>
     <string name="tarsos_test_instructions">Toque uma corda solta de cada vez, perto do microfone.</string>
