@@ -29,6 +29,8 @@ A fonte de áudio agora é `VOICE_RECOGNITION` (sem redução de ruído e sem ga
 
 **Teste com violão**: rode o app em um **celular real**. O microfone do emulador não é confiável para esse teste.
 
+**Onde baixar o app de teste:** a cada mudança na `main`, depois que todos os testes passam, o GitHub publica uma versão de teste numerada (teste-1, teste-2...) na página [Releases](https://github.com/bardo-aplicativo/bardo-app/releases) do repositório. Cada versão traz o arquivo `.apk`, a lista do que mudou desde a anterior e as instruções de instalação. Anote na tabela abaixo o número da versão testada. Antes de instalar uma versão nova, desinstale a anterior: cada uma sai com uma assinatura diferente.
+
 ## Roteiro de teste
 
 Afine o violão antes com um afinador confiável (app de afinador ou afinador de clip). Esse afinador é a referência de comparação.
@@ -42,14 +44,14 @@ Afine o violão antes com um afinador confiável (app de afinador ou afinador de
 
 Tabela para anotar:
 
-| Corda | Esperado | Nota exibida | Cents | Estável? | Algoritmo | Celular | Ambiente |
-|---|---|---|---|---|---|---|---|
-| 6ª | E2 (82,41 Hz) | | | | | | |
-| 5ª | A2 (110,00 Hz) | | | | | | |
-| 4ª | D3 (146,83 Hz) | | | | | | |
-| 3ª | G3 (196,00 Hz) | | | | | | |
-| 2ª | B3 (246,94 Hz) | | | | | | |
-| 1ª | E4 (329,63 Hz) | | | | | | |
+| Corda | Esperado | Nota exibida | Cents | Estável? | Algoritmo | Celular | Ambiente | Versão |
+|---|---|---|---|---|---|---|---|---|
+| 6ª | E2 (82,41 Hz) | | | | | | | |
+| 5ª | A2 (110,00 Hz) | | | | | | | |
+| 4ª | D3 (146,83 Hz) | | | | | | | |
+| 3ª | G3 (196,00 Hz) | | | | | | | |
+| 2ª | B3 (246,94 Hz) | | | | | | | |
+| 1ª | E4 (329,63 Hz) | | | | | | | |
 
 ## Como interpretar
 
