@@ -1,4 +1,4 @@
-package com.bardo.bardogit.ui.theme
+package app.bardo.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
