@@ -1,0 +1,52 @@
+package app.bardo.ui.components
+
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import app.bardo.R
+
+/**
+ * The yellow pill button from Figma ("Entrar", "Avançar", "Confirmar"...).
+ * While [loading] it shows a spinner instead of the text and ignores taps.
+ */
+@Composable
+fun BardoPrimaryButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    loading: Boolean = false,
+) {
+    val colors = MaterialTheme.colorScheme
+    val loadingDescription = stringResource(R.string.loading)
+    Button(
+        onClick = { if (!loading) onClick() },
+        modifier = modifier.fillMaxWidth().height(56.dp),
+        shape = RoundedCornerShape(32.dp),
+        colors = ButtonDefaults.buttonColors(containerColor = colors.secondary, contentColor = colors.onSecondary),
+        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 16.dp),
+    ) {
+        if (loading) {
+            CircularProgressIndicator(
+                modifier = Modifier.size(24.dp).semantics { contentDescription = loadingDescription },
+                color = colors.onSecondary,
+                strokeWidth = 3.dp,
+            )
+        } else {
+            Text(text = text, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center)
+        }
+    }
+}

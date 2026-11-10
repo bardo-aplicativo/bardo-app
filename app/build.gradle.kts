@@ -44,6 +44,9 @@ dependencies {
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
+    // Screens and navigation between them (Apache 2.0, compatible with GPL-3.0).
+    implementation(libs.androidx.lifecycle.viewmodel.compose)
+    implementation(libs.androidx.navigation.compose)
     // Pitch detection (GPL-3.0). Only the "core" module: "jvm" is for desktop and does not work on Android.
     implementation(libs.tarsos.dsp.core)
     testImplementation(libs.junit)

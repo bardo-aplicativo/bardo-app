@@ -1,34 +1,61 @@
 package app.bardo.ui.theme
 
 import androidx.compose.material3.Typography
+import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import app.bardo.R
 
-// Set of Material typography styles to start with
-val Typography = Typography(
-    bodyLarge = TextStyle(
-        fontFamily = FontFamily.Default,
-        fontWeight = FontWeight.Normal,
-        fontSize = 16.sp,
-        lineHeight = 24.sp,
-        letterSpacing = 0.5.sp
-    )
-    /* Other default text styles to override
-    titleLarge = TextStyle(
-        fontFamily = FontFamily.Default,
-        fontWeight = FontWeight.Normal,
-        fontSize = 22.sp,
-        lineHeight = 28.sp,
-        letterSpacing = 0.sp
-    ),
-    labelSmall = TextStyle(
-        fontFamily = FontFamily.Default,
-        fontWeight = FontWeight.Medium,
-        fontSize = 11.sp,
-        lineHeight = 16.sp,
-        letterSpacing = 0.5.sp
-    )
-    */
+// Fonts and text styles read from the Figma screens. PROVISIONAL, like Color.kt (CLAUDE.md, section 6).
+// The font files are variable fonts from Google Fonts (SIL Open Font License 1.1, copies in
+// assets/licenses). One file per family; the weight is picked with a variation setting.
+
+@OptIn(ExperimentalTextApi::class)
+private fun variableFont(resId: Int, weight: FontWeight) =
+    Font(resId, weight, variationSettings = FontVariation.Settings(FontVariation.weight(weight.weight)))
+
+/** Figma "Fredoka": titles. */
+private val Fredoka = FontFamily(variableFont(R.font.fredoka, FontWeight.SemiBold))
+
+/** Figma "Onest": body text, labels and buttons. */
+private val Onest = FontFamily(
+    variableFont(R.font.onest, FontWeight.Normal),
+    variableFont(R.font.onest, FontWeight.SemiBold),
 )
+
+/** Figma "Inter": only the links "Crie uma." and "Clique aqui.". */
+private val Inter = FontFamily(
+    variableFont(R.font.inter, FontWeight.SemiBold),
+    variableFont(R.font.inter, FontWeight.Bold),
+)
+
+// Figma "Body" has letter spacing 2 (%), i.e. 0.02em.
+private val BodyLetterSpacing = 0.02.em
+
+val Typography = Typography(
+    // Figma "H1": "Bem vindo de volta, Usuário Bardo!"
+    headlineLarge = TextStyle(fontFamily = Fredoka, fontWeight = FontWeight.SemiBold, fontSize = 32.sp, lineHeight = 38.4.sp),
+    // Figma "H2": onboarding texts.
+    headlineMedium = TextStyle(fontFamily = Fredoka, fontWeight = FontWeight.SemiBold, fontSize = 28.sp, lineHeight = 36.4.sp),
+    // Figma "H3": "Esqueceu sua senha?", "Redefinindo sua senha".
+    headlineSmall = TextStyle(fontFamily = Fredoka, fontWeight = FontWeight.SemiBold, fontSize = 24.sp, lineHeight = 28.8.sp),
+    // Figma "Body".
+    bodyLarge = TextStyle(fontFamily = Onest, fontWeight = FontWeight.Normal, fontSize = 16.sp, lineHeight = 19.2.sp, letterSpacing = BodyLetterSpacing),
+    // Smaller body text for messages under fields (not in Figma: error/help texts).
+    bodyMedium = TextStyle(fontFamily = Onest, fontWeight = FontWeight.Normal, fontSize = 14.sp, lineHeight = 18.sp),
+    // Figma "Button".
+    labelLarge = TextStyle(fontFamily = Onest, fontWeight = FontWeight.SemiBold, fontSize = 20.sp, lineHeight = 24.sp),
+    // Figma "Body Medium": field labels ("E-mail", "Senha").
+    labelMedium = TextStyle(fontFamily = Onest, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, lineHeight = 24.sp),
+)
+
+/** Figma: "Crie uma." (Inter Semi Bold 16, line height 16). */
+val LinkSemiBoldStyle = TextStyle(fontFamily = Inter, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, lineHeight = 16.sp, letterSpacing = 0.004.em)
+
+/** Figma: "Clique aqui." (Inter Bold 16, line height 19.2). */
+val LinkBoldStyle = TextStyle(fontFamily = Inter, fontWeight = FontWeight.Bold, fontSize = 16.sp, lineHeight = 19.2.sp, letterSpacing = BodyLetterSpacing)

@@ -38,4 +38,61 @@
     <string name="tarsos_test_analysis_time_value">%1$.2f ms (limite ≈ 23 ms)</string>
     <string name="tarsos_test_analyses_per_second">Análises por segundo</string>
     <string name="tarsos_test_clear">Limpar leituras</string>
+
+    <!-- Shared by the login screens (app.bardo.ui.components, app.bardo.ui.auth) -->
+    <string name="logo_description">Bardo</string>
+    <string name="mascot_description">Pombo Musical, o mascote do Bardo</string>
+    <string name="back">Voltar</string>
+    <string name="loading">Carregando</string>
+    <string name="show_password">Mostrar senha</string>
+    <string name="hide_password">Ocultar senha</string>
+
+    <!-- Onboarding (Figma: Onboarding 1 to 3) -->
+    <string name="onboarding_1_title">Olá, seja bem-vindo ao</string>
+    <string name="onboarding_2_title">Eu sou o seu Pombo Musical!</string>
+    <string name="onboarding_2_highlight">E estou aqui para te acompanhar na sua jornada.</string>
+    <string name="onboarding_3_title">Aqui, nós vamos trabalhar juntinhos.</string>
+    <string name="onboarding_3_highlight">Com aulas, feedbacks e muita prática.</string>
+    <string name="onboarding_next">Toque para continuar</string>
+
+    <!-- Login (Figma: Entrar 1 to 3) -->
+    <string name="welcome_back_title">Bem vindo de volta, Usuário Bardo!</string>
+    <string name="sign_in">Entrar</string>
+    <string name="no_account">Não tem uma conta?</string>
+    <string name="create_account">Crie uma.</string>
+    <string name="email_label">E-mail</string>
+    <string name="email_placeholder">bardopombo@gmail.com</string>
+    <string name="next">Avançar</string>
+    <string name="or_sign_in_with">Ou entrar com</string>
+    <string name="sign_in_with_google">Entrar com Google</string>
+    <string name="sign_in_with_apple">Entrar com Apple</string>
+    <string name="sign_in_with_facebook">Entrar com Facebook</string>
+    <string name="password_label">Senha</string>
+    <string name="forgot_password_question">Esqueceu a senha?</string>
+    <string name="forgot_password_link">Clique aqui.</string>
+
+    <!-- Forgot password (Figma: Esqueci a senha 1 to 3) -->
+    <string name="forgot_password_title">Esqueceu sua senha?</string>
+    <string name="forgot_password_body">Insira seu e-mail e vamos lhe enviar instruções para redefinir a sua senha.</string>
+    <string name="resend_email">Reenviar e-mail</string>
+    <string name="reset_email_sent">Enviamos as instruções para %1$s.</string>
+    <string name="reset_open_link_test">Abrir o link do e-mail (teste)</string>
+    <string name="reset_password_title">Redefinindo sua senha</string>
+    <string name="new_password_label">Nova senha</string>
+    <string name="confirm_password_label">Confirme a senha</string>
+    <string name="confirm">Confirmar</string>
+
+    <!-- Messages that were not in Figma (error states, "coming soon") -->
+    <string name="error_email_empty">Digite seu e-mail.</string>
+    <string name="error_email_invalid">Este e-mail não parece válido. Confira se ele tem @ e ponto.</string>
+    <string name="error_password_empty">Digite sua senha.</string>
+    <string name="error_password_too_short">A senha precisa ter pelo menos %1$d caracteres.</string>
+    <string name="error_password_wrong">Senha incorreta. Tente de novo ou redefina sua senha.</string>
+    <string name="error_passwords_differ">As duas senhas não são iguais.</string>
+    <string name="brand_google" translatable="false">Google</string>
+    <string name="brand_apple" translatable="false">Apple</string>
+    <string name="brand_facebook" translatable="false">Facebook</string>
+    <string name="social_sign_in_soon">Entrar com %1$s ainda não está disponível.</string>
+    <string name="sign_up_soon">O cadastro ainda não está disponível.</string>
+    <string name="password_reset_done">Senha redefinida! Entre com a nova senha.</string>
 </resources>

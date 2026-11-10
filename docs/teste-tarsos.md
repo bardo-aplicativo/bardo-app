@@ -13,7 +13,7 @@ Adaptado do LEIA-ME do teste original (pacote `com.bardo.bardo`). O código agor
 | `domain/audio/PitchDiagnostics.kt` | A leitura bruta, com tudo o que o painel de diagnóstico mostra. |
 | `domain/NoteMapper.kt` | Converte Hz em nota (E2, Mi, cents). Kotlin puro. |
 | `ui/dev/TarsosTestScreen.kt` | A tela de teste. |
-| `MainActivity.kt` | Abre a tela de teste ao iniciar o app (temporário). |
+| `MainActivity.kt` | Abre o app. Depois do login, a tela de teste aparece no lugar da tela inicial (temporário). |
 | `test/.../NoteMapperTest.kt` | Testes automáticos da conversão de notas. |
 | `test/.../TarsosPitchDetectorTest.kt` | Testes automáticos do filtro de leitura e do TarsosDSP com um som sintético das 6 cordas. |
 
@@ -30,6 +30,8 @@ A fonte de áudio agora é `VOICE_RECOGNITION` (sem redução de ruído e sem ga
 **Teste com violão**: rode o app em um **celular real**. O microfone do emulador não é confiável para esse teste.
 
 **Onde baixar o app de teste:** a cada mudança na `main`, depois que todos os testes passam, o GitHub publica uma versão de teste numerada (teste-1, teste-2...) na página [Releases](https://github.com/bardo-aplicativo/bardo-app/releases) do repositório. Cada versão traz o arquivo `.apk`, a lista do que mudou desde a anterior e as instruções de instalação. Anote na tabela abaixo o número da versão testada. Antes de instalar uma versão nova, desinstale a anterior: cada uma sai com uma assinatura diferente.
+
+**Como chegar à tela de teste:** a partir da versão com as telas de login, o app abre no splash e nas boas-vindas (toque na tela para avançar). Toque em **Entrar**, digite qualquer e-mail válido (por exemplo, `teste@bardo.app`) e uma senha com 6 ou mais caracteres. O login ainda é de mentira: não precisa de conta e não guarda nada.
 
 ## Roteiro de teste
 
