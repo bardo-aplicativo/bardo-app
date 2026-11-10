@@ -15,6 +15,8 @@ data class SignUpUiState(
     val password: String = "",
     val passwordProblem: PasswordProblem? = null,
     val isLoading: Boolean = false,
+    /** One-shot signal: the server could not be reached; the app shows a message and calls onUnavailableHandled. */
+    val unavailable: Boolean = false,
     /** One-shot signal: account created; the screen moves on and then calls [SignUpViewModel.onSignedUpHandled]. */
     val signedUpAccount: UserAccount? = null,
 )

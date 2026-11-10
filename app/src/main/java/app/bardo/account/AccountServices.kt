@@ -2,12 +2,9 @@ package app.bardo.account
 
 import android.content.Context
 
-/**
- * Where the app gets its account helpers. Today the login is the fake one; when the real server
- * exists, only [authRepository] changes.
- */
+/** Where the app gets its account helpers. Accounts live on Supabase (CLAUDE.md, section 10). */
 object AccountServices {
-    val authRepository: AuthRepository by lazy { FakeAuthRepository() }
+    val authRepository: AuthRepository by lazy { SupabaseAuthRepository(BardoSupabase.client) }
 
     fun knownAccountStore(context: Context): KnownAccountStore = SharedPreferencesKnownAccountStore(context)
 }

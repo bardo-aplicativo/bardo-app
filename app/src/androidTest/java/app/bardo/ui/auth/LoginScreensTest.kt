@@ -13,6 +13,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import app.bardo.R
 import app.bardo.account.EmailProblem
 import app.bardo.account.PasswordProblem
+import app.bardo.account.ResetCodeProblem
 import app.bardo.account.UsernameProblem
 import app.bardo.ui.theme.BardoTheme
 import org.junit.Rule
@@ -88,12 +89,26 @@ class LoginScreensTest {
                         confirmation = "violao124",
                         newPasswordProblem = PasswordProblem.DOES_NOT_MATCH,
                     ),
-                    onNewPasswordChange = {}, onConfirmationChange = {}, onConfirm = {}, onBack = {},
+                    onCodeChange = {}, onNewPasswordChange = {}, onConfirmationChange = {}, onConfirm = {}, onBack = {},
                 )
             }
         }
         rule.onNodeWithText(text(R.string.error_passwords_differ)).performScrollTo().assertIsDisplayed()
         // Each password field has its own eye button.
         rule.onAllNodesWithContentDescription(text(R.string.show_password)).assertCountEquals(2)
+    }
+
+    @Test
+    fun resetScreenShowsWrongCodeUnderTheCodeField() {
+        rule.setContent {
+            BardoTheme {
+                ResetPasswordScreen(
+                    state = ForgotPasswordUiState(code = "000000", codeProblem = ResetCodeProblem.WRONG),
+                    onCodeChange = {}, onNewPasswordChange = {}, onConfirmationChange = {}, onConfirm = {}, onBack = {},
+                )
+            }
+        }
+        rule.onNodeWithText(text(R.string.reset_code_label)).performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText(text(R.string.error_code_wrong)).performScrollTo().assertIsDisplayed()
     }
 }

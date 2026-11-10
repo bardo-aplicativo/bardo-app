@@ -4,6 +4,8 @@
 
     <!-- Microphone: the app listens to the guitar (domain.audio). -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- Internet: accounts on Supabase (app.bardo.account). -->
+    <uses-permission android:name="android.permission.INTERNET" />
 
     <application
         android:allowBackup="true"

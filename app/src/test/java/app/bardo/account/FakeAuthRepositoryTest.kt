@@ -48,7 +48,7 @@ class FakeAuthRepositoryTest {
 
     @Test
     fun `after a reset only the new password signs in`() = runBlocking {
-        assertEquals(AuthResult.Success(), repository.resetPassword("Aluno@Bardo.app", "novasenha"))
+        assertEquals(AuthResult.Success(), repository.resetPassword("Aluno@Bardo.app", "123456", "novasenha"))
         assertEquals(AuthResult.Failure(AuthFailure.WRONG_PASSWORD), repository.signIn("aluno@bardo.app", "violao"))
         // The name comes from the e-mail as typed on the reset ("Aluno@Bardo.app").
         assertEquals(AuthResult.Success(UserAccount("Aluno", "aluno@bardo.app")), repository.signIn("aluno@bardo.app", "novasenha"))
@@ -60,5 +60,15 @@ class FakeAuthRepositoryTest {
     fun `reset e-mail needs a valid address`() = runBlocking {
         assertEquals(AuthResult.Success(), repository.sendPasswordReset("bardopombo@gmail.com"))
         assertEquals(AuthResult.Failure(AuthFailure.INVALID_EMAIL), repository.sendPasswordReset("bardopombo"))
+    }
+
+    @Test
+    fun `reset needs a well-formed and right code`() = runBlocking {
+        assertEquals(AuthResult.Failure(AuthFailure.INVALID_CODE), repository.resetPassword("aluno@bardo.app", "12345", "novasenha"))
+        assertEquals(
+            AuthResult.Failure(AuthFailure.INVALID_CODE),
+            repository.resetPassword("aluno@bardo.app", FakeAuthRepository.WRONG_CODE, "novasenha"),
+        )
+        assertEquals(AuthResult.Success(), repository.resetPassword("aluno@bardo.app", "123 456", "novasenha"))
     }
 }
