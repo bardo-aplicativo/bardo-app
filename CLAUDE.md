@@ -43,6 +43,7 @@ Microfone → [Domínio: detecção] → resultado (acertou/errou + o que tocou)
 
 Regras:
 - A Interface nunca importa nada de `learner` diretamente; ela recebe estado via ViewModel que fala com `tutoring`.
+- Contas (login, senha) ficam em `app.bardo.account`, fora das quatro camadas. As telas de conta (`app.bardo.ui.auth`) falam com ele só pelos ViewModels, através da interface `AuthRepository`. Enquanto não houver servidor, o login é de mentira (`FakeAuthRepository`): aceita qualquer e-mail válido com senha de 6 ou mais caracteres e não guarda nada.
 - O Domínio não conhece o Aluno. Detecção de áudio devolve um resultado; quem interpreta é a Tutoria.
 - Lógica nova vai na camada certa mesmo que "fique mais fácil" colocar em outra.
 
@@ -89,7 +90,7 @@ Regras:
 - O resto do app acessa a detecção só pela interface `PitchDetector`, em `app.bardo.domain.audio`. Nada fora desse pacote importa classes do TarsosDSP.
 - Exceção temporária: a tela de teste `app.bardo.ui.dev.TarsosTestScreen` usa o `TarsosPitchDetector` diretamente, para mostrar o painel de diagnóstico. Ela não importa o TarsosDSP.
 
-> Tela de teste **temporária**: até as primeiras telas reais existirem, o app abre na tela de teste do TarsosDSP.
+> Tela de teste **temporária**: o app abre no splash, passa pelas boas-vindas e pelo login e, depois de entrar, mostra a tela de teste do TarsosDSP no lugar da tela inicial, que ainda não existe.
 > Ela não faz parte do design. Remover (ou mover para um menu de desenvolvedor) quando o teste com violão terminar.
 
 Roteiro do teste com violão real e o que cada arquivo faz: `docs/teste-tarsos.md`.
@@ -185,7 +186,7 @@ Se uma tarefa tocar nelas, o Claude deve parar, explicar o que pretende mudar e 
 |---|---|---|
 | **Detecção de áudio** | `app.bardo.domain.audio` | Afinada à mão com gravações reais; uma mudança pequena quebra o reconhecimento para todo mundo. |
 | **BKT** | `app.bardo.learner.bkt` | Parâmetros, fórmula e faixas definem toda a progressão pedagógica. Mudança aqui muda o que todo aluno vê. |
-| **Integração** | contas, sincronização, `build.gradle`, CI, dependências, `AndroidManifest.xml` | Afeta todas as equipes ao mesmo tempo e é onde os conflitos de merge doem mais. |
+| **Integração** | contas (`app.bardo.account`), sincronização, `build.gradle`, CI, dependências, `AndroidManifest.xml` | Afeta todas as equipes ao mesmo tempo e é onde os conflitos de merge doem mais. |
 
 Também vale para estas áreas:
 - Nada de refatoração "de passagem". Corrija o que a tarefa pede e mais nada.
@@ -210,6 +211,7 @@ Também vale para estas áreas:
 app/src/main/java/app/bardo/
 ├── domain/      # conhecimento de violão + audio/
 ├── tutoring/    # decisões pedagógicas
+├── account/     # contas: login e senha (fora das quatro camadas)
 ├── learner/     # modelo do aluno + bkt/ + sync
 └── ui/          # telas, componentes, theme/
 app/src/test/    # testes unitários, espelhando os pacotes acima

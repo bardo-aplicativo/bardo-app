@@ -2,10 +2,27 @@ package app.bardo.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-val Purple80 = Color(0xFFD0BCFF)
-val PurpleGrey80 = Color(0xFFCCC2DC)
-val Pink80 = Color(0xFFEFB8C8)
+// Colours read from the Figma screens (login flow, file "Bardo"). PROVISIONAL: the Identity team has
+// not approved the palette yet (CLAUDE.md, section 6). Screens never use these values directly: they
+// go through MaterialTheme.colorScheme (see Theme.kt), so swapping the palette touches only this file.
 
-val Purple40 = Color(0xFF6650a4)
-val PurpleGrey40 = Color(0xFF625b71)
-val Pink40 = Color(0xFF7D5260)
+/** Figma "Primária": splash background, links, highlighted text. */
+internal val BardoTeal = Color(0xFF00A1A1)
+
+/** Figma "Primária escura": titles and the left panel of the login screens. */
+internal val BardoTealDark = Color(0xFF186066)
+
+/** Figma "Secundária": main buttons. */
+internal val BardoYellow = Color(0xFFFABE0D)
+
+/** Figma "grays/gray-6": text field background. */
+internal val BardoInputGray = Color(0xFFF2F2F7)
+
+internal val BardoWhite = Color(0xFFFFFFFF)
+internal val BardoBlack = Color(0xFF000000)
+
+/** Not in Figma yet (no error state was designed): Material 3's default error red. */
+internal val BardoErrorRed = Color(0xFFB3261E)
+
+/** Not in Figma yet: neutral grey for dividers and placeholders. */
+internal val BardoNeutralGray = Color(0xFF8E8E93)

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Figma 507:161 (Splash, "Star 7"). Rotated by SplashScreen. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="413dp" android:height="413dp" android:viewportWidth="413" android:viewportHeight="413">
+<path android:fillColor="#FFFFFF" android:pathData="M168.22,21.62C185.6,-7.21 227.4,-7.21 244.78,21.62L294.21,103.59C297.97,109.82 303.19,115.03 309.41,118.79L391.38,168.22C420.21,185.6 420.21,227.4 391.38,244.78L309.41,294.21C303.19,297.97 297.97,303.19 294.21,309.41L244.78,391.38C227.4,420.21 185.6,420.21 168.22,391.38L118.79,309.41C115.03,303.19 109.82,297.97 103.59,294.21L21.62,244.78C-7.21,227.4 -7.21,185.6 21.62,168.22L103.59,118.79C109.82,115.03 115.03,109.82 118.79,103.59L168.22,21.62Z"/>
+</vector>
