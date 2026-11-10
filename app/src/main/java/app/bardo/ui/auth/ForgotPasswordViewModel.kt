@@ -47,7 +47,7 @@ class ForgotPasswordViewModel(private val authRepository: AuthRepository) : View
         viewModelScope.launch {
             val result = authRepository.sendPasswordReset(email)
             _state.update {
-                if (result == AuthResult.Success) {
+                if (result is AuthResult.Success) {
                     it.copy(isLoading = false, sentTo = email, emailSent = true)
                 } else {
                     it.copy(isLoading = false, emailProblem = EmailProblem.INVALID)
@@ -73,7 +73,7 @@ class ForgotPasswordViewModel(private val authRepository: AuthRepository) : View
             val result = authRepository.resetPassword(email, current.newPassword)
             _state.update {
                 when (result) {
-                    AuthResult.Success -> it.copy(isLoading = false, passwordRedefined = true)
+                    is AuthResult.Success -> it.copy(isLoading = false, passwordRedefined = true)
                     is AuthResult.Failure -> when (result.reason) {
                         AuthFailure.INVALID_EMAIL -> it.copy(isLoading = false, emailProblem = EmailProblem.INVALID)
                         else -> it.copy(isLoading = false, newPasswordProblem = PasswordProblem.TOO_SHORT)

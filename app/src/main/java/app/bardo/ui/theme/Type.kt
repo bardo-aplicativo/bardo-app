@@ -28,11 +28,8 @@ private val Onest = FontFamily(
     variableFont(R.font.onest, FontWeight.SemiBold),
 )
 
-/** Figma "Inter": only the links "Crie uma." and "Clique aqui.". */
-private val Inter = FontFamily(
-    variableFont(R.font.inter, FontWeight.SemiBold),
-    variableFont(R.font.inter, FontWeight.Bold),
-)
+/** Figma "Inter": only the links "Crie uma." and "Entre aqui". */
+private val Inter = FontFamily(variableFont(R.font.inter, FontWeight.SemiBold))
 
 // Figma "Body" has letter spacing 2 (%), i.e. 0.02em.
 private val BodyLetterSpacing = 0.02.em
@@ -54,8 +51,6 @@ val Typography = Typography(
     labelMedium = TextStyle(fontFamily = Onest, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, lineHeight = 24.sp),
 )
 
-/** Figma: "Crie uma." (Inter Semi Bold 16, line height 16). */
+/** Figma: "Crie uma." and "Entre aqui" (Inter Semi Bold 16, line height 16). */
 val LinkSemiBoldStyle = TextStyle(fontFamily = Inter, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, lineHeight = 16.sp, letterSpacing = 0.004.em)
 
-/** Figma: "Clique aqui." (Inter Bold 16, line height 19.2). */
-val LinkBoldStyle = TextStyle(fontFamily = Inter, fontWeight = FontWeight.Bold, fontSize = 16.sp, lineHeight = 19.2.sp, letterSpacing = BodyLetterSpacing)

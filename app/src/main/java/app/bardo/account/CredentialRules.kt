@@ -4,9 +4,20 @@ package app.bardo.account
 object CredentialRules {
 
     const val MIN_PASSWORD_LENGTH = 6
+    const val MIN_USERNAME_LENGTH = 3
+
+    // Letters (accents included), digits, "_" and ".": e.g. "bardo_o_pombo67", as in Figma.
+    private val USERNAME_PATTERN = Regex("^[\\p{L}0-9_.]+$")
 
     // Deliberately simple: something@something.something, no spaces. The server will have the final say.
     private val EMAIL_PATTERN = Regex("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$")
+
+    fun checkUsername(username: String): UsernameProblem? = when {
+        username.isBlank() -> UsernameProblem.EMPTY
+        username.trim().length < MIN_USERNAME_LENGTH -> UsernameProblem.TOO_SHORT
+        !USERNAME_PATTERN.matches(username.trim()) -> UsernameProblem.INVALID_CHARACTERS
+        else -> null
+    }
 
     fun checkEmail(email: String): EmailProblem? = when {
         email.isBlank() -> EmailProblem.EMPTY

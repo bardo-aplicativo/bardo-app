@@ -7,12 +7,11 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -38,8 +37,8 @@ import kotlinx.coroutines.launch
 private const val PAGE_COUNT = 3
 
 /**
- * Figma "Onboarding 1 to 3". Swipe sideways or tap anywhere to move on; after the third page the
- * login starts. (Figma has no "next" button: the Interface team may want to add one.)
+ * Figma "Onboarding 1 to 3". Swipe sideways or tap anywhere to move on; after the third page comes
+ * "Vamos começar". (Figma has no "next" button: the Interface team may want to add one.)
  */
 @Composable
 fun OnboardingScreen(onFinished: () -> Unit) {
@@ -56,18 +55,18 @@ fun OnboardingScreen(onFinished: () -> Unit) {
             },
     ) { page ->
         when (page) {
-            0 -> OnboardingPage(mascot = R.drawable.img_mascot_lute, centerText = true) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            0 -> OnboardingPage(mascot = R.drawable.img_mascot_lute) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(21.dp)) {
                     Text(
                         text = stringResource(R.string.onboarding_1_title),
-                        style = MaterialTheme.typography.headlineMedium,
+                        style = MaterialTheme.typography.headlineSmall,
                         color = MaterialTheme.colorScheme.tertiary,
                         textAlign = TextAlign.Center,
                     )
                     Image(
                         painter = painterResource(R.drawable.img_logo_color),
                         contentDescription = stringResource(R.string.logo_description),
-                        modifier = Modifier.widthIn(max = 300.dp).fillMaxWidth(),
+                        modifier = Modifier.widthIn(max = 244.dp).fillMaxWidth(),
                     )
                 }
             }
@@ -81,33 +80,27 @@ fun OnboardingScreen(onFinished: () -> Unit) {
     }
 }
 
-/** One page: text on the left, the pigeon on the right. Weights follow the Figma frame (917 dp wide). */
+/**
+ * One page: text near the top, the pigeon below. Weights follow the Figma frame (917 dp tall):
+ * text starts at 210, pigeon from 422 to 755.
+ */
 @Composable
-private fun OnboardingPage(
-    @DrawableRes mascot: Int,
-    centerText: Boolean = false,
-    text: @Composable () -> Unit,
-) {
-    Row(
-        modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing),
-        verticalAlignment = Alignment.CenterVertically,
+private fun OnboardingPage(@DrawableRes mascot: Int, text: @Composable () -> Unit) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .windowInsetsPadding(WindowInsets.safeDrawing)
+            .padding(horizontal = 16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Spacer(Modifier.weight(112f))
-        Box(
-            modifier = Modifier.weight(434f),
-            contentAlignment = if (centerText) Alignment.Center else Alignment.CenterStart,
-        ) { text() }
-        Spacer(Modifier.weight(55f))
-        Column(Modifier.weight(196f).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
-            Spacer(Modifier.weight(53f))
-            Image(
-                painter = painterResource(mascot),
-                contentDescription = stringResource(R.string.mascot_description),
-                modifier = Modifier.weight(333f),
-            )
-            Spacer(Modifier.weight(26f))
-        }
-        Spacer(Modifier.weight(120f))
+        Spacer(Modifier.weight(210f))
+        Box(Modifier.weight(212f).widthIn(max = 380.dp).fillMaxWidth(), contentAlignment = Alignment.TopCenter) { text() }
+        Image(
+            painter = painterResource(mascot),
+            contentDescription = stringResource(R.string.mascot_description),
+            modifier = Modifier.weight(333f),
+        )
+        Spacer(Modifier.weight(162f))
     }
 }
 
@@ -120,6 +113,7 @@ private fun TwoToneText(first: String, highlight: String) {
             withStyle(SpanStyle(color = colors.tertiary)) { append(first) }
             withStyle(SpanStyle(color = colors.primary)) { append(highlight) }
         },
-        style = MaterialTheme.typography.headlineMedium,
+        style = MaterialTheme.typography.headlineSmall,
+        textAlign = TextAlign.Center,
     )
 }

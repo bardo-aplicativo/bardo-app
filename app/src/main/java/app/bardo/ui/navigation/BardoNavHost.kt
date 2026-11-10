@@ -15,35 +15,47 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavHostController
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.navigation
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import app.bardo.R
-import app.bardo.ui.auth.ForgotPasswordEmailScreen
+import app.bardo.ui.auth.ForgotPasswordScreen
 import app.bardo.ui.auth.ForgotPasswordViewModel
-import app.bardo.ui.auth.LoginEmailScreen
-import app.bardo.ui.auth.LoginPasswordScreen
+import app.bardo.ui.auth.LoginScreen
 import app.bardo.ui.auth.LoginViewModel
 import app.bardo.ui.auth.ResetPasswordScreen
+import app.bardo.ui.auth.SignUpScreen
+import app.bardo.ui.auth.SignUpStartScreen
+import app.bardo.ui.auth.SignUpViewModel
 import app.bardo.ui.auth.WelcomeBackScreen
 import app.bardo.ui.components.SocialProvider
 import app.bardo.ui.dev.TarsosTestScreen
 import app.bardo.ui.onboarding.OnboardingScreen
 import app.bardo.ui.splash.SplashScreen
+import app.bardo.ui.splash.StartViewModel
 import app.bardo.ui.navigation.BardoDestinations as D
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+
+/** How long "Bem vindo de volta" stays on screen after signing in. */
+private const val SIGNED_IN_SPLASH_MILLIS = 2000L
 
 /**
  * The map of the app: which screen opens which.
  *
- * Splash -> Onboarding 1-3 -> Entrar 1 -> Entrar 2 (e-mail) -> Entrar 3 (senha) -> home (temporary)
- * Entrar 3 -> Esqueci a senha 1 -> 2 -> 3 -> back to Entrar 3
+ * First time:   Splash -> Onboarding 1-3 -> Vamos começar -> Criando a sua conta -> home
+ * Came back:    Splash -> Entrar 1 -> Entrar 2 -> Bem vindo de volta -> home
+ * Forgot:       Entrar 2 -> Esqueci a senha 1 -> 2 -> 3 -> back to Entrar 2
+ * (home is TEMPORARY: the TarsosDSP test screen)
  */
 @Composable
 fun BardoNavHost(navController: NavHostController = rememberNavController()) {
@@ -56,62 +68,81 @@ fun BardoNavHost(navController: NavHostController = rememberNavController()) {
             snackbarHostState.showSnackbar(message)
         }
     }
-    val showMessageRes: (Int) -> Unit = { id -> showMessage(context.getString(id)) }
     val showSocialSoon: (SocialProvider) -> Unit = { provider ->
         showMessage(context.getString(R.string.social_sign_in_soon, context.getString(provider.brand)))
+    }
+    // Leaves the account screens behind: Back from home closes the app instead of returning to them.
+    val goTo: (String) -> Unit = { route ->
+        navController.navigate(route) { popUpTo(navController.graph.id) { inclusive = true } }
     }
 
     Box(Modifier.fillMaxSize()) {
         NavHost(navController = navController, startDestination = D.SPLASH) {
             composable(D.SPLASH) {
+                val start: StartViewModel = viewModel(factory = StartViewModel.Factory)
                 SplashScreen(onFinished = {
-                    navController.navigate(D.ONBOARDING) { popUpTo(D.SPLASH) { inclusive = true } }
+                    goTo(if (start.knownAccount != null) D.WELCOME_BACK else D.ONBOARDING)
                 })
             }
             composable(D.ONBOARDING) {
-                OnboardingScreen(onFinished = {
-                    navController.navigate(D.AUTH) { popUpTo(D.ONBOARDING) { inclusive = true } }
-                })
+                OnboardingScreen(onFinished = { goTo(D.SIGN_UP_START) })
             }
 
-            navigation(startDestination = D.WELCOME_BACK, route = D.AUTH) {
-                composable(D.WELCOME_BACK) {
-                    WelcomeBackScreen(
-                        onSignIn = { navController.navigate(D.LOGIN_EMAIL) },
-                        onCreateAccount = { showMessageRes(R.string.sign_up_soon) },
+            navigation(startDestination = D.SIGN_UP_START, route = D.AUTH) {
+                composable(D.SIGN_UP_START) {
+                    SignUpStartScreen(
+                        onCreateAccount = { navController.navigate(D.SIGN_UP) },
+                        onSignIn = { navController.navigate(D.LOGIN) },
                     )
                 }
-                composable(D.LOGIN_EMAIL) { entry ->
-                    val vm: LoginViewModel = authViewModel(navController, entry, LoginViewModel.Factory)
+                composable(D.SIGN_UP) { entry ->
+                    val vm: SignUpViewModel = authViewModel(navController, entry, SignUpViewModel.Factory)
                     val state by vm.state.collectAsState()
-                    LoginEmailScreen(
+                    LaunchedEffect(state.signedUpAccount) {
+                        if (state.signedUpAccount != null) {
+                            vm.onSignedUpHandled()
+                            goTo(D.HOME)
+                        }
+                    }
+                    SignUpScreen(
                         state = state,
+                        onUsernameChange = vm::onUsernameChange,
                         onEmailChange = vm::onEmailChange,
-                        onNext = { if (vm.submitEmail()) navController.navigate(D.LOGIN_PASSWORD) },
-                        onBack = { navController.popBackStack() },
+                        onPasswordChange = vm::onPasswordChange,
+                        onSubmit = vm::submit,
                         onSocialClick = showSocialSoon,
-                        onCreateAccount = { showMessageRes(R.string.sign_up_soon) },
+                        onSignIn = { navController.navigate(D.LOGIN) },
                     )
                 }
-                composable(D.LOGIN_PASSWORD) { entry ->
+                composable(D.WELCOME_BACK) {
+                    val start: StartViewModel = viewModel(factory = StartViewModel.Factory)
+                    WelcomeBackScreen(
+                        userName = start.knownAccount?.username ?: stringResource(R.string.default_user_name),
+                        onSignIn = { navController.navigate(D.LOGIN) },
+                        onCreateAccount = { navController.navigate(D.SIGN_UP) },
+                    )
+                }
+                composable(D.LOGIN) { entry ->
                     val vm: LoginViewModel = authViewModel(navController, entry, LoginViewModel.Factory)
                     val forgotVm: ForgotPasswordViewModel = authViewModel(navController, entry, ForgotPasswordViewModel.Factory)
                     val state by vm.state.collectAsState()
-                    LaunchedEffect(state.signedIn) {
-                        if (state.signedIn) {
-                            vm.onSignedInHandled()
-                            navController.navigate(D.HOME) { popUpTo(D.AUTH) { inclusive = true } }
-                        }
+                    val fallbackName = stringResource(R.string.default_user_name)
+                    LaunchedEffect(state.signedInAccount) {
+                        val account = state.signedInAccount ?: return@LaunchedEffect
+                        vm.onSignedInHandled()
+                        goTo(D.signedIn(account.username.ifBlank { fallbackName }))
                     }
-                    LoginPasswordScreen(
+                    LoginScreen(
                         state = state,
+                        onEmailChange = vm::onEmailChange,
                         onPasswordChange = vm::onPasswordChange,
-                        onSignIn = vm::submitPassword,
+                        onSubmit = vm::submit,
                         onForgotPassword = {
                             forgotVm.prefillEmail(state.email.trim())
                             navController.navigate(D.FORGOT_PASSWORD)
                         },
-                        onBack = { navController.popBackStack() },
+                        onSocialClick = showSocialSoon,
+                        onCreateAccount = { navController.navigate(D.SIGN_UP) },
                     )
                 }
                 composable(D.FORGOT_PASSWORD) { entry ->
@@ -123,7 +154,7 @@ fun BardoNavHost(navController: NavHostController = rememberNavController()) {
                             navController.navigate(D.FORGOT_PASSWORD_SENT)
                         }
                     }
-                    ForgotPasswordEmailScreen(
+                    ForgotPasswordScreen(
                         state = state,
                         sent = false,
                         onEmailChange = vm::onEmailChange,
@@ -137,7 +168,7 @@ fun BardoNavHost(navController: NavHostController = rememberNavController()) {
                     val state by vm.state.collectAsState()
                     // Resending stays on this screen: only clear the signal.
                     LaunchedEffect(state.emailSent) { if (state.emailSent) vm.onEmailSentHandled() }
-                    ForgotPasswordEmailScreen(
+                    ForgotPasswordScreen(
                         state = state,
                         sent = true,
                         onEmailChange = vm::onEmailChange,
@@ -154,8 +185,8 @@ fun BardoNavHost(navController: NavHostController = rememberNavController()) {
                         if (state.passwordRedefined) {
                             loginVm.onPasswordRedefined(state.sentTo ?: state.email.trim())
                             vm.onPasswordRedefinedHandled()
-                            navController.popBackStack(D.LOGIN_PASSWORD, inclusive = false)
-                            showMessageRes(R.string.password_reset_done)
+                            navController.popBackStack(D.LOGIN, inclusive = false)
+                            showMessage(context.getString(R.string.password_reset_done))
                         }
                     }
                     ResetPasswordScreen(
@@ -166,6 +197,20 @@ fun BardoNavHost(navController: NavHostController = rememberNavController()) {
                         onBack = { navController.popBackStack() },
                     )
                 }
+            }
+
+            composable(
+                route = D.SIGNED_IN,
+                arguments = listOf(navArgument(D.SIGNED_IN_ARG_NAME) { type = NavType.StringType }),
+            ) { entry ->
+                LaunchedEffect(Unit) {
+                    delay(SIGNED_IN_SPLASH_MILLIS)
+                    goTo(D.HOME)
+                }
+                WelcomeBackScreen(
+                    userName = entry.arguments?.getString(D.SIGNED_IN_ARG_NAME) ?: stringResource(R.string.default_user_name),
+                    onSignIn = null,
+                )
             }
 
             composable(D.HOME) {
@@ -180,7 +225,7 @@ fun BardoNavHost(navController: NavHostController = rememberNavController()) {
     }
 }
 
-/** A ViewModel shared by all the login screens (kept while any of them is open). */
+/** A ViewModel shared by all the account screens (kept while any of them is open). */
 @Composable
 private inline fun <reified T : ViewModel> authViewModel(
     navController: NavHostController,

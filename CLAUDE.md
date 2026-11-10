@@ -43,7 +43,7 @@ Microfone → [Domínio: detecção] → resultado (acertou/errou + o que tocou)
 
 Regras:
 - A Interface nunca importa nada de `learner` diretamente; ela recebe estado via ViewModel que fala com `tutoring`.
-- Contas (login, senha) ficam em `app.bardo.account`, fora das quatro camadas. As telas de conta (`app.bardo.ui.auth`) falam com ele só pelos ViewModels, através da interface `AuthRepository`. Enquanto não houver servidor, o login é de mentira (`FakeAuthRepository`): aceita qualquer e-mail válido com senha de 6 ou mais caracteres e não guarda nada.
+- Contas (login, senha) ficam em `app.bardo.account`, fora das quatro camadas. As telas de conta (`app.bardo.ui.auth`) falam com ele só pelos ViewModels, através da interface `AuthRepository`. Enquanto não houver servidor, o login é de mentira (`FakeAuthRepository`): aceita qualquer e-mail válido com senha de 6 ou mais caracteres e esquece as contas criadas quando o app fecha. O celular guarda só o nome e o e-mail da última conta que entrou (`KnownAccountStore`), para abrir em "Bem vindo de volta"; nunca a senha.
 - O Domínio não conhece o Aluno. Detecção de áudio devolve um resultado; quem interpreta é a Tutoria.
 - Lógica nova vai na camada certa mesmo que "fique mais fácil" colocar em outra.
 
@@ -90,7 +90,7 @@ Regras:
 - O resto do app acessa a detecção só pela interface `PitchDetector`, em `app.bardo.domain.audio`. Nada fora desse pacote importa classes do TarsosDSP.
 - Exceção temporária: a tela de teste `app.bardo.ui.dev.TarsosTestScreen` usa o `TarsosPitchDetector` diretamente, para mostrar o painel de diagnóstico. Ela não importa o TarsosDSP.
 
-> Tela de teste **temporária**: o app abre no splash, passa pelas boas-vindas e pelo login e, depois de entrar, mostra a tela de teste do TarsosDSP no lugar da tela inicial, que ainda não existe.
+> Tela de teste **temporária**: o app abre no splash, passa pelas boas-vindas e pelo cadastro ou login e, depois de entrar, mostra a tela de teste do TarsosDSP no lugar da tela inicial, que ainda não existe.
 > Ela não faz parte do design. Remover (ou mover para um menu de desenvolvedor) quando o teste com violão terminar.
 
 Roteiro do teste com violão real e o que cada arquivo faz: `docs/teste-tarsos.md`.

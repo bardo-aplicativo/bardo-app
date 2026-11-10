@@ -10,11 +10,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 
-/** "Não tem uma conta? Crie uma." / "Esqueceu a senha? Clique aqui.": plain text plus a tappable link. */
+/** "Ainda não tem uma conta? Crie uma." / "Já tem uma conta? Entre aqui.": plain text plus a tappable link. */
 @Composable
 fun TextWithLink(
     text: String,
@@ -22,17 +23,19 @@ fun TextWithLink(
     linkStyle: TextStyle,
     onLinkClick: () -> Unit,
     modifier: Modifier = Modifier,
+    textColor: Color = MaterialTheme.colorScheme.onBackground,
+    linkColor: Color = MaterialTheme.colorScheme.primary,
 ) {
     Row(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(text = "$text ", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onBackground)
+        Text(text = "$text ", style = MaterialTheme.typography.bodyLarge, color = textColor)
         Text(
             text = link,
             style = linkStyle,
-            color = MaterialTheme.colorScheme.primary,
+            color = linkColor,
             modifier = Modifier
                 .clickable(role = Role.Button, onClick = onLinkClick)
                 .padding(vertical = 12.dp),

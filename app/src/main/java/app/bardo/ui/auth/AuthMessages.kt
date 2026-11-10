@@ -6,8 +6,16 @@ import app.bardo.R
 import app.bardo.account.CredentialRules
 import app.bardo.account.EmailProblem
 import app.bardo.account.PasswordProblem
+import app.bardo.account.UsernameProblem
 
 // Turns the account problems into the texts in strings.xml.
+
+@Composable
+internal fun UsernameProblem.message(): String = when (this) {
+    UsernameProblem.EMPTY -> stringResource(R.string.error_username_empty)
+    UsernameProblem.TOO_SHORT -> stringResource(R.string.error_username_too_short, CredentialRules.MIN_USERNAME_LENGTH)
+    UsernameProblem.INVALID_CHARACTERS -> stringResource(R.string.error_username_invalid)
+}
 
 @Composable
 internal fun EmailProblem.message(): String = when (this) {

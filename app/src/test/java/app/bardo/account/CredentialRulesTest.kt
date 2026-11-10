@@ -7,6 +7,16 @@ import org.junit.Test
 class CredentialRulesTest {
 
     @Test
+    fun `user names follow the Figma example`() {
+        assertNull(CredentialRules.checkUsername("bardo_o_pombo67"))
+        assertNull(CredentialRules.checkUsername("João.Silva"))
+        assertEquals(UsernameProblem.EMPTY, CredentialRules.checkUsername("  "))
+        assertEquals(UsernameProblem.TOO_SHORT, CredentialRules.checkUsername("ab"))
+        assertEquals(UsernameProblem.INVALID_CHARACTERS, CredentialRules.checkUsername("bardo pombo"))
+        assertEquals(UsernameProblem.INVALID_CHARACTERS, CredentialRules.checkUsername("bardo@pombo"))
+    }
+
+    @Test
     fun `valid e-mails pass`() {
         assertNull(CredentialRules.checkEmail("bardopombo@gmail.com"))
         assertNull(CredentialRules.checkEmail("  aluno.teste@ufpe.br  "))

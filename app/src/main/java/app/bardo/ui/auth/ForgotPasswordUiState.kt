@@ -15,6 +15,6 @@ data class ForgotPasswordUiState(
     val isLoading: Boolean = false,
     /** One-shot signal: "Avançar" worked, open Esqueci a senha 2. */
     val emailSent: Boolean = false,
-    /** One-shot signal: the new password was saved, go back to Entrar 3. */
+    /** One-shot signal: the new password was saved, go back to Entrar 2. */
     val passwordRedefined: Boolean = false,
 )
