@@ -50,7 +50,8 @@ class FakeAuthRepositoryTest {
     fun `after a reset only the new password signs in`() = runBlocking {
         assertEquals(AuthResult.Success(), repository.resetPassword("Aluno@Bardo.app", "novasenha"))
         assertEquals(AuthResult.Failure(AuthFailure.WRONG_PASSWORD), repository.signIn("aluno@bardo.app", "violao"))
-        assertEquals(AuthResult.Success(UserAccount("aluno", "aluno@bardo.app")), repository.signIn("aluno@bardo.app", "novasenha"))
+        // The name comes from the e-mail as typed on the reset ("Aluno@Bardo.app").
+        assertEquals(AuthResult.Success(UserAccount("Aluno", "aluno@bardo.app")), repository.signIn("aluno@bardo.app", "novasenha"))
         // Other e-mails are not affected.
         assertEquals(AuthResult.Success(UserAccount("outro", "outro@bardo.app")), repository.signIn("outro@bardo.app", "violao"))
     }
