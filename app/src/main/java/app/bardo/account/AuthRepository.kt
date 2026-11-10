@@ -7,6 +7,9 @@ package app.bardo.account
  */
 interface AuthRepository {
 
+    /** "Criar conta" on "Criando a sua conta". */
+    suspend fun signUp(username: String, email: String, password: String): AuthResult
+
     suspend fun signIn(email: String, password: String): AuthResult
 
     /** Sends the "redefinir senha" e-mail. */

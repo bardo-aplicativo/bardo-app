@@ -14,12 +14,12 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.Bardo">
-        <!-- Landscape only for now: every Figma screen is drawn with the phone on its side. -->
+        <!-- Portrait only: the Figma screens are drawn with the phone standing up. -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
             android:label="@string/app_name"
-            android:screenOrientation="sensorLandscape"
+            android:screenOrientation="portrait"
             android:theme="@style/Theme.Bardo"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>

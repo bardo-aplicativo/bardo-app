@@ -31,7 +31,7 @@ A fonte de áudio agora é `VOICE_RECOGNITION` (sem redução de ruído e sem ga
 
 **Onde baixar o app de teste:** a cada mudança na `main`, depois que todos os testes passam, o GitHub publica uma versão de teste numerada (teste-1, teste-2...) na página [Releases](https://github.com/bardo-aplicativo/bardo-app/releases) do repositório. Cada versão traz o arquivo `.apk`, a lista do que mudou desde a anterior e as instruções de instalação. Anote na tabela abaixo o número da versão testada. Antes de instalar uma versão nova, desinstale a anterior: cada uma sai com uma assinatura diferente.
 
-**Como chegar à tela de teste:** a partir da versão com as telas de login, o app abre no splash e nas boas-vindas (toque na tela para avançar). Toque em **Entrar**, digite qualquer e-mail válido (por exemplo, `teste@bardo.app`) e uma senha com 6 ou mais caracteres. O login ainda é de mentira: não precisa de conta e não guarda nada.
+**Como chegar à tela de teste:** o app abre no splash e nas boas-vindas (toque na tela para avançar). Na primeira vez, toque em **Criar conta** e preencha nome de usuário, e-mail e uma senha com 6 ou mais caracteres. Nas vezes seguintes, o app abre em "Bem vindo de volta": toque em **Entrar** e digite a senha. O login ainda é de mentira: não há servidor e as contas somem quando o app fecha.
 
 ## Roteiro de teste
 

@@ -3,14 +3,12 @@ package app.bardo.ui.auth
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import app.bardo.R
 import app.bardo.account.PasswordProblem
-import app.bardo.ui.components.AuthSplitLayout
+import app.bardo.ui.components.AuthCardLayout
 import app.bardo.ui.components.BardoPasswordField
 import app.bardo.ui.components.BardoPrimaryButton
 
@@ -28,15 +26,11 @@ fun ResetPasswordScreen(
     val firstError = problem?.takeIf { it != PasswordProblem.DOES_NOT_MATCH }?.message()
     val secondError = problem?.takeIf { it == PasswordProblem.DOES_NOT_MATCH }?.message()
 
-    AuthSplitLayout(
+    AuthCardLayout(
         onBack = onBack,
-        panel = {
-            ForgotPasswordPanel(
-                title = stringResource(R.string.reset_password_title),
-                body = null,
-                modifier = Modifier.align(Alignment.CenterStart),
-            )
-        },
+        title = stringResource(R.string.reset_password_title),
+        body = null,
+        cardHorizontalPadding = 20.dp,
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(24.dp)) {
             BardoPasswordField(

@@ -9,8 +9,11 @@ class FakeAuthRepositoryTest {
     private val repository = FakeAuthRepository(delayMillis = 0)
 
     @Test
-    fun `any valid e-mail and password sign in`() = runBlocking {
-        assertEquals(AuthResult.Success, repository.signIn("bardopombo@gmail.com", "violao"))
+    fun `any valid e-mail and password sign in, named after the e-mail`() = runBlocking {
+        assertEquals(
+            AuthResult.Success(UserAccount("bardopombo", "bardopombo@gmail.com")),
+            repository.signIn("bardopombo@gmail.com", "violao"),
+        )
     }
 
     @Test
@@ -20,17 +23,41 @@ class FakeAuthRepositoryTest {
     }
 
     @Test
+    fun `a created account signs in only with its password and keeps its name`() = runBlocking {
+        assertEquals(
+            AuthResult.Success(UserAccount("bardo_o_pombo67", "aluno@bardo.app")),
+            repository.signUp("bardo_o_pombo67", "aluno@bardo.app", "violao1"),
+        )
+        assertEquals(AuthResult.Failure(AuthFailure.WRONG_PASSWORD), repository.signIn("Aluno@Bardo.app", "outra123"))
+        assertEquals(
+            AuthResult.Success(UserAccount("bardo_o_pombo67", "aluno@bardo.app")),
+            repository.signIn("aluno@bardo.app", "violao1"),
+        )
+    }
+
+    @Test
+    fun `the same e-mail cannot create two accounts`() = runBlocking {
+        repository.signUp("primeiro", "aluno@bardo.app", "violao1")
+        assertEquals(AuthResult.Failure(AuthFailure.EMAIL_ALREADY_USED), repository.signUp("segundo", "ALUNO@bardo.app", "violao2"))
+    }
+
+    @Test
+    fun `sign-up checks the user name`() = runBlocking {
+        assertEquals(AuthResult.Failure(AuthFailure.INVALID_USERNAME), repository.signUp("ab", "aluno@bardo.app", "violao1"))
+    }
+
+    @Test
     fun `after a reset only the new password signs in`() = runBlocking {
-        assertEquals(AuthResult.Success, repository.resetPassword("Aluno@Bardo.app", "novasenha"))
+        assertEquals(AuthResult.Success(), repository.resetPassword("Aluno@Bardo.app", "novasenha"))
         assertEquals(AuthResult.Failure(AuthFailure.WRONG_PASSWORD), repository.signIn("aluno@bardo.app", "violao"))
-        assertEquals(AuthResult.Success, repository.signIn("aluno@bardo.app", "novasenha"))
+        assertEquals(AuthResult.Success(UserAccount("aluno", "aluno@bardo.app")), repository.signIn("aluno@bardo.app", "novasenha"))
         // Other e-mails are not affected.
-        assertEquals(AuthResult.Success, repository.signIn("outro@bardo.app", "violao"))
+        assertEquals(AuthResult.Success(UserAccount("outro", "outro@bardo.app")), repository.signIn("outro@bardo.app", "violao"))
     }
 
     @Test
     fun `reset e-mail needs a valid address`() = runBlocking {
-        assertEquals(AuthResult.Success, repository.sendPasswordReset("bardopombo@gmail.com"))
+        assertEquals(AuthResult.Success(), repository.sendPasswordReset("bardopombo@gmail.com"))
         assertEquals(AuthResult.Failure(AuthFailure.INVALID_EMAIL), repository.sendPasswordReset("bardopombo"))
     }
 }

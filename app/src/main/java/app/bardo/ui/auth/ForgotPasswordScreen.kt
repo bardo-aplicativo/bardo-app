@@ -7,7 +7,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -19,18 +18,18 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.bardo.R
-import app.bardo.ui.components.AuthSplitLayout
+import app.bardo.ui.components.AuthCardLayout
 import app.bardo.ui.components.BardoPrimaryButton
 import app.bardo.ui.components.BardoTextField
 import app.bardo.ui.theme.LinkSemiBoldStyle
 
 /**
- * Figma "Esqueci a senha" (before sending) and "Esqueci a senha 2" (after sending, [sent] = true).
- * Both have the e-mail field; the second one says "Reenviar e-mail" and, as no real e-mail exists yet,
- * offers a TEMPORARY link that opens "Redefinindo sua senha" directly.
+ * Figma "Esqueci a senha 1" (before sending, "Continuar") and "Esqueci a senha 2" (after sending,
+ * [sent] = true, "Reenviar e-mail"). As no real e-mail exists yet, screen 2 also offers a TEMPORARY
+ * link that opens "Redefinindo sua senha" directly.
  */
 @Composable
-fun ForgotPasswordEmailScreen(
+fun ForgotPasswordScreen(
     state: ForgotPasswordUiState,
     sent: Boolean,
     onEmailChange: (String) -> Unit,
@@ -38,15 +37,10 @@ fun ForgotPasswordEmailScreen(
     onOpenResetLink: () -> Unit,
     onBack: () -> Unit,
 ) {
-    AuthSplitLayout(
+    AuthCardLayout(
         onBack = onBack,
-        panel = {
-            ForgotPasswordPanel(
-                title = stringResource(R.string.forgot_password_title),
-                body = stringResource(R.string.forgot_password_body),
-                modifier = Modifier.align(Alignment.CenterStart),
-            )
-        },
+        title = stringResource(R.string.forgot_password_title),
+        body = stringResource(R.string.forgot_password_body),
     ) {
         BardoTextField(
             label = stringResource(R.string.email_label),
@@ -58,7 +52,7 @@ fun ForgotPasswordEmailScreen(
             keyboardActions = KeyboardActions(onSend = { onSend() }),
         )
         BardoPrimaryButton(
-            text = stringResource(if (sent) R.string.resend_email else R.string.next),
+            text = stringResource(if (sent) R.string.resend_email else R.string.continue_button),
             onClick = onSend,
             loading = state.isLoading,
         )

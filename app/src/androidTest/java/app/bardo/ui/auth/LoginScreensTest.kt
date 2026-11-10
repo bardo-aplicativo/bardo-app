@@ -7,11 +7,13 @@ import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import app.bardo.R
 import app.bardo.account.EmailProblem
 import app.bardo.account.PasswordProblem
+import app.bardo.account.UsernameProblem
 import app.bardo.ui.theme.BardoTheme
 import org.junit.Rule
 import org.junit.Test
@@ -27,44 +29,53 @@ class LoginScreensTest {
     private fun text(id: Int, vararg args: Any) =
         InstrumentationRegistry.getInstrumentation().targetContext.getString(id, *args)
 
-    @Test
-    fun emailScreenShowsTheEmailProblem() {
-        rule.setContent {
-            BardoTheme {
-                LoginEmailScreen(
-                    state = LoginUiState(email = "bardopombo", emailProblem = EmailProblem.INVALID),
-                    onEmailChange = {}, onNext = {}, onBack = {}, onSocialClick = {}, onCreateAccount = {},
-                )
-            }
+    private fun showLogin(state: LoginUiState) = rule.setContent {
+        BardoTheme {
+            LoginScreen(
+                state = state,
+                onEmailChange = {}, onPasswordChange = {}, onSubmit = {}, onForgotPassword = {},
+                onSocialClick = {}, onCreateAccount = {},
+            )
         }
-        rule.onNodeWithText(text(R.string.error_email_invalid)).assertIsDisplayed()
     }
 
     @Test
-    fun passwordScreenShowsWrongPassword() {
-        rule.setContent {
-            BardoTheme {
-                LoginPasswordScreen(
-                    state = LoginUiState(email = "a@b.co", password = "errada1", wrongPassword = true),
-                    onPasswordChange = {}, onSignIn = {}, onForgotPassword = {}, onBack = {},
-                )
-            }
-        }
-        rule.onNodeWithText(text(R.string.error_password_wrong)).assertIsDisplayed()
+    fun loginShowsTheEmailProblem() {
+        showLogin(LoginUiState(email = "bardopombo", emailProblem = EmailProblem.INVALID))
+        rule.onNodeWithText(text(R.string.error_email_invalid)).performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun loginShowsWrongPassword() {
+        showLogin(LoginUiState(email = "a@b.co", password = "errada1", wrongPassword = true))
+        rule.onNodeWithText(text(R.string.error_password_wrong)).performScrollTo().assertIsDisplayed()
     }
 
     @Test
     fun eyeButtonTogglesPasswordVisibility() {
+        showLogin(LoginUiState(password = "segredo"))
+        rule.onNodeWithContentDescription(text(R.string.show_password)).performScrollTo().performClick()
+        rule.onNodeWithContentDescription(text(R.string.hide_password)).assertExists()
+    }
+
+    @Test
+    fun signUpShowsEachFieldProblem() {
         rule.setContent {
             BardoTheme {
-                LoginPasswordScreen(
-                    state = LoginUiState(password = "segredo"),
-                    onPasswordChange = {}, onSignIn = {}, onForgotPassword = {}, onBack = {},
+                SignUpScreen(
+                    state = SignUpUiState(
+                        username = "ab",
+                        usernameProblem = UsernameProblem.TOO_SHORT,
+                        email = "a@b.co",
+                        emailAlreadyUsed = true,
+                    ),
+                    onUsernameChange = {}, onEmailChange = {}, onPasswordChange = {}, onSubmit = {},
+                    onSocialClick = {}, onSignIn = {},
                 )
             }
         }
-        rule.onNodeWithContentDescription(text(R.string.show_password)).performClick()
-        rule.onNodeWithContentDescription(text(R.string.hide_password)).assertIsDisplayed()
+        rule.onNodeWithText(text(R.string.error_username_too_short, 3)).performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText(text(R.string.error_email_already_used)).performScrollTo().assertIsDisplayed()
     }
 
     @Test
@@ -81,7 +92,7 @@ class LoginScreensTest {
                 )
             }
         }
-        rule.onNodeWithText(text(R.string.error_passwords_differ)).assertIsDisplayed()
+        rule.onNodeWithText(text(R.string.error_passwords_differ)).performScrollTo().assertIsDisplayed()
         // Each password field has its own eye button.
         rule.onAllNodesWithContentDescription(text(R.string.show_password)).assertCountEquals(2)
     }
