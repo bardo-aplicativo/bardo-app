@@ -2,8 +2,7 @@ package app.bardo.account
 
 /**
  * Everything the app needs from the account server. Screens never talk to a server directly: they
- * call this interface, so the fake version used today ([FakeAuthRepository]) can be swapped for the
- * real one without touching any screen.
+ * call this interface. The app uses [SupabaseAuthRepository]; [FakeAuthRepository] stays for tests.
  */
 interface AuthRepository {
 
@@ -12,9 +11,12 @@ interface AuthRepository {
 
     suspend fun signIn(email: String, password: String): AuthResult
 
-    /** Sends the "redefinir senha" e-mail. */
+    /** Sends the "redefinir senha" e-mail, with a code of [CredentialRules.RESET_CODE_LENGTH] digits. */
     suspend fun sendPasswordReset(email: String): AuthResult
 
-    /** Saves the new password chosen on the "Redefinindo sua senha" screen. */
-    suspend fun resetPassword(email: String, newPassword: String): AuthResult
+    /**
+     * Checks the [code] from the e-mail and saves the new password chosen on the "Redefinindo sua
+     * senha" screen. Leaves the user signed out: next, they sign in with the new password.
+     */
+    suspend fun resetPassword(email: String, code: String, newPassword: String): AuthResult
 }

@@ -18,6 +18,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.bardo.R
+import app.bardo.account.CredentialRules
 import app.bardo.ui.components.AuthCardLayout
 import app.bardo.ui.components.BardoPrimaryButton
 import app.bardo.ui.components.BardoTextField
@@ -25,8 +26,8 @@ import app.bardo.ui.theme.LinkSemiBoldStyle
 
 /**
  * Figma "Esqueci a senha 1" (before sending, "Continuar") and "Esqueci a senha 2" (after sending,
- * [sent] = true, "Reenviar e-mail"). As no real e-mail exists yet, screen 2 also offers a TEMPORARY
- * link that opens "Redefinindo sua senha" directly.
+ * [sent] = true, "Reenviar e-mail"). The e-mail carries a code; screen 2 links to "Redefinindo sua
+ * senha", where it is typed. The "Digitar o código" link is not in Figma yet.
  */
 @Composable
 fun ForgotPasswordScreen(
@@ -34,7 +35,7 @@ fun ForgotPasswordScreen(
     sent: Boolean,
     onEmailChange: (String) -> Unit,
     onSend: () -> Unit,
-    onOpenResetLink: () -> Unit,
+    onEnterCode: () -> Unit,
     onBack: () -> Unit,
 ) {
     AuthCardLayout(
@@ -58,17 +59,17 @@ fun ForgotPasswordScreen(
         )
         if (sent && state.sentTo != null) {
             Text(
-                text = stringResource(R.string.reset_email_sent, state.sentTo),
+                text = stringResource(R.string.reset_email_sent, CredentialRules.RESET_CODE_LENGTH, state.sentTo),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onBackground,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             )
             Text(
-                text = stringResource(R.string.reset_open_link_test),
+                text = stringResource(R.string.reset_enter_code),
                 style = LinkSemiBoldStyle,
                 color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.clickable(role = Role.Button, onClick = onOpenResetLink).padding(vertical = 12.dp),
+                modifier = Modifier.clickable(role = Role.Button, onClick = onEnterCode).padding(vertical = 12.dp),
             )
         }
     }

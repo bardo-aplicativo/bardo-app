@@ -54,12 +54,15 @@ class LoginViewModel(
                     is AuthResult.Failure -> when (result.reason) {
                         AuthFailure.WRONG_PASSWORD -> it.copy(isLoading = false, wrongPassword = true)
                         AuthFailure.INVALID_PASSWORD -> it.copy(isLoading = false, passwordProblem = PasswordProblem.TOO_SHORT)
+                        AuthFailure.UNAVAILABLE -> it.copy(isLoading = false, unavailable = true)
                         else -> it.copy(isLoading = false, emailProblem = EmailProblem.INVALID)
                     }
                 }
             }
         }
     }
+
+    fun onUnavailableHandled() = _state.update { it.copy(unavailable = false) }
 
     fun onSignedInHandled() = _state.update { it.copy(password = "", signedInAccount = null) }
 

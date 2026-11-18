@@ -52,4 +52,15 @@ class CredentialRulesTest {
     fun `a short new password is reported before the mismatch`() {
         assertEquals(PasswordProblem.TOO_SHORT, CredentialRules.checkNewPassword("abc", "abd"))
     }
+
+    @Test
+    fun `reset code must have the right number of digits`() {
+        assertEquals(ResetCodeProblem.EMPTY, CredentialRules.checkResetCode(""))
+        assertEquals(ResetCodeProblem.EMPTY, CredentialRules.checkResetCode("  "))
+        assertEquals(ResetCodeProblem.INVALID_FORMAT, CredentialRules.checkResetCode("12345"))
+        assertEquals(ResetCodeProblem.INVALID_FORMAT, CredentialRules.checkResetCode("1234567"))
+        assertEquals(ResetCodeProblem.INVALID_FORMAT, CredentialRules.checkResetCode("12a456"))
+        assertNull(CredentialRules.checkResetCode("123456"))
+        assertNull(CredentialRules.checkResetCode(" 123 456 "))
+    }
 }

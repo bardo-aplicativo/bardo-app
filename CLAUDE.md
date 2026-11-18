@@ -43,7 +43,7 @@ Microfone → [Domínio: detecção] → resultado (acertou/errou + o que tocou)
 
 Regras:
 - A Interface nunca importa nada de `learner` diretamente; ela recebe estado via ViewModel que fala com `tutoring`.
-- Contas (login, senha) ficam em `app.bardo.account`, fora das quatro camadas. As telas de conta (`app.bardo.ui.auth`) falam com ele só pelos ViewModels, através da interface `AuthRepository`. Enquanto não houver servidor, o login é de mentira (`FakeAuthRepository`): aceita qualquer e-mail válido com senha de 6 ou mais caracteres e esquece as contas criadas quando o app fecha. O celular guarda só o nome e o e-mail da última conta que entrou (`KnownAccountStore`), para abrir em "Bem vindo de volta"; nunca a senha.
+- Contas (login, senha) ficam em `app.bardo.account`, fora das quatro camadas. As telas de conta (`app.bardo.ui.auth`) falam com ele só pelos ViewModels, através da interface `AuthRepository`. As contas ficam no **Supabase** (`SupabaseAuthRepository`, ver seção 10); o login de mentira (`FakeAuthRepository`) só é usado nos testes. O celular guarda só o nome e o e-mail da última conta que entrou (`KnownAccountStore`), para abrir em "Bem vindo de volta"; nunca a senha.
 - O Domínio não conhece o Aluno. Detecção de áudio devolve um resultado; quem interpreta é a Tutoria.
 - Lógica nova vai na camada certa mesmo que "fique mais fácil" colocar em outra.
 
@@ -186,7 +186,7 @@ Se uma tarefa tocar nelas, o Claude deve parar, explicar o que pretende mudar e 
 |---|---|---|
 | **Detecção de áudio** | `app.bardo.domain.audio` | Afinada à mão com gravações reais; uma mudança pequena quebra o reconhecimento para todo mundo. |
 | **BKT** | `app.bardo.learner.bkt` | Parâmetros, fórmula e faixas definem toda a progressão pedagógica. Mudança aqui muda o que todo aluno vê. |
-| **Integração** | contas (`app.bardo.account`), sincronização, `build.gradle`, CI, dependências, `AndroidManifest.xml` | Afeta todas as equipes ao mesmo tempo e é onde os conflitos de merge doem mais. |
+| **Integração** | contas (`app.bardo.account`), configuração do Supabase, sincronização, `build.gradle`, CI, dependências, `AndroidManifest.xml` | Afeta todas as equipes ao mesmo tempo e é onde os conflitos de merge doem mais. |
 
 Também vale para estas áreas:
 - Nada de refatoração "de passagem". Corrija o que a tarefa pede e mais nada.
@@ -243,3 +243,30 @@ Formato: `tipo/descricao-curta-em-kebab-case`
 - Explique os passos em linguagem simples: parte da equipe não programa e vai rodar o projeto pelo Android Studio.
 - Se esbarrar em um `⏳ PENDENTE` ou em uma zona protegida, pare e pergunte.
 - Quando uma decisão pendente for tomada, atualize este arquivo no mesmo PR que a implementa.
+
+---
+
+## 10. Decisão: contas e banco de dados
+
+Decidido em 2026-11-10. As contas do Bardo ficam no **Supabase**, acessado pela biblioteca **supabase-kt**.
+
+| Aspecto | Decisão |
+|---|---|
+| Motivo | O app é GPL-3.0 (seção 4). O supabase-kt é MIT e usa o Ktor (Apache 2.0), os dois compatíveis com a GPL-3.0. O servidor do Supabase também é aberto (Apache 2.0). |
+| Alternativa descartada | **Firebase pelo SDK oficial.** A parte de login (Auth) do SDK Android é de código fechado e depende do Google Play Services, que é proprietário: não pode entrar num APK GPL. Chamar o Firebase só pela API REST seria possível, mas exigiria fazer à mão sessão, renovação e modo offline. |
+| Projeto | `bardo-app`, região us-west-2 (Oregon, EUA). Endereço `https://xxbqftyhyehxlmsznakf.supabase.co`. |
+| Chaves | A **publishable key** (`sb_publishable_…`) fica em `app/build.gradle.kts`: ela é pública por definição e vai dentro de todo APK. A **secret key** (`sb_secret_…`) **nunca** entra no repositório, no app ou em conversa. |
+| Nome do usuário | Guardado na própria conta (metadados do usuário, chave `username`). Ainda não há tabelas no banco. |
+| Redefinir senha | Por **código de 6 dígitos** no e-mail, digitado na tela "Redefinindo sua senha". Sem link no e-mail. |
+| Confirmação de e-mail no cadastro | Desligada na v1: a conta funciona assim que é criada. |
+| Implementação | `SupabaseAuthRepository` e `BardoSupabase`, em `app.bardo.account`. Os códigos de erro do Supabase viram `AuthFailure` em `SupabaseErrors`. Falta de internet e erros desconhecidos viram `UNAVAILABLE`: a tela mostra "Não deu para falar com o servidor", nunca culpa o aluno. |
+| Dependências | `io.github.jan-tennert.supabase:auth-kt` (pelo BOM) e `io.ktor:ktor-client-okhttp`. |
+
+Regras:
+- **Nunca** adicione o SDK do Firebase (`com.google.firebase:*`) nem bibliotecas `com.google.android.gms:*`.
+- Só o pacote `app.bardo.account` fala com o Supabase. Telas e ViewModels usam a interface `AuthRepository`.
+- O tamanho do código (`CredentialRules.RESET_CODE_LENGTH`) tem que ser igual ao "Email OTP Length" do Supabase.
+- Mudanças nas configurações do painel do Supabase também são zona protegida (Integração, seção 7).
+
+Configurações do painel do Supabase e o que falta para a redefinição de senha funcionar: `docs/supabase-configuracao.md`.
+

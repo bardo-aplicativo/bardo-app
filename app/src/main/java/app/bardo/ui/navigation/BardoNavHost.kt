@@ -104,6 +104,12 @@ fun BardoNavHost(navController: NavHostController = rememberNavController()) {
                             goTo(D.HOME)
                         }
                     }
+                    LaunchedEffect(state.unavailable) {
+                        if (state.unavailable) {
+                            vm.onUnavailableHandled()
+                            showMessage(context.getString(R.string.error_service_unavailable))
+                        }
+                    }
                     SignUpScreen(
                         state = state,
                         onUsernameChange = vm::onUsernameChange,
@@ -132,6 +138,12 @@ fun BardoNavHost(navController: NavHostController = rememberNavController()) {
                         vm.onSignedInHandled()
                         goTo(D.signedIn(account.username.ifBlank { fallbackName }))
                     }
+                    LaunchedEffect(state.unavailable) {
+                        if (state.unavailable) {
+                            vm.onUnavailableHandled()
+                            showMessage(context.getString(R.string.error_service_unavailable))
+                        }
+                    }
                     LoginScreen(
                         state = state,
                         onEmailChange = vm::onEmailChange,
@@ -154,12 +166,18 @@ fun BardoNavHost(navController: NavHostController = rememberNavController()) {
                             navController.navigate(D.FORGOT_PASSWORD_SENT)
                         }
                     }
+                    LaunchedEffect(state.unavailable) {
+                        if (state.unavailable) {
+                            vm.onUnavailableHandled()
+                            showMessage(context.getString(R.string.error_service_unavailable))
+                        }
+                    }
                     ForgotPasswordScreen(
                         state = state,
                         sent = false,
                         onEmailChange = vm::onEmailChange,
                         onSend = vm::sendResetEmail,
-                        onOpenResetLink = {},
+                        onEnterCode = {},
                         onBack = { navController.popBackStack() },
                     )
                 }
@@ -168,12 +186,18 @@ fun BardoNavHost(navController: NavHostController = rememberNavController()) {
                     val state by vm.state.collectAsState()
                     // Resending stays on this screen: only clear the signal.
                     LaunchedEffect(state.emailSent) { if (state.emailSent) vm.onEmailSentHandled() }
+                    LaunchedEffect(state.unavailable) {
+                        if (state.unavailable) {
+                            vm.onUnavailableHandled()
+                            showMessage(context.getString(R.string.error_service_unavailable))
+                        }
+                    }
                     ForgotPasswordScreen(
                         state = state,
                         sent = true,
                         onEmailChange = vm::onEmailChange,
                         onSend = vm::sendResetEmail,
-                        onOpenResetLink = { navController.navigate(D.RESET_PASSWORD) },
+                        onEnterCode = { navController.navigate(D.RESET_PASSWORD) },
                         onBack = { navController.popBackStack() },
                     )
                 }
@@ -189,8 +213,15 @@ fun BardoNavHost(navController: NavHostController = rememberNavController()) {
                             showMessage(context.getString(R.string.password_reset_done))
                         }
                     }
+                    LaunchedEffect(state.unavailable) {
+                        if (state.unavailable) {
+                            vm.onUnavailableHandled()
+                            showMessage(context.getString(R.string.error_service_unavailable))
+                        }
+                    }
                     ResetPasswordScreen(
                         state = state,
+                        onCodeChange = vm::onCodeChange,
                         onNewPasswordChange = vm::onNewPasswordChange,
                         onConfirmationChange = vm::onConfirmationChange,
                         onConfirm = vm::redefinePassword,

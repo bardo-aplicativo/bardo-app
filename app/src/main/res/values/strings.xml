@@ -88,8 +88,10 @@
     <string name="forgot_password_body">Insira seu e-mail e vamos lhe enviar instruções para redefinir a sua senha.</string>
     <string name="continue_button">Continuar</string>
     <string name="resend_email">Reenviar e-mail</string>
-    <string name="reset_email_sent">Enviamos as instruções para %1$s.</string>
-    <string name="reset_open_link_test">Abrir o link do e-mail (teste)</string>
+    <string name="reset_email_sent">Enviamos um código de %1$d números para %2$s.</string>
+    <string name="reset_enter_code">Digitar o código</string>
+    <string name="reset_code_label">Código do e-mail</string>
+    <string name="reset_code_placeholder">000000</string>
     <string name="reset_password_title">Redefinindo sua senha</string>
     <string name="new_password_label">Nova senha</string>
     <string name="confirm_password_label">Confirme a senha</string>
@@ -107,5 +109,9 @@
     <string name="error_password_wrong">Senha incorreta. Tente de novo ou redefina sua senha.</string>
     <string name="error_passwords_differ">As duas senhas não são iguais.</string>
     <string name="social_sign_in_soon">Entrar com %1$s ainda não está disponível.</string>
+    <string name="error_code_empty">Digite o código que chegou no seu e-mail.</string>
+    <string name="error_code_format">O código tem %1$d números.</string>
+    <string name="error_code_wrong">Código errado ou vencido. Peça um novo e-mail.</string>
+    <string name="error_service_unavailable">Não deu para falar com o servidor. Confira a internet e tente de novo.</string>
     <string name="password_reset_done">Senha redefinida! Entre com a nova senha.</string>
 </resources>
