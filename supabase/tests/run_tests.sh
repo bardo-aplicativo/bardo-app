@@ -12,6 +12,7 @@ psql=(psql -h "$work" -p 55433 -U postgres -v ON_ERROR_STOP=1 -q)
 "${psql[@]}" -f "$here/auth_stub.sql"
 for migration in "$here"/../migrations/*.sql; do "${psql[@]}" -f "$migration"; done
 "${psql[@]}" -f "$here/rls_test.sql"
+"${psql[@]}" -f "$here/resend_test.sql"
 "${psql[@]}" -c "set role authenticated; set request.jwt.claim.sub = '22222222-2222-2222-2222-222222222222';
   insert into public.chord_attempts (user_id, chord_id, correct) values ('11111111-1111-1111-1111-111111111111', 'Em', true);" 2>/dev/null \
   && { echo "FAIL: student 2 wrote in student 1's name"; exit 1; } || echo "writing in someone else's name is refused: OK"

@@ -260,11 +260,12 @@ Decidido em 2026-11-10. As contas do Bardo ficam no **Supabase**, acessado pela 
 | Redefinir senha | Por **código de 6 dígitos** no e-mail, digitado na tela "Redefinindo sua senha". Sem link no e-mail. |
 | Confirmação de e-mail no cadastro | Desligada na v1: a conta funciona assim que é criada. |
 | Implementação | `SupabaseAuthRepository` e `BardoSupabase`, em `app.bardo.account`. Os códigos de erro do Supabase viram `AuthFailure` em `SupabaseErrors`. Falta de internet e erros desconhecidos viram `UNAVAILABLE`: a tela mostra "Não deu para falar com o servidor", nunca culpa o aluno. |
-| Dependências | `io.github.jan-tennert.supabase:auth-kt` (pelo BOM) e `io.ktor:ktor-client-okhttp`. |
+| Dependências | `io.github.jan-tennert.supabase:auth-kt` e `postgrest-kt` (pelo BOM) e `io.ktor:ktor-client-okhttp`. |
+| Progresso do aluno | Decidido em 2026-11-18. Cada tentativa é gravada **primeiro no celular** (`FileLearnerStore`, um arquivo por conta) e enviada às tabelas `chord_attempts`, `string_results` e `chord_mastery` quando houver internet (`app.bardo.learner.sync`). Nenhuma tentativa se perde sem internet ou com o app fechado. O reenvio nunca duplica linhas. Tabelas: `docs/banco-de-dados.md`. |
 
 Regras:
 - **Nunca** adicione o SDK do Firebase (`com.google.firebase:*`) nem bibliotecas `com.google.android.gms:*`.
-- Só o pacote `app.bardo.account` fala com o Supabase. Telas e ViewModels usam a interface `AuthRepository`.
+- Só o pacote `app.bardo.account` fala com o Supabase, com uma exceção: `app.bardo.learner.sync` usa a mesma conexão (`BardoSupabase`) para gravar o progresso do aluno. Telas e ViewModels usam a interface `AuthRepository` e nunca falam com o Supabase.
 - O tamanho do código (`CredentialRules.RESET_CODE_LENGTH`) tem que ser igual ao "Email OTP Length" do Supabase.
 - Mudanças nas configurações do painel do Supabase também são zona protegida (Integração, seção 7).
 

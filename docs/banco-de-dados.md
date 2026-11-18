@@ -52,7 +52,25 @@ Rode cada arquivo **uma vez só**. Rodar de novo dá erro de "já existe", sem e
 
 O teste nunca toca no projeto de verdade. Ele precisa do PostgreSQL instalado e é rodado por quem programa.
 
+## Como o app grava o progresso
+
+1. O aluno termina uma tentativa. O app atualiza o P(L) do acorde e guarda a tentativa **no celular**,
+   num arquivo da conta (`FileLearnerStore`). A faixa aparece na hora, mesmo sem internet.
+2. Em seguida, o app tenta enviar ao Supabase todas as tentativas que estão esperando, da mais antiga
+   para a mais nova (`app.bardo.learner.sync`). Cada tentativa vira uma linha em `chord_attempts`, uma
+   linha por corda em `string_results` e atualiza a linha do acorde em `chord_mastery`.
+3. Sem internet, a tentativa continua no celular e vai na próxima vez, mesmo depois de fechar o app.
+4. Se a internet cair no meio do envio, o app manda de novo. A migração `20261118120000` garante que
+   isso não duplica linhas.
+5. As tentativas só vão para a conta que as fez. Se outra pessoa entrar no mesmo celular, cada uma tem
+   o seu arquivo.
+
+O cálculo do BKT continua só no app. O banco só guarda o resultado.
+
 ## Próximos passos
 
-1. **Login de verdade:** trocar o `FakeAuthRepository` por um `SupabaseAuthRepository`. Precisa de aprovação das dependências novas (zona de Integração, CLAUDE.md seção 7).
-2. **Progresso:** gravar tentativas e maestria no celular e sincronizar com estas tabelas. É a camada do Aluno, fica para depois.
+1. **Aplicar a migração `20261118120000_string_results_unica.sql`** no painel (veja "Como criar ou
+   atualizar as tabelas"). Até ela ser aplicada, as tentativas ficam esperando no celular. Não se perdem.
+2. **Tela de exercício:** é ela que monta a tentativa e mostra a faixa. Ao abrir, deve chamar
+   `sendPending()` para enviar o que ficou de uma sessão sem internet.
+3. **Progresso em outro celular:** baixar `chord_mastery` quando a conta entra num celular novo.
