@@ -9,3 +9,9 @@ decidido, não escreva regras pedagógicas aqui.
 
 Sugestão já registrada em `docs/bkt-faixas-e-parametros.md`: o Tom só muda de estado depois de
 duas tentativas seguidas na faixa nova.
+
+## O que já existe
+
+- `GetChordMasteryUseCase`: entrega à tela a faixa de um acorde (`MasteryLevel`), lida do modelo do
+  aluno da conta que entrou. Só repassa a faixa; não decide nada. A tela usa `MasteryLevel`, nunca o
+  tipo do Aluno nem o número P(L).
