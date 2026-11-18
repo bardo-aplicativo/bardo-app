@@ -10,9 +10,11 @@ data class LoginUiState(
     val emailProblem: EmailProblem? = null,
     val password: String = "",
     val passwordProblem: PasswordProblem? = null,
-    /** The fake server said the password is wrong (only for an account created or reset in this session). */
+    /** The server said the e-mail and password do not match an account. */
     val wrongPassword: Boolean = false,
     val isLoading: Boolean = false,
+    /** One-shot signal: the server could not be reached; the app shows a message and calls onUnavailableHandled. */
+    val unavailable: Boolean = false,
     /** One-shot signal: signed in; the screen moves on and then calls [LoginViewModel.onSignedInHandled]. */
     val signedInAccount: UserAccount? = null,
 )
