@@ -60,6 +60,8 @@ dependencies {
     // compatible with GPL-3.0. Never the Firebase SDK: its login part is closed source.
     implementation(platform(libs.supabase.bom))
     implementation(libs.supabase.auth)
+    // Tables (MIT, same BOM): the learner sync saves attempts and mastery (CLAUDE.md, section 10).
+    implementation(libs.supabase.postgrest)
     implementation(libs.ktor.client.okhttp)
     testImplementation(libs.junit)
     androidTestImplementation(platform(libs.androidx.compose.bom))
