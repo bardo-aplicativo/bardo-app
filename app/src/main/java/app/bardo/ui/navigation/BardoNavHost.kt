@@ -14,7 +14,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -61,7 +61,7 @@ private const val SIGNED_IN_SPLASH_MILLIS = 2000L
 fun BardoNavHost(navController: NavHostController = rememberNavController()) {
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
-    val context = LocalContext.current
+    val resources = LocalResources.current
     val showMessage: (String) -> Unit = { message ->
         scope.launch {
             snackbarHostState.currentSnackbarData?.dismiss()
@@ -69,7 +69,7 @@ fun BardoNavHost(navController: NavHostController = rememberNavController()) {
         }
     }
     val showSocialSoon: (SocialProvider) -> Unit = { provider ->
-        showMessage(context.getString(R.string.social_sign_in_soon, context.getString(provider.brand)))
+        showMessage(resources.getString(R.string.social_sign_in_soon, resources.getString(provider.brand)))
     }
     // Leaves the account screens behind: Back from home closes the app instead of returning to them.
     val goTo: (String) -> Unit = { route ->
@@ -107,7 +107,7 @@ fun BardoNavHost(navController: NavHostController = rememberNavController()) {
                     LaunchedEffect(state.unavailable) {
                         if (state.unavailable) {
                             vm.onUnavailableHandled()
-                            showMessage(context.getString(R.string.error_service_unavailable))
+                            showMessage(resources.getString(R.string.error_service_unavailable))
                         }
                     }
                     SignUpScreen(
@@ -141,7 +141,7 @@ fun BardoNavHost(navController: NavHostController = rememberNavController()) {
                     LaunchedEffect(state.unavailable) {
                         if (state.unavailable) {
                             vm.onUnavailableHandled()
-                            showMessage(context.getString(R.string.error_service_unavailable))
+                            showMessage(resources.getString(R.string.error_service_unavailable))
                         }
                     }
                     LoginScreen(
@@ -169,7 +169,7 @@ fun BardoNavHost(navController: NavHostController = rememberNavController()) {
                     LaunchedEffect(state.unavailable) {
                         if (state.unavailable) {
                             vm.onUnavailableHandled()
-                            showMessage(context.getString(R.string.error_service_unavailable))
+                            showMessage(resources.getString(R.string.error_service_unavailable))
                         }
                     }
                     ForgotPasswordScreen(
@@ -189,7 +189,7 @@ fun BardoNavHost(navController: NavHostController = rememberNavController()) {
                     LaunchedEffect(state.unavailable) {
                         if (state.unavailable) {
                             vm.onUnavailableHandled()
-                            showMessage(context.getString(R.string.error_service_unavailable))
+                            showMessage(resources.getString(R.string.error_service_unavailable))
                         }
                     }
                     ForgotPasswordScreen(
@@ -210,13 +210,13 @@ fun BardoNavHost(navController: NavHostController = rememberNavController()) {
                             loginVm.onPasswordRedefined(state.sentTo ?: state.email.trim())
                             vm.onPasswordRedefinedHandled()
                             navController.popBackStack(D.LOGIN, inclusive = false)
-                            showMessage(context.getString(R.string.password_reset_done))
+                            showMessage(resources.getString(R.string.password_reset_done))
                         }
                     }
                     LaunchedEffect(state.unavailable) {
                         if (state.unavailable) {
                             vm.onUnavailableHandled()
-                            showMessage(context.getString(R.string.error_service_unavailable))
+                            showMessage(resources.getString(R.string.error_service_unavailable))
                         }
                     }
                     ResetPasswordScreen(
