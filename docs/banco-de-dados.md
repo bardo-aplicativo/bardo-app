@@ -7,13 +7,13 @@ com login de e-mail e senha incluído.
 
 | Item | Valor |
 |---|---|
-| Projeto | `bardo-app`, região São Paulo, plano gratuito |
+| Projeto | `bardo-app`, região us-west-2 (Oregon, EUA), plano gratuito |
 | URL | `https://xxbqftyhyehxlmsznakf.supabase.co` |
-| Chave pública (publishable) | nos *secrets* do GitHub como `SUPABASE_PUBLISHABLE_KEY` |
+| Chave pública (publishable) | escrita em `app/build.gradle.kts` (campo `SUPABASE_PUBLISHABLE_KEY`) |
 | Configuração de segurança | Data API ligada · tabelas novas **não** expostas automaticamente · RLS automática ligada |
 
 **Chaves:**
-- A chave pública pode ir dentro do app: ela só funciona porque cada tabela tem uma trava (RLS) que deixa cada aluno ver só os próprios dados.
+- A chave pública vai dentro do app, e qualquer pessoa pode tirá-la do APK. Por isso ela fica no código, e não nos *secrets* do GitHub: ela só é segura porque cada tabela tem uma trava (RLS) que deixa cada aluno ver só os próprios dados. Toda tabela nova precisa da mesma trava.
 - A chave secreta (`secret` / `service_role`) **nunca** sai do painel do Supabase. Ela não vai para o app, para o GitHub nem para o chat.
 - A senha do banco também fica fora do repositório.
 
