@@ -256,7 +256,7 @@ Decidido em 2026-11-10. As contas do Bardo ficam no **Supabase**, acessado pela 
 | Alternativa descartada | **Firebase pelo SDK oficial.** A parte de login (Auth) do SDK Android é de código fechado e depende do Google Play Services, que é proprietário: não pode entrar num APK GPL. Chamar o Firebase só pela API REST seria possível, mas exigiria fazer à mão sessão, renovação e modo offline. |
 | Projeto | `bardo-app`, região us-west-2 (Oregon, EUA). Endereço `https://xxbqftyhyehxlmsznakf.supabase.co`. |
 | Chaves | A **publishable key** (`sb_publishable_…`) fica em `app/build.gradle.kts`: ela é pública por definição e vai dentro de todo APK. A **secret key** (`sb_secret_…`) **nunca** entra no repositório, no app ou em conversa. |
-| Nome do usuário | Guardado na própria conta (metadados do usuário, chave `username`). Ainda não há tabelas no banco. |
+| Nome do usuário | Guardado na própria conta (metadados do usuário, chave `username`) e copiado para a tabela `profiles` quando a conta é criada. Tabelas: `docs/banco-de-dados.md`. |
 | Redefinir senha | Por **código de 6 dígitos** no e-mail, digitado na tela "Redefinindo sua senha". Sem link no e-mail. |
 | Confirmação de e-mail no cadastro | Desligada na v1: a conta funciona assim que é criada. |
 | Implementação | `SupabaseAuthRepository` e `BardoSupabase`, em `app.bardo.account`. Os códigos de erro do Supabase viram `AuthFailure` em `SupabaseErrors`. Falta de internet e erros desconhecidos viram `UNAVAILABLE`: a tela mostra "Não deu para falar com o servidor", nunca culpa o aluno. |
