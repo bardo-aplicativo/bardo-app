@@ -56,6 +56,11 @@ provisório de 0,85) e a comparação com a nota esperada acontece no `StringChe
 A tela **não** adivinha quando o aluno tocou nem qual leitura vale: ela liga o microfone, espera o
 resultado da corda e mostra. Enquanto espera, mostra o estado "Ouvindo" e a barra de volume.
 
+**No código:** `StringStrikeListener`, em `app.bardo.domain.audio`, recebe as leituras de uma corda e
+devolve um resultado. Valores provisórios: um toque novo é o volume subir **6 dB** acima do momento mais
+baixo desde que começou a escutar (e acima do silêncio); se **20 leituras** (cerca de meio segundo)
+passarem depois do toque sem nota clara, a corda conta como abafada (`MUTED`).
+
 A regra "primeira nota clara depois do toque" é **provisória**: confirmar no roteiro de teste com
 violão real (`docs/teste-tarsos.md`). Se a leitura pular de nota logo depois do toque, troca-se
 por "nota que ficou estável por um tempo".
