@@ -116,5 +116,5 @@ A tela **só mostra** o que recebeu (`CLAUDE.md`, seção 2). Ela nunca compara 
 
 ## Confirmações
 
-- [ ] Rayan (áudio)
-- [ ] Myrella (tela)
+- [x] Rayan (áudio), em 24/11/2026
+- [x] Myrella (tela), em 24/11/2026, pelo WhatsApp
