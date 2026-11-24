@@ -96,6 +96,7 @@ Regras:
 > Ela não faz parte do design. Remover (ou mover para um menu de desenvolvedor) quando o teste com violão terminar.
 
 Roteiro do teste com violão real e o que cada arquivo faz: `docs/teste-tarsos.md`.
+Contrato entre áudio, tela e banco (o que cada parte devolve, quem chama, avisos de erro, quem decide o acerto): `docs/componentes.md`.
 
 ---
 

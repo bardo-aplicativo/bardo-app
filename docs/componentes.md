@@ -1,0 +1,120 @@
+# Especificação de componentes: o contrato entre áudio, tela e banco
+
+Combinado em 24 de novembro de 2026 entre Enya (especificação), Rayan (módulo de áudio) e Myrella (tela).
+Vale para a aula 3 (Mi menor, corda por corda) e para a conferência da afinação (`CLAUDE.md`, seção 11).
+
+Este documento só junta o que as três partes precisam saber umas das outras. As decisões de fundo
+continuam onde já estavam: `CLAUDE.md` (seções 3, 4, 5 e 10), `docs/decisao-corda-por-corda.md` e
+`docs/banco-de-dados.md`. Se algo aqui contradisser esses arquivos, pare e pergunte.
+
+Itens `⏳ PENDENTE` ainda não foram decididos: não invente um valor no código.
+
+```
+Microfone → [Áudio: detecta o toque e confere a corda] → resultado da corda
+          → [Aluno: guarda a tentativa e atualiza o BKT] → [Tutoria: decide o próximo passo]
+          → [Tela: mostra]
+```
+
+---
+
+## 1. O que o módulo de áudio devolve
+
+O módulo devolve duas coisas, em dois ritmos diferentes.
+
+**Leituras contínuas**, cerca de 43 por segundo, enquanto estiver escutando (`PitchReading`):
+
+| Campo | O que é | Para que a tela usa |
+|---|---|---|
+| `frequencyHz` | Frequência ouvida, ou vazio quando não há nota clara | Nada: a tela não interpreta frequência |
+| `levelDb` | Volume do som | Barra de volume e aviso de ambiente barulhento |
+
+**Um resultado por corda**, depois de cada toque (`StringCheckResult`):
+
+| Resultado | Campos |
+|---|---|
+| Certa | Frequência ouvida e esperada |
+| Errada | Motivo, frequência ouvida (vazia se não houve nota clara) e esperada |
+
+Motivos de erro (`StringErrorType`): **corda solta** (`OPEN_STRING`), **outra nota** (`OTHER_NOTE`),
+**abafada** (`MUTED`) e **quase certa** (`ALMOST`). O módulo entrega só o tipo; a tela escreve o texto.
+
+O módulo **não** devolve nome de nota nem confiança: a confiança é filtrada dentro dele (mínimo
+provisório de 0,85) e a comparação com a nota esperada acontece no `StringChecker`
+(tolerâncias provisórias de 30 e 80 cents, `CLAUDE.md`, seção 4).
+
+## 2. Como a tela chama o áudio
+
+| Ação | Quem faz | Quando |
+|---|---|---|
+| Pedir a permissão do microfone | Tela | Antes de tudo, no passo 1 da aula 3 |
+| `start()` | Tela | Ao entrar na conferência da afinação ou na corda da vez |
+| `stop()` | Tela | Ao sair da tela, ao ir para segundo plano, ao terminar a tentativa |
+| Perceber que o aluno tocou a corda | **Áudio** | O volume sobe de novo (a corda anterior pode continuar soando) |
+| Conferir a corda | **Áudio** | Logo depois do toque, com a **primeira nota clara** ouvida |
+| Mostrar o resultado | Tela | Assim que o resultado da corda chega |
+
+A tela **não** adivinha quando o aluno tocou nem qual leitura vale: ela liga o microfone, espera o
+resultado da corda e mostra. Enquanto espera, mostra o estado "Ouvindo" e a barra de volume.
+
+A regra "primeira nota clara depois do toque" é **provisória**: confirmar no roteiro de teste com
+violão real (`docs/teste-tarsos.md`). Se a leitura pular de nota logo depois do toque, troca-se
+por "nota que ficou estável por um tempo".
+
+## 3. Quando o áudio não entende nada
+
+| Situação | Como o áudio sinaliza | O que a tela faz |
+|---|---|---|
+| **Silêncio** | Volume abaixo do limite de silêncio. Não gera resultado: o módulo continua esperando | Continua em "Ouvindo". Depois de um tempo sem toque, mostra "Não consegui te ouvir" |
+| **Tocou, mas sem nota clara** (corda abafada, ruído) | Resultado da corda: errada, motivo `MUTED` | Mostra a corda errada com a dica de corda abafada |
+| **Microfone negado** | Aviso de erro `PERMISSION_DENIED` | Explica por que o app precisa ouvir e como liberar nas configurações do celular |
+| **Microfone ocupado** | Aviso de erro `MIC_BUSY` | Pede para fechar outros apps que usam o microfone e tentar de novo |
+
+- Só existem **dois avisos de erro**. Não há aviso genérico de "falha": a mensagem seria
+  desconfortável para o aluno e não ajuda a resolver. Qualquer outra falha ao abrir ou ler o
+  microfone usa o aviso `MIC_BUSY`, que já pede para tentar de novo.
+- Hoje o `PitchDetector` só sabe mandar leituras, e um microfone negado ou ocupado fecha o app.
+  Incluir os dois avisos é mudança em zona protegida (`CLAUDE.md`, seção 7): vai num PR próprio,
+  com aprovação do Rayan.
+
+**Tempos e limites:**
+
+| Valor | Decisão |
+|---|---|
+| Limite de silêncio | `⏳ PENDENTE`. Faixa indicada pelo Rayan: entre **0,5 e 2,5 numa escala de volume de 0 a 10**. O valor exato sai do roteiro com violão real. |
+| Tempo sem toque até "Não consegui te ouvir" | `⏳ PENDENTE` |
+| Tempo em "Não consegui te ouvir" sem som até encerrar | **60 segundos**. Depois disso, a tela leva o aluno à tela final da atividade. |
+| A atividade encerrada por silêncio conta como tentativa errada no BKT? | `⏳ PENDENTE`. Pela regra atual (`CLAUDE.md`, seção 5), só conta a passada completa até o resumo. |
+
+## 4. O que o banco grava, e quando
+
+Nada muda em relação a `docs/banco-de-dados.md`:
+
+- **Quando:** uma vez por tentativa, na tela de resumo, depois da passada completa pelas cordas.
+  Primeiro no celular, depois no Supabase quando houver internet.
+- **`chord_attempts`:** acorde, acertou ou errou, data.
+- **`string_results`:** uma linha por corda: certa na primeira vez, motivo do erro, frequência ouvida
+  e esperada, se repetiu, se pulou.
+- **`chord_mastery`:** o domínio do acorde (P(L) do BKT).
+- **Não grava:** leituras contínuas, o som, a conferência da afinação, "refazer só as erradas" e a
+  prática livre.
+
+Quem grava é o modelo do aluno (`app.bardo.learner`). Nem o áudio nem a tela falam com o banco.
+
+## 5. Quem decide se foi acerto
+
+**Nem o módulo de áudio sozinho, nem a tela.**
+
+| Decisão | Quem decide | Onde |
+|---|---|---|
+| A corda saiu certa? | Áudio, comparando com a nota esperada | `StringChecker` |
+| A tentativa foi acerto? | Modelo do aluno: só se todas as cordas saíram certas na primeira vez, sem repetir nem pular | `ChordAttempt.isCorrect` |
+| O que vem depois | Tutoria | `app.bardo.tutoring` |
+
+A tela **só mostra** o que recebeu (`CLAUDE.md`, seção 2). Ela nunca compara notas nem decide acerto.
+
+---
+
+## Confirmações
+
+- [ ] Rayan (áudio)
+- [ ] Myrella (tela)
