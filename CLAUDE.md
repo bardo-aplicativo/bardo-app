@@ -315,11 +315,24 @@ O conteúdo de cada aula foi decidido em 2026-11-24.
 
 #### Aula 3: Mi menor e a prática
 
-1. **Mostrar o Mi menor** (`ChordCatalog.E_MINOR`): dedo 2 na casa 2 da 5ª corda, dedo 3 na casa 2 da 4ª corda e as outras quatro cordas soltas. O desenho repete a legenda da aula 2.
-2. **Pedir a permissão do microfone**, se o app ainda não tiver.
-3. **Tocar corda por corda**, da 6ª para a 1ª (seção 3). Notas esperadas: 6ª mi (E2), 5ª si (B2), 4ª mi (E3), 3ª sol (G3), 2ª si (B3) e 1ª mi (E4). Para cada corda, o app mostra se acertou, quase acertou ou errou, e o aluno pode repetir a corda ou pular.
-4. **Resumo da tentativa**, atualização do domínio pelo BKT e a faixa de maestria (seção 5).
-5. **Refazer só as erradas** e **prática livre**, opcionais: não contam como tentativa e não são avaliadas.
+1. **Pedir a permissão do microfone**, se o app ainda não tiver.
+2. **Conferir a afinação** (requisito RF18, decidido em 2026-11-24). Ver "Conferência da afinação", abaixo.
+3. **Mostrar o Mi menor** (`ChordCatalog.E_MINOR`): dedo 2 na casa 2 da 5ª corda, dedo 3 na casa 2 da 4ª corda e as outras quatro cordas soltas. O desenho repete a legenda da aula 2.
+4. **Tocar corda por corda**, da 6ª para a 1ª (seção 3). Notas esperadas: 6ª mi (E2), 5ª si (B2), 4ª mi (E3), 3ª sol (G3), 2ª si (B3) e 1ª mi (E4). Para cada corda, o app mostra se acertou, quase acertou ou errou, e o aluno pode repetir a corda ou pular.
+5. **Resumo da tentativa**, atualização do domínio pelo BKT e a faixa de maestria (seção 5).
+6. **Refazer só as erradas** e **prática livre**, opcionais: não contam como tentativa e não são avaliadas.
+
+#### Conferência da afinação (aula 3)
+
+| Aspecto | Decisão |
+|---|---|
+| Motivo | Com o violão desafinado, todas as cordas saem erradas mesmo com o acorde montado certo, e o BKT registraria como falta de domínio um problema do instrumento. Conferir antes protege o modelo do aluno e evita frustração. |
+| Quando | Uma vez por entrada na aula 3, antes de mostrar o acorde. Não se repete a cada tentativa. |
+| Como | O aluno toca as 6 cordas soltas, da 6ª para a 1ª. O app compara cada uma com a afinação padrão (mi, lá, ré, sol, si, mi; lá em 440 Hz), com a mesma tolerância de corda certa (30 cents, provisória, seção 4) e a mesma regra de oitava da 6ª corda. |
+| Se alguma corda estiver fora | O app diz quais cordas estão desafinadas e pede para afinar com o afinador de fora (aula 2). Depois confere de novo. |
+| Pular | Não dá para pular: enquanto alguma corda estiver fora, a parte avaliada não começa. O aluno pode voltar à aula 2. |
+| Conta como tentativa? | Não. A conferência não entra no BKT nem no histórico de tentativas. |
+| O que não é | Não é um afinador: o app não guia o aluno enquanto ele gira a tarraxa. Isso continua com o afinador de fora (aula 2). |
 
 #### Fora da fatia
 
@@ -347,4 +360,3 @@ Decidido em 2026-11-22.
 - A conclusão das aulas fica no modelo do aluno (`app.bardo.learner`), separada do BKT. Levá-la ao Supabase pede uma tabela nova (zona protegida, seção 7), no PR que implementar as aulas.
 - O que conta como "concluir" as aulas 1 e 2 (chegar à última tela? tocar em um botão?): `⏳ PENDENTE`.
 - Se a aula 3 só abre depois de concluir as aulas 1 e 2: `⏳ PENDENTE`.
-- Se a aula 3 confere a afinação antes de o aluno tocar (requisito RF18): `⏳ PENDENTE`.
