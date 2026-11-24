@@ -24,4 +24,7 @@ object BardoDestinations {
 
     /** TEMPORARY: the TarsosDSP test screen opens until the real home exists. */
     const val HOME = "home"
+
+    /** Lesson 3 practice: Mi menor string by string (provisional entry from the test screen). */
+    const val PRACTICE_E_MINOR = "lesson3/practice"
 }

@@ -39,6 +39,7 @@ import app.bardo.ui.auth.SignUpViewModel
 import app.bardo.ui.auth.WelcomeBackScreen
 import app.bardo.ui.components.SocialProvider
 import app.bardo.ui.dev.TarsosTestScreen
+import app.bardo.ui.practice.ChordPracticeRoute
 import app.bardo.ui.onboarding.OnboardingScreen
 import app.bardo.ui.splash.SplashScreen
 import app.bardo.ui.splash.StartViewModel
@@ -246,8 +247,10 @@ fun BardoNavHost(navController: NavHostController = rememberNavController()) {
 
             composable(D.HOME) {
                 // TEMPORARY home: the TarsosDSP test screen (docs/teste-tarsos.md).
-                Surface(Modifier.fillMaxSize()) { TarsosTestScreen() }
+                Surface(Modifier.fillMaxSize()) { TarsosTestScreen(onOpenPractice = { navController.navigate(D.PRACTICE_E_MINOR) }) }
             }
+
+            composable(D.PRACTICE_E_MINOR) { ChordPracticeRoute() }
         }
         SnackbarHost(
             hostState = snackbarHostState,

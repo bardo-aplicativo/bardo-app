@@ -72,7 +72,7 @@ private const val IN_TUNE_CENTS = 5.0
  * Remove it, or move it to a developer menu, when the test is over.
  */
 @Composable
-fun TarsosTestScreen() {
+fun TarsosTestScreen(onOpenPractice: (() -> Unit)? = null) {
     val context = LocalContext.current
     val detector = remember { TarsosPitchDetector() }
 
@@ -135,6 +135,10 @@ fun TarsosTestScreen() {
             .padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
+        // Provisional way into the lesson 3 practice, until the Home screen exists.
+        onOpenPractice?.let {
+            Button(onClick = it, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.practice_open)) }
+        }
         Text(stringResource(R.string.tarsos_test_title), style = MaterialTheme.typography.headlineSmall)
         Text(stringResource(R.string.tarsos_test_instructions), style = MaterialTheme.typography.bodyMedium)
 
