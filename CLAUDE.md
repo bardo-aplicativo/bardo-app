@@ -19,6 +19,8 @@ Projeto da disciplina de Design Digital, feito por equipes de estudantes de Desi
 
 **Plataforma e licença:** só Android (iOS fora do escopo) · código aberto sob GPL-3.0. Ver seção 4.
 
+**Fatia de novembro:** três aulas, e o único acorde avaliado é o **Mi menor (Em)**. Não é Lá menor. Ver seção 11.
+
 ---
 
 ## 2. Arquitetura: as quatro camadas do tutor
@@ -271,3 +273,47 @@ Regras:
 
 Configurações do painel do Supabase e o que falta para a redefinição de senha funcionar: `docs/supabase-configuracao.md`.
 
+
+---
+
+## 11. Decisão: a fatia de novembro — três aulas e Mi menor
+
+Decidido na aula de 2026-11-10. A fatia de novembro tem **três aulas**, nesta ordem, e **um único acorde avaliado**.
+
+> **O acorde da fatia é Mi menor (Em).** Não é Lá menor (Am) nem Dó maior (C).
+> Se outro arquivo, tela ou desenho mostrar outro acorde, vale este documento: o outro é que está errado e precisa ser corrigido.
+> Em 2026-11-22, a tela Home no Figma ainda mostra Lá menor. Ela deve passar a mostrar Mi menor.
+
+Mi menor no app: `ChordCatalog.E_MINOR`, casas `022000`, dedos `023000`. As 6 cordas soam (nenhuma marcada com X).
+O Lá menor e o Dó maior continuam no `ChordCatalog` para os testes e para as próximas fatias, mas nenhuma aula da fatia mostra ou avalia esses acordes.
+
+### As três aulas
+
+| Aula | O que a aula faz | O app escuta o violão? | Entra no BKT? |
+|---|---|---|---|
+| 1 | Segurar o instrumento e conhecer as partes do violão | Não | Não: só marca progresso |
+| 2 | As cordas e a afinação | Não | Não: só marca progresso |
+| 3 | Mi menor e a prática: o aluno monta o acorde e toca corda por corda (seção 3); no fim, a prática livre, que não é avaliada | Sim | Sim: atualiza o domínio do Mi menor |
+
+### Onde o conteúdo das aulas vive: no código
+
+Decidido em 2026-11-22.
+
+| Aspecto | Decisão |
+|---|---|
+| Onde | A lista das aulas e os passos de cada uma em Kotlin, em `app.bardo.tutoring.lesson` (`LessonCatalog`). Os textos em `strings.xml` (seção 8); imagens e animações em `res/`. A aula 3 aponta para `ChordCatalog.E_MINOR`, sem copiar casas, dedos ou notas. |
+| Por que na Tutoria | A aula é uma unidade pedagógica: a ordem e o que vem depois são da Tutoria. O conhecimento de violão (o acorde) continua no Domínio. |
+| Motivo | São três aulas. No código, o conteúdo vai dentro do APK, funciona sem internet, passa pela revisão do PR e não pede dependência nova. |
+| Alternativa descartada: banco (Supabase) | O aluno precisaria de internet para abrir uma aula, e mudar uma aula viraria mudança no painel do Supabase (zona protegida), sem revisão no PR. O Supabase guarda só contas e progresso (seção 10). |
+| Alternativa descartada: arquivo de dados (JSON) | Pede uma biblioteca para ler o arquivo (dependência nova, zona protegida) e tira os textos do `strings.xml`. Rever quando houver dezenas de aulas ou quando a equipe de conteúdo precisar editar sem abrir PR. |
+
+### Aulas 1 e 2: só progresso, fora do modelo de maestria
+
+Decidido em 2026-11-22.
+
+- O BKT só aprende com uma observação de acerto ou erro. As aulas 1 e 2 não têm áudio, então não geram observação: elas só marcam **concluída** ou **não concluída**.
+- Concluir a aula 1 ou a aula 2 **nunca** muda o P(L) de nenhum acorde, e essas aulas não mostram faixa de maestria.
+- Só a aula 3 entra no BKT, pelas regras das seções 3 e 5: cada passada completa pelas cordas do Mi menor é uma tentativa.
+- A conclusão das aulas fica no modelo do aluno (`app.bardo.learner`), separada do BKT. Levá-la ao Supabase pede uma tabela nova (zona protegida, seção 7), no PR que implementar as aulas.
+- O que conta como "concluir" as aulas 1 e 2 (chegar à última tela? tocar em um botão?): `⏳ PENDENTE`.
+- Se a aula 3 só abre depois de concluir as aulas 1 e 2: `⏳ PENDENTE`.
