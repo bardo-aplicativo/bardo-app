@@ -292,8 +292,38 @@ O Lá menor e o Dó maior continuam no `ChordCatalog` para os testes e para as p
 | Aula | O que a aula faz | O app escuta o violão? | Entra no BKT? |
 |---|---|---|---|
 | 1 | Segurar o instrumento e conhecer as partes do violão | Não | Não: só marca progresso |
-| 2 | As cordas e a afinação | Não | Não: só marca progresso |
+| 2 | As cordas, a leitura do desenho do acorde e a afinação | Não | Não: só marca progresso |
 | 3 | Mi menor e a prática: o aluno monta o acorde e toca corda por corda (seção 3); no fim, a prática livre, que não é avaliada | Sim | Sim: atualiza o domínio do Mi menor |
+
+O conteúdo de cada aula foi decidido em 2026-11-24.
+
+#### Aula 1: segurar o instrumento e partes do violão
+
+- **Objetivo:** reconhecer as partes que as aulas seguintes citam e adotar a postura básica.
+- **Partes apresentadas:** cabeça e tarraxas, braço, trastes e casas, corpo e boca, cavalete e cordas.
+- **Postura:** sentado, com o violão apoiado na perna direita; a mão esquerda no braço, com o polegar atrás; a mão direita sobre a boca, onde as cordas são tocadas.
+- **Formato:** telas com ilustração e texto curto. Não há exercício avaliado.
+
+#### Aula 2: cordas, leitura do acorde e afinação
+
+- **Cordas:** numeradas da 1ª (mi agudo, a mais fina) à 6ª (mi grave, a mais grossa). Da 6ª para a 1ª: mi, lá, ré, sol, si, mi. A aula 3 manda tocar "da 6ª para a 1ª", então o aluno precisa chegar lá sabendo disso.
+- **Ler o desenho do acorde:** as casas são contadas a partir da cabeça (a casa 1 é a mais perto das tarraxas); os dedos da mão esquerda são numerados de 1 a 4 (indicador, médio, anelar e mínimo); "0" é corda solta e "X" é corda que não se toca.
+  - **Por que na aula 2, e não na 3:** a aula 3 deve começar com o aluno pronto para montar o acorde e tocar. Ela só repete a legenda no próprio desenho, como lembrete.
+- **Afinação:** o que é afinar e por que importa. O app compara cada corda com a nota esperada (seção 3), com o lá em 440 Hz (`NoteMapper`): com o violão desafinado, as cordas saem erradas mesmo com o acorde montado certo.
+- **Como afinar:** com um afinador de fora do Bardo (aplicativo de afinador ou afinador de clipe), na afinação padrão. A aula explica como usar um afinador, sem indicar marca.
+  - **Por que de fora:** a aula 2 não tem áudio (decisão de 2026-11-10) e o Bardo ainda não tem afinador próprio. Quando tiver, rever este item.
+
+#### Aula 3: Mi menor e a prática
+
+1. **Mostrar o Mi menor** (`ChordCatalog.E_MINOR`): dedo 2 na casa 2 da 5ª corda, dedo 3 na casa 2 da 4ª corda e as outras quatro cordas soltas. O desenho repete a legenda da aula 2.
+2. **Pedir a permissão do microfone**, se o app ainda não tiver.
+3. **Tocar corda por corda**, da 6ª para a 1ª (seção 3). Notas esperadas: 6ª mi (E2), 5ª si (B2), 4ª mi (E3), 3ª sol (G3), 2ª si (B3) e 1ª mi (E4). Para cada corda, o app mostra se acertou, quase acertou ou errou, e o aluno pode repetir a corda ou pular.
+4. **Resumo da tentativa**, atualização do domínio pelo BKT e a faixa de maestria (seção 5).
+5. **Refazer só as erradas** e **prática livre**, opcionais: não contam como tentativa e não são avaliadas.
+
+#### Fora da fatia
+
+- **Alunos canhotos.** Desenhos, postura e textos da fatia são feitos para quem toca com a mão direita nas cordas. Espelhar para canhotos fica para depois.
 
 ### Onde o conteúdo das aulas vive: no código
 
@@ -317,3 +347,4 @@ Decidido em 2026-11-22.
 - A conclusão das aulas fica no modelo do aluno (`app.bardo.learner`), separada do BKT. Levá-la ao Supabase pede uma tabela nova (zona protegida, seção 7), no PR que implementar as aulas.
 - O que conta como "concluir" as aulas 1 e 2 (chegar à última tela? tocar em um botão?): `⏳ PENDENTE`.
 - Se a aula 3 só abre depois de concluir as aulas 1 e 2: `⏳ PENDENTE`.
+- Se a aula 3 confere a afinação antes de o aluno tocar (requisito RF18): `⏳ PENDENTE`.
