@@ -15,3 +15,6 @@ duas tentativas seguidas na faixa nova.
 - `GetChordMasteryUseCase`: entrega à tela a faixa de um acorde (`MasteryLevel`), lida do modelo do
   aluno da conta que entrou. Só repassa a faixa; não decide nada. A tela usa `MasteryLevel`, nunca o
   tipo do Aluno nem o número P(L).
+- `practice/ChordPracticeController`: a prática da aula 3 (CLAUDE.md, seção 11, passo 4). Conduz o
+  Mi menor corda por corda, da 6ª para a 1ª, guarda o resultado de cada corda (com repetir e pular) e,
+  no fim, entrega a tentativa ao modelo do aluno. A tela só mostra `ChordPracticeState`.
