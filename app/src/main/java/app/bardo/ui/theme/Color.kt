@@ -12,6 +12,9 @@ internal val BardoTeal = Color(0xFF00A1A1)
 /** Figma "Primária escura": titles and the left panel of the login screens. */
 internal val BardoTealDark = Color(0xFF186066)
 
+/** Not named in Figma: the answer buttons of "Personalizando o Bardo" ("Botão Formulário"). */
+internal val BardoTealDeepest = Color(0xFF0E4247)
+
 /** Figma "Secundária": main buttons. */
 internal val BardoYellow = Color(0xFFFABE0D)
 

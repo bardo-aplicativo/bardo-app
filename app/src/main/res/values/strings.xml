@@ -114,6 +114,35 @@
     <string name="error_code_wrong">Código errado ou vencido. Peça um novo e-mail.</string>
     <string name="error_service_unavailable">Não deu para falar com o servidor. Confira a internet e tente de novo.</string>
     <string name="password_reset_done">Senha redefinida! Entre com a nova senha.</string>
+    <!-- Personalizing Bardo (Figma: Questionário 1 to 6 and Lembrete), right after sign-up -->
+    <string name="personalization_intro_title">Agora vamos definir o seu perfil?</string>
+    <string name="personalization_intro_start">Vamos lá!</string>
+    <string name="personalization_experience_title">Você já tocou violão?</string>
+    <string name="personalization_experience_often">Sim, com frequência</string>
+    <string name="personalization_experience_sometimes">Algumas vezes</string>
+    <string name="personalization_experience_once_or_twice">Uma ou outra vez</string>
+    <string name="personalization_experience_never">Nunca toquei</string>
+    <string name="personalization_level_title">Qual é o seu nível?</string>
+    <string name="personalization_level_beginner">Iniciante</string>
+    <string name="personalization_level_basic">Básico</string>
+    <string name="personalization_level_intermediate">Intermediário</string>
+    <string name="personalization_goal_title">Qual é o objetivo?</string>
+    <string name="personalization_goal_from_scratch">Aprender do zero</string>
+    <string name="personalization_goal_songs">Tocar música</string>
+    <string name="personalization_goal_chords">Tocar acordes</string>
+    <string name="personalization_daily_title">Quanto tempo pretende praticar por dia?</string>
+    <string name="personalization_daily_15_to_30_minutes">15-30 minutos</string>
+    <string name="personalization_daily_1_to_2_hours">1-2 horas</string>
+    <string name="personalization_daily_not_sure">Ainda não tenho certeza</string>
+    <string name="personalization_weekly_title">Quanto tempo pretende praticar por semana?</string>
+    <string name="personalization_weekly_one_day">Um dia</string>
+    <string name="personalization_weekly_two_or_three_days">Dois ou três dias</string>
+    <string name="personalization_weekly_four_or_five_days">Quatro ou cinco dias</string>
+    <string name="personalization_weekly_every_day">Todos os dias</string>
+    <string name="personalization_reminder_question">Você gostaria de ativar um lembrete para tocar no Bardo?</string>
+    <string name="personalization_reminder_yes">Sim</string>
+    <string name="personalization_reminder_no">Não</string>
+
     <!-- Lesson 3: Mi menor, string by string (provisional screen, CLAUDE.md section 11) -->
     <string name="practice_open">Praticar Mi menor (aula 3, provisório)</string>
     <string name="practice_title">Mi menor (%1$s)</string>

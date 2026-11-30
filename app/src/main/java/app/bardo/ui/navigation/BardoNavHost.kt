@@ -39,6 +39,7 @@ import app.bardo.ui.auth.SignUpViewModel
 import app.bardo.ui.auth.WelcomeBackScreen
 import app.bardo.ui.components.SocialProvider
 import app.bardo.ui.dev.TarsosTestScreen
+import app.bardo.ui.personalization.PersonalizationRoute
 import app.bardo.ui.practice.ChordPracticeRoute
 import app.bardo.ui.onboarding.OnboardingScreen
 import app.bardo.ui.splash.SplashScreen
@@ -53,7 +54,8 @@ private const val SIGNED_IN_SPLASH_MILLIS = 2000L
 /**
  * The map of the app: which screen opens which.
  *
- * First time:   Splash -> Onboarding 1-3 -> Vamos começar -> Criando a sua conta -> home
+ * First time:   Splash -> Onboarding 1-3 -> Vamos começar -> Criando a sua conta
+ *               -> Personalizando o Bardo (intro, 5 questions, reminder) -> home
  * Came back:    Splash -> Entrar 1 -> Entrar 2 -> Bem vindo de volta -> home
  * Forgot:       Entrar 2 -> Esqueci a senha 1 -> 2 -> 3 -> back to Entrar 2
  * (home is TEMPORARY: the TarsosDSP test screen)
@@ -102,7 +104,7 @@ fun BardoNavHost(navController: NavHostController = rememberNavController()) {
                     LaunchedEffect(state.signedUpAccount) {
                         if (state.signedUpAccount != null) {
                             vm.onSignedUpHandled()
-                            goTo(D.HOME)
+                            goTo(D.PERSONALIZATION)
                         }
                     }
                     LaunchedEffect(state.unavailable) {
@@ -243,6 +245,10 @@ fun BardoNavHost(navController: NavHostController = rememberNavController()) {
                     userName = entry.arguments?.getString(D.SIGNED_IN_ARG_NAME) ?: stringResource(R.string.default_user_name),
                     onSignIn = null,
                 )
+            }
+
+            composable(D.PERSONALIZATION) {
+                PersonalizationRoute(onFinished = { goTo(D.HOME) })
             }
 
             composable(D.HOME) {

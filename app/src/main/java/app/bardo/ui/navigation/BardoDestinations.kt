@@ -22,6 +22,9 @@ object BardoDestinations {
     const val SIGNED_IN = "signed-in/{$SIGNED_IN_ARG_NAME}"
     fun signedIn(name: String) = "signed-in/${Uri.encode(name)}"
 
+    /** "Personalizando o Bardo": the questionnaire right after sign-up. */
+    const val PERSONALIZATION = "personalization"
+
     /** TEMPORARY: the TarsosDSP test screen opens until the real home exists. */
     const val HOME = "home"
 
