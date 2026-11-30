@@ -370,7 +370,7 @@ Implementado em 2026-11-30, a partir do Figma ("Tela personalizando o Bardo - Ve
 
 | Aspecto | Como está |
 |---|---|
-| Quando aparece | Logo depois de criar a conta: abertura, 5 perguntas e o lembrete, depois a tela inicial. Quem só faz login não vê o questionário. |
+| Quando aparece | Decidido em 2026-11-30. Depois de criar a conta, o aluno vai para o login ("Entrar", com o e-mail já preenchido) e entra com a senha. Depois de entrar, se a conta ainda não respondeu o questionário **neste celular**, vem o questionário (abertura, 5 perguntas e o lembrete) e depois a tela inicial; se já respondeu, vem "Bem vindo de volta" e a tela inicial. Quem trocar de celular responde de novo, porque as respostas ficam só no celular. |
 | Ordem | Você já tocou violão? → Qual é o seu nível? → Qual é o objetivo? → Tempo por dia → Tempo por semana → Lembrete. Tocar numa resposta passa para a próxima tela; a seta (ou o Voltar do celular) volta uma. |
 | "Nunca toquei" | Decidido em 2026-11-30, como no fluxograma do Figma: pula "Qual é o seu nível?", vai direto para "Qual é o objetivo?" e o aluno fica como **Iniciante** (`GuitarExperience.impliedLevel`). A seta de voltar também pula a pergunta de nível. |
 | Onde ficam as respostas | No celular, um arquivo por conta em `files/learner/` (`app.bardo.learner.profile`), achado pelo e-mail da conta. Não vão ao Supabase: isso pede tabela nova (zona protegida, seção 7). |

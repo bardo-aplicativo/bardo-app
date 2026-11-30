@@ -44,4 +44,22 @@ class PersonalizationAnswersTest {
         SavePersonalizationUseCase(store)(answers)
         assertEquals(answers, store.load()?.let(PersonalizationAnswers::fromStored))
     }
+
+    @Test
+    fun `no saved answers means it is the first time`() = runBlocking {
+        val empty = object : PersonalizationStore {
+            override fun load(): Map<String, String>? = null
+            override fun save(answers: Map<String, String>) = Unit
+        }
+        assertNull(GetPersonalizationUseCase(empty)())
+    }
+
+    @Test
+    fun `saved answers are read back`() = runBlocking {
+        val saved = object : PersonalizationStore {
+            override fun load(): Map<String, String>? = answers.toStored()
+            override fun save(answers: Map<String, String>) = Unit
+        }
+        assertEquals(answers, GetPersonalizationUseCase(saved)())
+    }
 }

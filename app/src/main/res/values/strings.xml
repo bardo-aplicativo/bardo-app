@@ -114,7 +114,10 @@
     <string name="error_code_wrong">Código errado ou vencido. Peça um novo e-mail.</string>
     <string name="error_service_unavailable">Não deu para falar com o servidor. Confira a internet e tente de novo.</string>
     <string name="password_reset_done">Senha redefinida! Entre com a nova senha.</string>
-    <!-- Personalizing Bardo (Figma: Questionário 1 to 6 and Lembrete), right after sign-up -->
+    <!-- Not in Figma: after "Criar conta", the app goes to Entrar 2 and says why -->
+    <string name="sign_up_done_sign_in">Conta criada! Agora entre com o seu e-mail e senha.</string>
+
+    <!-- Personalizing Bardo (Figma: Questionário 1 to 6 and Lembrete), on the first sign-in -->
     <string name="personalization_intro_title">Agora vamos definir o seu perfil?</string>
     <string name="personalization_intro_start">Vamos lá!</string>
     <string name="personalization_experience_title">Você já tocou violão?</string>
