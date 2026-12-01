@@ -68,12 +68,12 @@ class ChordPracticeScreenTest {
     @Test
     fun theStringsShowFromSixthToFirstWithTheOpenOnesMarked() {
         show()
-        rule.onNodeWithText(text(R.string.practice_string_name, 6, "Mi")).assertIsDisplayed()
-        rule.onNodeWithText(text(R.string.practice_string_fretted, 2, 2)).assertIsDisplayed()
-        rule.onNodeWithText(text(R.string.practice_string_fretted, 2, 3)).assertIsDisplayed()
+        rule.onNodeWithText(text(R.string.practice_string_name, 6, "Mi")).performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText(text(R.string.practice_string_fretted, 2, 2)).performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText(text(R.string.practice_string_fretted, 2, 3)).performScrollTo().assertIsDisplayed()
         assertEquals(4, rule.onAllNodesWithText(text(R.string.practice_string_open)).fetchSemanticsNodes().size)
-        rule.onNodeWithText(text(R.string.practice_play_now, 6)).assertIsDisplayed()
-        rule.onNodeWithText(text(R.string.practice_listening)).assertIsDisplayed()
+        rule.onNodeWithText(text(R.string.practice_play_now, 6)).performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText(text(R.string.practice_listening)).performScrollTo().assertIsDisplayed()
     }
 
     @Test
