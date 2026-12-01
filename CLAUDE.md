@@ -356,6 +356,10 @@ Decidido em 2026-11-22.
 | Alternativa descartada: banco (Supabase) | O aluno precisaria de internet para abrir uma aula, e mudar uma aula viraria mudança no painel do Supabase (zona protegida), sem revisão no PR. O Supabase guarda só contas e progresso (seção 10). |
 | Alternativa descartada: arquivo de dados (JSON) | Pede uma biblioteca para ler o arquivo (dependência nova, zona protegida) e tira os textos do `strings.xml`. Rever quando houver dezenas de aulas ou quando a equipe de conteúdo precisar editar sem abrir PR. |
 
+### Aulas 1 e 2 no app
+
+Implementado em 2026-12-01. Os passos de cada aula estão em `app.bardo.tutoring.lesson.LessonCatalog` (`LessonStep`), os textos em `strings.xml` e as figuras em `app.bardo.ui.lesson.LessonStepContent`. **As figuras são provisórias** (desenhos que já estavam no app) até a equipe de Interface entregar as ilustrações das aulas. A tela (`LessonScreen`) também é provisória, só com o tema.
+
 ### Aulas 1 e 2: só progresso, fora do modelo de maestria
 
 Decidido em 2026-11-22.
@@ -364,8 +368,8 @@ Decidido em 2026-11-22.
 - Concluir a aula 1 ou a aula 2 **nunca** muda o P(L) de nenhum acorde, e essas aulas não mostram faixa de maestria.
 - Só a aula 3 entra no BKT, pelas regras das seções 3 e 5: cada passada completa pelas cordas do Mi menor é uma tentativa.
 - A conclusão das aulas fica no modelo do aluno (`app.bardo.learner`), separada do BKT. Levá-la ao Supabase pede uma tabela nova (zona protegida, seção 7), no PR que implementar as aulas.
-- O que conta como "concluir" as aulas 1 e 2 (chegar à última tela? tocar em um botão?): `⏳ PENDENTE`.
-- Se a aula 3 só abre depois de concluir as aulas 1 e 2: `⏳ PENDENTE`.
+- **Concluir as aulas 1 e 2** (decidido em 2026-12-01): o aluno toca em **"Concluir aula"**, na última tela. A conclusão fica no celular, um arquivo por conta (`app.bardo.learner.lesson`), e ainda não vai ao Supabase.
+- **A aula 3 abre sempre** (decidido em 2026-12-01), mesmo antes de concluir as aulas 1 e 2.
 
 ---
 
@@ -396,7 +400,7 @@ Implementado em 2026-12-01, a partir do Figma ("home", nó 656:618, e "Menu hamb
 | Quando aparece | Depois do questionário (primeira vez neste celular) ou depois de "Bem vindo de volta". Tomou o lugar da tela de teste do TarsosDSP, que saiu do app (seção 4). |
 | "Olá, <nome>!" | O nome de usuário da conta que entrou, guardado no celular pelo login (`KnownAccountStore`). |
 | Cards | Decidido em 2026-12-01: **iguais ao Figma**, 7 cards em 3 módulos (`app.bardo.ui.home.HomeCatalog`). Os números ("1/3") e as estrelas não vêm do progresso do aluno. Quando as aulas existirem, os cards devem vir da Tutoria por um ViewModel. |
-| Card que abre aula | Decidido em 2026-12-01: **"Acordes menores"** (Módulo 2) abre a **aula 3** (Mi menor, `LessonId.LESSON_3`). Os outros cards continuam só desenho. |
+| Cards que abrem aula | Decidido em 2026-12-01: **"Partes do violão"** abre a **aula 1**, **"Cordas, casas e dedos"** abre a **aula 2** e **"Acordes menores"** (Módulo 2) abre a **aula 3** (Mi menor). Os outros cards continuam só desenho. |
 | Fotos dos cards | Ainda não estão no app: no lugar delas aparece a cabeça do Pombo. Falta a equipe de Interface mandar os arquivos das fotos e dizer de onde vêm (licença, seção 4). |
 | Menu | As três linhas, no canto superior esquerdo, abrem o menu deslizando da esquerda, com um escurecimento sutil atrás; tocar nelas de novo, fora do menu ou no Voltar do celular fecha. |
 | Itens do menu | "Meu perfil", "Minha conta", "Afinador", "Biblioteca" e "Perguntas frequentes" ainda não têm tela: mostram "… chega em breve.". |

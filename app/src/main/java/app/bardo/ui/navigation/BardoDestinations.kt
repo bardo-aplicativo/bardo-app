@@ -30,4 +30,10 @@ object BardoDestinations {
 
     /** Lesson 3 practice: Mi menor string by string. Opened by the "Acordes menores" card on the Home. */
     const val PRACTICE_E_MINOR = "lesson3/practice"
+
+    /** Lessons 1 and 2: screens with a picture and a short text. */
+    const val LESSON_ARG_NUMBER = "number"
+    const val LESSON = "lesson/{$LESSON_ARG_NUMBER}"
+
+    fun lesson(number: Int) = "lesson/$number"
 }

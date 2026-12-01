@@ -17,8 +17,9 @@ object HomeCatalog {
             R.string.home_module_1,
             listOf(
                 HomeLessonCard(R.string.home_level_basic, R.string.home_lesson_tuning, done = 1, total = 1),
-                HomeLessonCard(R.string.home_level_basic, R.string.home_lesson_parts, done = 1, total = 3),
-                HomeLessonCard(R.string.home_level_basic, R.string.home_lesson_strings_frets_fingers, done = 1, total = 2),
+                // Decided on 2026-12-01: these two cards open lessons 1 and 2.
+                HomeLessonCard(R.string.home_level_basic, R.string.home_lesson_parts, done = 1, total = 3, opens = LessonId.LESSON_1),
+                HomeLessonCard(R.string.home_level_basic, R.string.home_lesson_strings_frets_fingers, done = 1, total = 2, opens = LessonId.LESSON_2),
             ),
         ),
         HomeModule(
