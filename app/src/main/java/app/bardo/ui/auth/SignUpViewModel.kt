@@ -56,6 +56,7 @@ class SignUpViewModel(
                     is AuthResult.Failure -> when (result.reason) {
                         AuthFailure.EMAIL_ALREADY_USED -> it.copy(isLoading = false, emailAlreadyUsed = true)
                         AuthFailure.INVALID_USERNAME -> it.copy(isLoading = false, usernameProblem = UsernameProblem.INVALID_CHARACTERS)
+                        AuthFailure.USERNAME_TAKEN -> it.copy(isLoading = false, usernameProblem = UsernameProblem.TAKEN)
                         AuthFailure.INVALID_PASSWORD -> it.copy(isLoading = false, passwordProblem = PasswordProblem.TOO_SHORT)
                         AuthFailure.UNAVAILABLE -> it.copy(isLoading = false, unavailable = true)
                         else -> it.copy(isLoading = false, emailProblem = EmailProblem.INVALID)

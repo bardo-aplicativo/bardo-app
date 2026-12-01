@@ -101,6 +101,7 @@
     <string name="error_username_empty">Escolha um nome de usuário.</string>
     <string name="error_username_too_short">O nome de usuário precisa ter pelo menos %1$d caracteres.</string>
     <string name="error_username_invalid">Use só letras, números, ponto (.) e sublinhado (_).</string>
+    <string name="error_username_taken">Esse nome de usuário já está em uso. Escolha outro.</string>
     <string name="error_email_empty">Digite seu e-mail.</string>
     <string name="error_email_invalid">Este e-mail não parece válido. Confira se ele tem @ e ponto.</string>
     <string name="error_email_already_used">Já existe uma conta com este e-mail. Toque em \"Entre aqui\".</string>

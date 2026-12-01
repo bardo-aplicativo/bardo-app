@@ -16,6 +16,7 @@ internal fun UsernameProblem.message(): String = when (this) {
     UsernameProblem.EMPTY -> stringResource(R.string.error_username_empty)
     UsernameProblem.TOO_SHORT -> stringResource(R.string.error_username_too_short, CredentialRules.MIN_USERNAME_LENGTH)
     UsernameProblem.INVALID_CHARACTERS -> stringResource(R.string.error_username_invalid)
+    UsernameProblem.TAKEN -> stringResource(R.string.error_username_taken)
 }
 
 @Composable

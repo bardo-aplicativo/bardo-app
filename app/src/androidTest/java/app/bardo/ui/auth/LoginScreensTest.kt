@@ -111,4 +111,18 @@ class LoginScreensTest {
         rule.onNodeWithText(text(R.string.reset_code_label)).performScrollTo().assertIsDisplayed()
         rule.onNodeWithText(text(R.string.error_code_wrong)).performScrollTo().assertIsDisplayed()
     }
+
+    @Test
+    fun signUpShowsUsernameTaken() {
+        rule.setContent {
+            BardoTheme {
+                SignUpScreen(
+                    state = SignUpUiState(username = "bardo_o_pombo67", usernameProblem = UsernameProblem.TAKEN),
+                    onUsernameChange = {}, onEmailChange = {}, onPasswordChange = {}, onSubmit = {},
+                    onSocialClick = {}, onSignIn = {},
+                )
+            }
+        }
+        rule.onNodeWithText(text(R.string.error_username_taken)).performScrollTo().assertIsDisplayed()
+    }
 }

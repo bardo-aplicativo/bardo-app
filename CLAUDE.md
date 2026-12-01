@@ -260,6 +260,8 @@ Decidido em 2026-11-10. As contas do Bardo ficam no **Supabase**, acessado pela 
 | Projeto | `bardo-app`, região us-west-2 (Oregon, EUA). Endereço `https://xxbqftyhyehxlmsznakf.supabase.co`. |
 | Chaves | A **publishable key** (`sb_publishable_…`) fica em `app/build.gradle.kts`: ela é pública por definição e vai dentro de todo APK. A **secret key** (`sb_secret_…`) **nunca** entra no repositório, no app ou em conversa. |
 | Nome do usuário | Guardado na própria conta (metadados do usuário, chave `username`) e copiado para a tabela `profiles` quando a conta é criada. Tabelas: `docs/banco-de-dados.md`. |
+| Nome de usuário único | Decidido em 2026-11-30. Cada nome pertence a uma conta só, sem diferença entre maiúsculas e minúsculas. O app pergunta antes de criar a conta (função `username_available`) e o banco recusa um nome tomado no meio-tempo. A mensagem "Esse nome de usuário já está em uso. Escolha outro." aparece em vermelho embaixo do campo (`UsernameProblem.TAKEN`). |
+| Depois do cadastro | A conta nova é desconectada na hora (`SupabaseAuthRepository.signUp`) e o aluno entra pelo login, como todo mundo (seção 12). |
 | Redefinir senha | Por **código de 6 dígitos** no e-mail, digitado na tela "Redefinindo sua senha". Sem link no e-mail. |
 | Confirmação de e-mail no cadastro | Desligada na v1: a conta funciona assim que é criada. |
 | Implementação | `SupabaseAuthRepository` e `BardoSupabase`, em `app.bardo.account`. Os códigos de erro do Supabase viram `AuthFailure` em `SupabaseErrors`. Falta de internet e erros desconhecidos viram `UNAVAILABLE`: a tela mostra "Não deu para falar com o servidor", nunca culpa o aluno. |
@@ -271,6 +273,7 @@ Regras:
 - Só o pacote `app.bardo.account` fala com o Supabase, com uma exceção: `app.bardo.learner.sync` usa a mesma conexão (`BardoSupabase`) para gravar o progresso do aluno. Telas e ViewModels usam a interface `AuthRepository` e nunca falam com o Supabase.
 - O tamanho do código (`CredentialRules.RESET_CODE_LENGTH`) tem que ser igual ao "Email OTP Length" do Supabase.
 - Mudanças nas configurações do painel do Supabase também são zona protegida (Integração, seção 7).
+- O Supabase está ligado ao GitHub e aplica sozinho, a cada mudança na `main`, os arquivos de `supabase/migrations/` que ainda não conhece. Toda migração aplicada à mão no painel precisa ser anotada depois com `supabase/painel/registrar_migracoes.sql` (acrescente a versão nova nesse arquivo), senão a verificação "Supabase Preview" falha.
 
 Configurações do painel do Supabase e o que falta para a redefinição de senha funcionar: `docs/supabase-configuracao.md`.
 

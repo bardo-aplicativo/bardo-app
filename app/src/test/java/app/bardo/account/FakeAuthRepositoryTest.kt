@@ -42,6 +42,12 @@ class FakeAuthRepositoryTest {
     }
 
     @Test
+    fun `the same user name cannot create two accounts, whatever the capitals`() = runBlocking {
+        repository.signUp("bardo_o_pombo67", "aluno@bardo.app", "violao1")
+        assertEquals(AuthResult.Failure(AuthFailure.USERNAME_TAKEN), repository.signUp("Bardo_O_Pombo67", "outro@bardo.app", "violao2"))
+    }
+
+    @Test
     fun `sign-up checks the user name`() = runBlocking {
         assertEquals(AuthResult.Failure(AuthFailure.INVALID_USERNAME), repository.signUp("ab", "aluno@bardo.app", "violao1"))
     }

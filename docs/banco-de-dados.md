@@ -23,12 +23,24 @@ com login de e-mail e senha incluído.
 
 | Tabela | Uma linha por… | Para quê |
 |---|---|---|
-| `profiles` | conta | O nome de usuário escolhido em "Criando a sua conta". É criada sozinha quando a conta é criada. |
+| `profiles` | conta | O nome de usuário escolhido em "Criando a sua conta". É criada sozinha quando a conta é criada. Cada nome pertence a **uma conta só**, sem diferença entre maiúsculas e minúsculas ("Bardo" e "bardo" são o mesmo nome). |
 | `chord_attempts` | tentativa de acorde | Uma passada completa pelas cordas, até o resumo. Guarda se acertou ou errou: é a observação que o BKT recebe (CLAUDE.md, seção 5). "Refazer só as erradas" e a prática livre **não** viram linha aqui. |
 | `string_results` | corda de uma tentativa | Como foi cada corda: certa ou errada na primeira vez, tipo de erro, frequência ouvida e esperada, se repetiu ou pulou. Serve para as dicas da Tutoria e para ajustar o BKT com dados reais. |
 | `chord_mastery` | aluno + acorde | O número P(L) do BKT, para o progresso acompanhar a conta em outro celular. A fórmula e os parâmetros continuam só no app. |
 
 Cada aluno lê e grava **só as próprias linhas**. Quem não entrou na conta não lê nada.
+
+E-mail e senha **não** ficam nessas tabelas: ficam na tabela de contas do próprio Supabase
+(`auth.users`), que guarda a senha embaralhada, sem como voltar ao texto original.
+
+### "Esse nome de usuário já está em uso"
+
+- Antes de criar a conta, o app pergunta ao banco se o nome está livre, pela função
+  `username_available`. Ela só responde sim ou não; não mostra o perfil de ninguém.
+- Se duas pessoas pedirem o mesmo nome ao mesmo tempo, a regra do banco deixa só a primeira criar a
+  conta. A segunda vê a mesma mensagem.
+- Contas de teste antigas com nomes repetidos ganharam um final com 4 letras ou números
+  (por exemplo, `repetido_5a3c`). Quem tinha o nome primeiro ficou com ele.
 
 ## Como criar ou atualizar as tabelas
 
@@ -40,12 +52,23 @@ Para aplicar um arquivo novo:
 3. Copie todo o conteúdo do arquivo, cole no editor e clique em **Run**.
 4. Deve aparecer "Success. No rows returned". As tabelas aparecem em **Table Editor**.
 
-Rode cada arquivo **uma vez só**. Rodar de novo dá erro de "já existe", sem estragar nada.
+Rode cada arquivo **uma vez só**. Rodar de novo dá erro de "já existe", sem estragar nada
+(o de 2026-11-30 pode rodar de novo sem erro).
+
+5. Depois de aplicar, rode também `supabase/painel/registrar_migracoes.sql`, do mesmo jeito. Ele
+   anota no banco quais arquivos já foram aplicados.
+
+**Por que o passo 5:** o Supabase está ligado ao GitHub e, a cada mudança na `main`, tenta aplicar os
+arquivos de `migrations/` que ele não conhece. Como as primeiras tabelas foram criadas à mão, ele não
+sabia delas e tentava criá-las de novo: era a falha "Supabase Preview" na `main`. Com o registro, ele
+só aplica arquivos novos.
 
 ## Teste das travas de segurança
 
 `supabase/tests/run_tests.sh` cria um PostgreSQL temporário no computador e roda os arquivos de
 `migrations/` nele. Depois confere que:
+- dois alunos não ficam com o mesmo nome de usuário, e contas antigas com nome repetido são ajustadas;
+- o registro das migrações funciona, mesmo rodado duas vezes;
 - cada aluno vê só os próprios dados;
 - ninguém grava em nome de outro;
 - quem não entrou na conta não lê nada.
@@ -69,8 +92,6 @@ O cálculo do BKT continua só no app. O banco só guarda o resultado.
 
 ## Próximos passos
 
-1. **Aplicar a migração `20261118120000_string_results_unica.sql`** no painel (veja "Como criar ou
-   atualizar as tabelas"). Até ela ser aplicada, as tentativas ficam esperando no celular. Não se perdem.
-2. **Tela de exercício:** é ela que monta a tentativa e mostra a faixa. Ao abrir, deve chamar
+1. **Tela de exercício:** é ela que monta a tentativa e mostra a faixa. Ao abrir, deve chamar
    `sendPending()` para enviar o que ficou de uma sessão sem internet.
-3. **Progresso em outro celular:** baixar `chord_mastery` quando a conta entra num celular novo.
+2. **Progresso em outro celular:** baixar `chord_mastery` quando a conta entra num celular novo.
