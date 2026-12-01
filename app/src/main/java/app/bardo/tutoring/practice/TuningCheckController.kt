@@ -3,7 +3,9 @@ package app.bardo.tutoring.practice
 import app.bardo.domain.GuitarString
 import app.bardo.domain.NoteMapper
 import app.bardo.domain.StringTarget
+import app.bardo.domain.audio.MicrophoneError
 import app.bardo.domain.audio.PitchDetector
+import app.bardo.domain.audio.PitchReading
 import app.bardo.domain.audio.StringCheckResult
 import app.bardo.domain.audio.StringErrorType
 import app.bardo.domain.audio.StringStrikeListener
@@ -44,9 +46,13 @@ class TuningCheckController(private val detector: PitchDetector) {
     @Volatile
     private var strike: StringStrikeListener? = null
 
-    private val readings = PitchDetector.Listener { reading ->
-        _state.update { if (it.phase == TuningCheckState.Phase.LISTENING) it.copy(levelDb = reading.levelDb) else it }
-        strike?.onReading(reading)
+    private val readings = object : PitchDetector.Listener {
+        override fun onReading(reading: PitchReading) {
+            _state.update { if (it.phase == TuningCheckState.Phase.LISTENING) it.copy(levelDb = reading.levelDb) else it }
+            strike?.onReading(reading)
+        }
+
+        override fun onError(error: MicrophoneError) = onMicError(error)
     }
 
     /** Opens the microphone and listens to the current string. The screen checks the permission first. */
@@ -54,6 +60,7 @@ class TuningCheckController(private val detector: PitchDetector) {
     fun start() {
         val phase = _state.value.phase
         if (phase == TuningCheckState.Phase.PASSED || phase == TuningCheckState.Phase.NEEDS_TUNING) return
+        _state.update { it.copy(micError = null) }
         openMic()
         listenToCurrent()
     }
@@ -107,6 +114,19 @@ class TuningCheckController(private val detector: PitchDetector) {
         }
     }
 
+    /** The microphone stopped: the screen shows the error and the student can try again. */
+    private fun onMicError(error: MicrophoneError) = synchronized(this) {
+        if (!micOn) return@synchronized
+        micOn = false
+        _state.update {
+            it.copy(
+                micError = error,
+                levelDb = null,
+                phase = if (it.phase == TuningCheckState.Phase.LISTENING) TuningCheckState.Phase.IDLE else it.phase,
+            )
+        }
+    }
+
     private fun listenToCurrent(keepNoClearNote: Boolean = false) {
         val index = _state.value.currentIndex ?: return
         strike = StringStrikeListener(targets[index]) { onResult(index, it) }
@@ -123,8 +143,8 @@ class TuningCheckController(private val detector: PitchDetector) {
 
     private fun openMic() {
         if (!micOn) {
+            micOn = true // before start: an immediate error must not be lost
             detector.start(readings)
-            micOn = true
         }
     }
 

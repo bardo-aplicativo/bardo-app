@@ -5,6 +5,7 @@ import android.media.AudioFormat
 import android.media.AudioRecord
 import android.media.MediaRecorder
 import be.tarsos.dsp.pitch.PitchProcessor.PitchEstimationAlgorithm
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -41,6 +42,8 @@ class TarsosPitchDetector(
     private val bufferSize: Int = 2048,
     // A new analysis every 1024 new samples (≈ 23 ms).
     private val hopSize: Int = 1024,
+    /** Whether the app may use the microphone now; checked on every [start]. */
+    private val isPermissionGranted: () -> Boolean = { true },
 ) : PitchDetector {
 
     private var scope: CoroutineScope? = null
@@ -48,14 +51,27 @@ class TarsosPitchDetector(
 
     /**
      * Starts listening. [listener] is called on a background thread, about 43 times per second.
-     * The screen must check the RECORD_AUDIO permission before calling this.
+     * The screen asks for the RECORD_AUDIO permission first. A microphone failure never closes the
+     * app: it ends the readings and becomes [PitchDetector.Listener.onError] (docs/componentes.md, section 3).
      */
     override fun start(listener: PitchDetector.Listener) {
         stop()
         val newScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
         scope = newScope
         job = newScope.launch {
-            diagnostics(algorithm).collect { listener.onReading(toReading(it, minProbability, silenceRms)) }
+            if (!isPermissionGranted()) {
+                listener.onError(MicrophoneError.PERMISSION_DENIED)
+                return@launch
+            }
+            try {
+                diagnostics(algorithm).collect { listener.onReading(toReading(it, minProbability, silenceRms)) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: SecurityException) {
+                listener.onError(MicrophoneError.PERMISSION_DENIED)
+            } catch (e: Exception) {
+                listener.onError(MicrophoneError.MIC_BUSY)
+            }
         }
     }
 

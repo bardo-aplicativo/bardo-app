@@ -93,6 +93,7 @@ fun ChordPracticeRoute(vm: ChordPracticeViewModel = viewModel(factory = ChordPra
         onRepeat = vm::repeat,
         onSkip = vm::skip,
         onTryAgain = { vm.restart(); if (hasMic) vm.start() },
+        onRetryMic = vm::start,
     )
 }
 
@@ -107,6 +108,7 @@ fun ChordPracticeScreen(
     onRepeat: () -> Unit,
     onSkip: () -> Unit,
     onTryAgain: () -> Unit,
+    onRetryMic: () -> Unit = {},
 ) {
     Surface(Modifier.fillMaxSize()) {
         Column(
@@ -129,8 +131,10 @@ fun ChordPracticeScreen(
                 StringRow(string, isCurrent = i == state.currentIndex)
             }
 
+            state.micError?.let { MicrophoneErrorMessage(it, onAllowMic, onRetryMic) }
+
             val current = state.current
-            if (hasMic && current != null) CurrentString(state, current, onNext, onRepeat, onSkip)
+            if (hasMic && state.micError == null && current != null) CurrentString(state, current, onNext, onRepeat, onSkip)
 
             state.summary?.let { Summary(it, onTryAgain) }
         }
