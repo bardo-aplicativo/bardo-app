@@ -336,6 +336,9 @@ O conteúdo de cada aula foi decidido em 2026-11-24.
 | Pular | Não dá para pular: enquanto alguma corda estiver fora, a parte avaliada não começa. O aluno pode voltar à aula 2. |
 | Conta como tentativa? | Não. A conferência não entra no BKT nem no histórico de tentativas. |
 | O que não é | Não é um afinador: o app não guia o aluno enquanto ele gira a tarraxa. Isso continua com o afinador de fora (aula 2). |
+| Corda tocada sem nota clara | Implementado em 2026-12-01: não conta como desafinada; o app pede para tocar a mesma corda de novo. Rever se a equipe preferir outra regra. |
+| "Conferir de novo" | Implementado em 2026-12-01: confere só as cordas que estavam desafinadas. Rever se a equipe preferir conferir as 6 de novo. |
+| Onde fica | Tutoria: `app.bardo.tutoring.practice.TuningCheckController`, com o mesmo `StringStrikeListener` da prática. Tela provisória: `app.bardo.ui.practice.TuningCheckScreen`. A aula 3 (`Lesson3Route`) mostra a conferência e, depois, o Mi menor. |
 
 #### Fora da fatia
 

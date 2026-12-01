@@ -44,7 +44,7 @@ import app.bardo.ui.components.SocialProvider
 import app.bardo.tutoring.lesson.LessonId
 import app.bardo.ui.home.HomeRoute
 import app.bardo.ui.personalization.PersonalizationRoute
-import app.bardo.ui.practice.ChordPracticeRoute
+import app.bardo.ui.practice.Lesson3Route
 import app.bardo.ui.onboarding.OnboardingScreen
 import app.bardo.ui.splash.SplashScreen
 import app.bardo.ui.splash.StartViewModel
@@ -282,7 +282,7 @@ fun BardoNavHost(navController: NavHostController = rememberNavController()) {
                 )
             }
 
-            composable(D.PRACTICE_E_MINOR) { ChordPracticeRoute() }
+            composable(D.PRACTICE_E_MINOR) { Lesson3Route() }
         }
         if (accountCreated) AccountCreatedDialog(onDismiss = { accountCreated = false })
         SnackbarHost(

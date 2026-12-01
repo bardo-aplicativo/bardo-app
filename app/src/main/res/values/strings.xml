@@ -201,4 +201,17 @@
     <string name="tuner_string_1">Mi agudo</string>
     <string name="tuner_peg_description">%1$dª corda, %2$s</string>
     <string name="tuner_scale_description">Afinação da corda</string>
+    <!-- Lesson 3, step 2: tuning check (CLAUDE.md section 11) -->
+    <string name="tuning_check_title">Antes de começar, vamos conferir a afinação</string>
+    <string name="tuning_check_instructions">Toque cada corda solta, sem apertar nenhuma casa, da 6ª para a 1ª.</string>
+    <string name="tuning_check_string">%1$dª corda · %2$s</string>
+    <string name="tuning_check_play_now">Toque a %1$dª corda solta</string>
+    <string name="tuning_check_no_clear_note">Não ouvi uma nota clara. Toque essa corda de novo, deixando ela soar.</string>
+    <string name="tuning_check_waiting">Aguardando</string>
+    <string name="tuning_check_in_tune">Afinada</string>
+    <string name="tuning_check_out_of_tune">Desafinada</string>
+    <string name="tuning_check_needs_tuning">Algumas cordas estão desafinadas. Afine essas cordas com um afinador (aplicativo de afinador ou afinador de clipe), como na aula 2, e depois confira de novo.</string>
+    <string name="tuning_check_again">Conferir de novo</string>
+    <string name="tuning_check_passed">Tudo afinado!</string>
+    <string name="tuning_check_continue">Mostrar o Mi menor</string>
 </resources>
