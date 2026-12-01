@@ -39,6 +39,7 @@ import app.bardo.ui.auth.SignUpViewModel
 import app.bardo.ui.auth.WelcomeBackScreen
 import app.bardo.ui.components.SocialProvider
 import app.bardo.ui.dev.TarsosTestScreen
+import app.bardo.ui.personalization.PersonalizationRoute
 import app.bardo.ui.practice.ChordPracticeRoute
 import app.bardo.ui.onboarding.OnboardingScreen
 import app.bardo.ui.splash.SplashScreen
@@ -53,7 +54,9 @@ private const val SIGNED_IN_SPLASH_MILLIS = 2000L
 /**
  * The map of the app: which screen opens which.
  *
- * First time:   Splash -> Onboarding 1-3 -> Vamos começar -> Criando a sua conta -> home
+ * First time:   Splash -> Onboarding 1-3 -> Vamos começar -> Criando a sua conta -> Entrar 2
+ *               -> Personalizando o Bardo (intro, 5 questions, reminder) -> home
+ *               (after any sign-in, the questionnaire comes if this account has not answered it on this phone)
  * Came back:    Splash -> Entrar 1 -> Entrar 2 -> Bem vindo de volta -> home
  * Forgot:       Entrar 2 -> Esqueci a senha 1 -> 2 -> 3 -> back to Entrar 2
  * (home is TEMPORARY: the TarsosDSP test screen)
@@ -99,11 +102,18 @@ fun BardoNavHost(navController: NavHostController = rememberNavController()) {
                 composable(D.SIGN_UP) { entry ->
                     val vm: SignUpViewModel = authViewModel(navController, entry, SignUpViewModel.Factory)
                     val state by vm.state.collectAsState()
+                    val loginVm: LoginViewModel = authViewModel(navController, entry, LoginViewModel.Factory)
                     LaunchedEffect(state.signedUpAccount) {
-                        if (state.signedUpAccount != null) {
-                            vm.onSignedUpHandled()
-                            goTo(D.HOME)
+                        val account = state.signedUpAccount ?: return@LaunchedEffect
+                        vm.onSignedUpHandled()
+                        // The new account signs in on Entrar 2, like everyone else; the questionnaire
+                        // comes after that sign-in.
+                        loginVm.onSignedUp(account.email)
+                        navController.navigate(D.LOGIN) {
+                            popUpTo(D.SIGN_UP) { inclusive = true }
+                            launchSingleTop = true
                         }
+                        showMessage(resources.getString(R.string.sign_up_done_sign_in))
                     }
                     LaunchedEffect(state.unavailable) {
                         if (state.unavailable) {
@@ -136,8 +146,10 @@ fun BardoNavHost(navController: NavHostController = rememberNavController()) {
                     val fallbackName = stringResource(R.string.default_user_name)
                     LaunchedEffect(state.signedInAccount) {
                         val account = state.signedInAccount ?: return@LaunchedEffect
+                        val firstTime = state.firstTime
                         vm.onSignedInHandled()
-                        goTo(D.signedIn(account.username.ifBlank { fallbackName }))
+                        // First time on this phone: "Personalizando o Bardo"; otherwise "Bem vindo de volta".
+                        goTo(if (firstTime) D.PERSONALIZATION else D.signedIn(account.username.ifBlank { fallbackName }))
                     }
                     LaunchedEffect(state.unavailable) {
                         if (state.unavailable) {
@@ -243,6 +255,10 @@ fun BardoNavHost(navController: NavHostController = rememberNavController()) {
                     userName = entry.arguments?.getString(D.SIGNED_IN_ARG_NAME) ?: stringResource(R.string.default_user_name),
                     onSignIn = null,
                 )
+            }
+
+            composable(D.PERSONALIZATION) {
+                PersonalizationRoute(onFinished = { goTo(D.HOME) })
             }
 
             composable(D.HOME) {

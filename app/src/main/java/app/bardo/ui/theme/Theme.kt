@@ -8,7 +8,8 @@ import androidx.compose.runtime.Composable
 //   primary   = teal        -> links, highlighted text, splash background
 //   secondary = yellow      -> main buttons ("Entrar", "Avançar"...)
 //   tertiary  = dark teal   -> titles and the left panel of the login screens
-//   surfaceVariant          -> text field background
+//   tertiaryContainer       -> answer buttons on the dark teal questionnaire screens
+//   surfaceVariant          -> text field background, "Não" button
 private val BardoColorScheme = lightColorScheme(
     primary = BardoTeal,
     onPrimary = BardoWhite,
@@ -16,6 +17,8 @@ private val BardoColorScheme = lightColorScheme(
     onSecondary = BardoBlack,
     tertiary = BardoTealDark,
     onTertiary = BardoWhite,
+    tertiaryContainer = BardoTealDeepest,
+    onTertiaryContainer = BardoWhite,
     background = BardoWhite,
     onBackground = BardoBlack,
     surface = BardoWhite,

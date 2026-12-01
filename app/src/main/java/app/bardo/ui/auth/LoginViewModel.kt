@@ -13,6 +13,7 @@ import app.bardo.account.CredentialRules
 import app.bardo.account.EmailProblem
 import app.bardo.account.KnownAccountStore
 import app.bardo.account.PasswordProblem
+import app.bardo.tutoring.personalization.GetPersonalizationUseCase
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -23,6 +24,8 @@ import kotlinx.coroutines.launch
 class LoginViewModel(
     private val authRepository: AuthRepository,
     private val knownAccountStore: KnownAccountStore,
+    /** True when the account with this e-mail has not answered "Personalizando o Bardo" yet. */
+    private val isFirstTime: suspend (email: String) -> Boolean = { false },
 ) : ViewModel() {
 
     // If someone already signed in on this phone, their e-mail comes filled in.
@@ -48,9 +51,10 @@ class LoginViewModel(
         viewModelScope.launch {
             val result = authRepository.signIn(current.email.trim(), current.password)
             if (result is AuthResult.Success) result.account?.let(knownAccountStore::save)
+            val firstTime = result is AuthResult.Success && isFirstTime(current.email.trim())
             _state.update {
                 when (result) {
-                    is AuthResult.Success -> it.copy(isLoading = false, signedInAccount = result.account)
+                    is AuthResult.Success -> it.copy(isLoading = false, signedInAccount = result.account, firstTime = firstTime)
                     is AuthResult.Failure -> when (result.reason) {
                         AuthFailure.WRONG_PASSWORD -> it.copy(isLoading = false, wrongPassword = true)
                         AuthFailure.INVALID_PASSWORD -> it.copy(isLoading = false, passwordProblem = PasswordProblem.TOO_SHORT)
@@ -64,7 +68,10 @@ class LoginViewModel(
 
     fun onUnavailableHandled() = _state.update { it.copy(unavailable = false) }
 
-    fun onSignedInHandled() = _state.update { it.copy(password = "", signedInAccount = null) }
+    fun onSignedInHandled() = _state.update { it.copy(password = "", signedInAccount = null, firstTime = false) }
+
+    /** Right after "Criar conta": Entrar 2 with the new account's e-mail, to sign in with it. */
+    fun onSignedUp(email: String) = _state.update { LoginUiState(email = email) }
 
     /** After "Redefinindo sua senha": back on Entrar 2 with that e-mail and an empty password. */
     fun onPasswordRedefined(email: String) = _state.update { LoginUiState(email = email) }
@@ -73,7 +80,9 @@ class LoginViewModel(
         val Factory = viewModelFactory {
             initializer {
                 val app = checkNotNull(this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY])
-                LoginViewModel(AccountServices.authRepository, AccountServices.knownAccountStore(app))
+                LoginViewModel(AccountServices.authRepository, AccountServices.knownAccountStore(app)) { email ->
+                    GetPersonalizationUseCase.forAccount(app, email)() == null
+                }
             }
         }
     }

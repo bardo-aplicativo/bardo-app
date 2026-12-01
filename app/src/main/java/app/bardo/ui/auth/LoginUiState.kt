@@ -17,4 +17,6 @@ data class LoginUiState(
     val unavailable: Boolean = false,
     /** One-shot signal: signed in; the screen moves on and then calls [LoginViewModel.onSignedInHandled]. */
     val signedInAccount: UserAccount? = null,
+    /** With [signedInAccount]: this account has not answered "Personalizando o Bardo" on this phone yet. */
+    val firstTime: Boolean = false,
 )

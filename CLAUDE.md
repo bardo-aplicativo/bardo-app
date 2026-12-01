@@ -361,3 +361,21 @@ Decidido em 2026-11-22.
 - A conclusão das aulas fica no modelo do aluno (`app.bardo.learner`), separada do BKT. Levá-la ao Supabase pede uma tabela nova (zona protegida, seção 7), no PR que implementar as aulas.
 - O que conta como "concluir" as aulas 1 e 2 (chegar à última tela? tocar em um botão?): `⏳ PENDENTE`.
 - Se a aula 3 só abre depois de concluir as aulas 1 e 2: `⏳ PENDENTE`.
+
+---
+
+## 12. Personalizando o Bardo (questionário depois do cadastro)
+
+Implementado em 2026-11-30, a partir do Figma ("Tela personalizando o Bardo - Vertical").
+
+| Aspecto | Como está |
+|---|---|
+| Quando aparece | Decidido em 2026-11-30. Depois de criar a conta, o aluno vai para o login ("Entrar", com o e-mail já preenchido) e entra com a senha. Depois de entrar, se a conta ainda não respondeu o questionário **neste celular**, vem o questionário (abertura, 5 perguntas e o lembrete) e depois a tela inicial; se já respondeu, vem "Bem vindo de volta" e a tela inicial. Quem trocar de celular responde de novo, porque as respostas ficam só no celular. |
+| Ordem | Você já tocou violão? → Qual é o seu nível? → Qual é o objetivo? → Tempo por dia → Tempo por semana → Lembrete. Tocar numa resposta passa para a próxima tela; a seta (ou o Voltar do celular) volta uma. |
+| "Nunca toquei" | Decidido em 2026-11-30, como no fluxograma do Figma: pula "Qual é o seu nível?", vai direto para "Qual é o objetivo?" e o aluno fica como **Iniciante** (`GuitarExperience.impliedLevel`). A seta de voltar também pula a pergunta de nível. |
+| Onde ficam as respostas | No celular, um arquivo por conta em `files/learner/` (`app.bardo.learner.profile`), achado pelo e-mail da conta. Não vão ao Supabase: isso pede tabela nova (zona protegida, seção 7). |
+| Camadas | O Aluno só guarda as respostas (`PersonalizationStore`); o significado delas é da Tutoria (`app.bardo.tutoring.personalization`); a tela é `app.bardo.ui.personalization`. |
+| Lembrete | "Sim" só guarda a vontade do aluno. Enviar o lembrete pede a permissão de notificações no `AndroidManifest.xml` e um agendador (zona protegida): fica para outro PR. |
+
+`⏳ PENDENTE`:
+- Em que ponto do curso cada resposta coloca o aluno. Até decidir, as respostas não mudam nada no app nem no BKT.
