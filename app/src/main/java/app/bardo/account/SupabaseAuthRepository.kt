@@ -5,6 +5,8 @@ import io.github.jan.supabase.auth.OtpType
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.exception.AuthRestException
 import io.github.jan.supabase.auth.providers.builtin.Email
+import io.github.jan.supabase.postgrest.exception.PostgrestRestException
+import io.github.jan.supabase.postgrest.postgrest
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
@@ -14,8 +16,12 @@ import kotlinx.serialization.json.put
 /**
  * [AuthRepository] on Supabase Auth (CLAUDE.md, section 10). Protected zone "Integração".
  *
- * - The user name chosen on "Criando a sua conta" is saved in the account itself (user metadata,
- *   key [USERNAME_KEY]); no database table is needed for it.
+ * - The user name chosen on "Criando a sua conta" goes in the account (user metadata, key
+ *   [USERNAME_KEY]) and the database copies it to the profiles table. Each name belongs to one
+ *   account only: the app asks the database first ([USERNAME_AVAILABLE]) and the database refuses a
+ *   name taken in the meantime (supabase/migrations/20261130120000_nome_de_usuario_unico.sql).
+ * - Right after "Criar conta" the new account is signed out: the student signs in on "Entrar" like
+ *   everyone else (CLAUDE.md, section 12).
  * - "Redefinir senha" works with a code: Supabase e-mails it, [resetPassword] checks it, saves the
  *   new password and signs out, so the user signs in again with it.
  * - Sign-up expects "Confirm email" to be OFF on Supabase (docs/supabase-configuracao.md).
@@ -29,13 +35,43 @@ class SupabaseAuthRepository(private val supabase: SupabaseClient) : AuthReposit
         CredentialRules.checkUsername(username)?.let { return AuthResult.Failure(AuthFailure.INVALID_USERNAME) }
         CredentialRules.checkEmail(email)?.let { return AuthResult.Failure(AuthFailure.INVALID_EMAIL) }
         CredentialRules.checkPassword(password)?.let { return AuthResult.Failure(AuthFailure.INVALID_PASSWORD) }
+        val name = username.trim()
         return call {
-            supabase.auth.signUpWith(Email) {
-                this.email = email.trim()
-                this.password = password
-                data = buildJsonObject { put(USERNAME_KEY, username.trim()) }
+            if (isTaken(name)) return@call AuthResult.Failure(AuthFailure.USERNAME_TAKEN)
+            try {
+                supabase.auth.signUpWith(Email) {
+                    this.email = email.trim()
+                    this.password = password
+                    data = buildJsonObject { put(USERNAME_KEY, name) }
+                }
+            } catch (e: AuthRestException) {
+                // Someone took the name a moment ago and the database stopped the sign-up.
+                if (isTaken(name)) return@call AuthResult.Failure(AuthFailure.USERNAME_TAKEN)
+                throw e
             }
-            AuthResult.Success(UserAccount(username.trim(), email.trim()))
+            signOutQuietly()
+            AuthResult.Success(UserAccount(name, email.trim()))
+        }
+    }
+
+    /**
+     * True only when the database says another account has [username]. If the database cannot tell
+     * (its rules were not updated yet), the sign-up goes on. No internet throws, as any other call.
+     */
+    private suspend fun isTaken(username: String): Boolean = try {
+        !supabase.postgrest.rpc(USERNAME_AVAILABLE, buildJsonObject { put("wanted", username) }).decodeAs<Boolean>()
+    } catch (e: PostgrestRestException) {
+        false
+    }
+
+    /** Ends the session on this phone even when the server cannot be told (no internet). */
+    private suspend fun signOutQuietly() {
+        try {
+            supabase.auth.signOut()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            supabase.auth.clearSession()
         }
     }
 
@@ -92,5 +128,8 @@ class SupabaseAuthRepository(private val supabase: SupabaseClient) : AuthReposit
 
     private companion object {
         const val USERNAME_KEY = "username"
+
+        /** Database function: is this user name still free? */
+        const val USERNAME_AVAILABLE = "username_available"
     }
 }

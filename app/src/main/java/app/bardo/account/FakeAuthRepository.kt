@@ -6,7 +6,8 @@ import kotlinx.coroutines.delay
  * Login with no server, for automated tests (the app itself uses [SupabaseAuthRepository]).
  *
  * Rules:
- * - "Criar conta" saves the account in memory; a second account with the same e-mail is refused;
+ * - "Criar conta" saves the account in memory; a second account with the same e-mail, or with the
+ *   same user name (whatever the capitals), is refused;
  * - an e-mail created (or whose password was redefined) in this session only signs in with its
  *   password: this is how "senha incorreta" can be seen;
  * - any other valid e-mail, with a password of [CredentialRules.MIN_PASSWORD_LENGTH] or more
@@ -29,6 +30,9 @@ class FakeAuthRepository(private val delayMillis: Long = 800) : AuthRepository {
         if (CredentialRules.checkEmail(email) != null) return AuthResult.Failure(AuthFailure.INVALID_EMAIL)
         if (CredentialRules.checkPassword(password) != null) return AuthResult.Failure(AuthFailure.INVALID_PASSWORD)
         if (key(email) in accounts) return AuthResult.Failure(AuthFailure.EMAIL_ALREADY_USED)
+        if (accounts.values.any { it.username.equals(username.trim(), ignoreCase = true) }) {
+            return AuthResult.Failure(AuthFailure.USERNAME_TAKEN)
+        }
         accounts[key(email)] = StoredAccount(username.trim(), password)
         return AuthResult.Success(UserAccount(username.trim(), email.trim()))
     }
