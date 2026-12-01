@@ -11,6 +11,10 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import app.bardo.ui.auth.AccountCreatedDialog
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -64,6 +68,8 @@ private const val SIGNED_IN_SPLASH_MILLIS = 2000L
 @Composable
 fun BardoNavHost(navController: NavHostController = rememberNavController()) {
     val snackbarHostState = remember { SnackbarHostState() }
+    // "Conta criada com sucesso" pop-up, shown on Entrar 2 right after "Criar conta".
+    var accountCreated by rememberSaveable { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val resources = LocalResources.current
     val showMessage: (String) -> Unit = { message ->
@@ -113,7 +119,7 @@ fun BardoNavHost(navController: NavHostController = rememberNavController()) {
                             popUpTo(D.SIGN_UP) { inclusive = true }
                             launchSingleTop = true
                         }
-                        showMessage(resources.getString(R.string.sign_up_done_sign_in))
+                        accountCreated = true
                     }
                     LaunchedEffect(state.unavailable) {
                         if (state.unavailable) {
@@ -268,6 +274,7 @@ fun BardoNavHost(navController: NavHostController = rememberNavController()) {
 
             composable(D.PRACTICE_E_MINOR) { ChordPracticeRoute() }
         }
+        if (accountCreated) AccountCreatedDialog(onDismiss = { accountCreated = false })
         SnackbarHost(
             hostState = snackbarHostState,
             modifier = Modifier.align(Alignment.BottomCenter).safeDrawingPadding(),

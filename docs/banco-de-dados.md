@@ -33,6 +33,12 @@ Cada aluno lê e grava **só as próprias linhas**. Quem não entrou na conta n�
 E-mail e senha **não** ficam nessas tabelas: ficam na tabela de contas do próprio Supabase
 (`auth.users`), que guarda a senha embaralhada, sem como voltar ao texto original.
 
+### E-mail de boas-vindas
+
+Quando a linha de `profiles` é criada, o banco pede à Brevo o e-mail "Sua conta no Bardo foi criada"
+(migração `20261201010000`). O pedido sai depois que o cadastro é salvo e nunca impede a conta de ser
+criada. Configuração: `docs/supabase-configuracao.md`, seção 4.
+
 ### "Esse nome de usuário já está em uso"
 
 - Antes de criar a conta, o app pergunta ao banco se o nome está livre, pela função
@@ -68,6 +74,7 @@ só aplica arquivos novos.
 `supabase/tests/run_tests.sh` cria um PostgreSQL temporário no computador e roda os arquivos de
 `migrations/` nele. Depois confere que:
 - dois alunos não ficam com o mesmo nome de usuário, e contas antigas com nome repetido são ajustadas;
+- o e-mail de boas-vindas só sai quando a chave da Brevo está guardada, vai para a conta nova e, se falhar, não impede o cadastro (sem enviar nada de verdade);
 - o registro das migrações funciona, mesmo rodado duas vezes;
 - cada aluno vê só os próprios dados;
 - ninguém grava em nome de outro;

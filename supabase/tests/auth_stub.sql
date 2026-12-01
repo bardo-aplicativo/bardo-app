@@ -10,3 +10,14 @@ create function auth.uid() returns uuid language sql stable
   as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
 grant usage on schema auth, public to authenticated, anon;
 grant execute on function auth.uid() to authenticated, anon;
+
+-- Stand-ins for the Vault (secrets) and pg_net (HTTP calls). The fake http_post only records the
+-- call, so tests can check what would be sent without sending anything.
+create schema vault;
+create table vault.decrypted_secrets (name text primary key, decrypted_secret text);
+create schema net;
+create table net.sent (id bigserial primary key, url text, headers jsonb, body jsonb);
+create function net.http_post(url text, body jsonb default '{}', params jsonb default '{}',
+                              headers jsonb default '{}', timeout_milliseconds int default 2000)
+  returns bigint language sql
+  as $$ insert into net.sent (url, headers, body) values (url, headers, body) returning id $$;
