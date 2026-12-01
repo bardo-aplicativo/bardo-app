@@ -148,6 +148,14 @@
     <string name="practice_mic_needed">Para conferir as cordas, o Bardo precisa ouvir o seu violão pelo microfone.</string>
     <string name="practice_mic_allow">Permitir o microfone</string>
     <string name="practice_mic_denied">O microfone está bloqueado. Libere em Configurações → Apps → Bardo → Permissões.</string>
+    <string name="practice_video_show">Ver o vídeo: como montar o Mi menor</string>
+    <string name="practice_video_hide">Fechar o vídeo e voltar a tocar</string>
+    <string name="practice_video_mic_paused">Enquanto o vídeo estiver aberto, o Bardo não escuta o violão.</string>
+
+    <!-- Lesson videos from YouTube (app.bardo.tutoring.lesson.LessonVideo, CLAUDE.md section 11) -->
+    <string name="video_title_e_minor_chord">Vídeo: como montar o acorde de Mi menor</string>
+    <string name="video_open_youtube">Abrir no YouTube</string>
+    <string name="video_unavailable">Não deu para carregar o vídeo aqui. Confira a internet ou abra no YouTube.</string>
 
     <!-- Home (Figma "home", node 656:618). The cards copy the Figma drawing: they do not open lessons yet. -->
     <string name="home_greeting">Olá, %1$s!</string>

@@ -28,6 +28,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -43,11 +44,13 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.bardo.R
+import app.bardo.tutoring.lesson.LessonVideo
 import app.bardo.tutoring.practice.ChordPracticeState
 import app.bardo.tutoring.practice.ChordPracticeState.Phase
 import app.bardo.tutoring.practice.PracticeStringState
 import app.bardo.tutoring.practice.StringFeedback
 import app.bardo.ui.components.MasteryBandLabel
+import app.bardo.ui.components.YouTubeVideoPlayer
 
 /**
  * Lesson 3, step 4: Mi menor string by string. PROVISIONAL screen with theme tokens only, until the
@@ -61,22 +64,25 @@ fun ChordPracticeRoute(vm: ChordPracticeViewModel = viewModel(factory = ChordPra
         mutableStateOf(ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED)
     }
     var askedOnce by remember { mutableStateOf(false) }
+    // While the Mi menor video is open the microphone stays closed: it would hear the video.
+    var videoVisible by rememberSaveable { mutableStateOf(false) }
     val askMic = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         hasMic = granted
         askedOnce = true
     }
 
     val lifecycleOwner = LocalLifecycleOwner.current
-    DisposableEffect(lifecycleOwner, hasMic) {
+    DisposableEffect(lifecycleOwner, hasMic, videoVisible) {
+        val listen = hasMic && !videoVisible
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
-                Lifecycle.Event.ON_RESUME -> if (hasMic) vm.start()
+                Lifecycle.Event.ON_RESUME -> if (listen) vm.start()
                 Lifecycle.Event.ON_PAUSE -> vm.pause()
                 else -> Unit
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
-        if (hasMic && lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) vm.start()
+        if (listen && lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) vm.start()
         onDispose {
             lifecycleOwner.lifecycle.removeObserver(observer)
             vm.pause()
@@ -92,7 +98,9 @@ fun ChordPracticeRoute(vm: ChordPracticeViewModel = viewModel(factory = ChordPra
         onNext = vm::next,
         onRepeat = vm::repeat,
         onSkip = vm::skip,
-        onTryAgain = { vm.restart(); if (hasMic) vm.start() },
+        onTryAgain = { vm.restart(); if (hasMic && !videoVisible) vm.start() },
+        videoVisible = videoVisible,
+        onToggleVideo = { videoVisible = !videoVisible },
     )
 }
 
@@ -107,6 +115,8 @@ fun ChordPracticeScreen(
     onRepeat: () -> Unit,
     onSkip: () -> Unit,
     onTryAgain: () -> Unit,
+    videoVisible: Boolean = false,
+    onToggleVideo: () -> Unit = {},
 ) {
     Surface(Modifier.fillMaxSize()) {
         Column(
@@ -119,6 +129,17 @@ fun ChordPracticeScreen(
         ) {
             Text(stringResource(R.string.practice_title, state.chordSymbol), style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.tertiary)
             Text(stringResource(R.string.practice_instructions), style = MaterialTheme.typography.bodyLarge)
+
+            OutlinedButton(onClick = onToggleVideo, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(if (videoVisible) R.string.practice_video_hide else R.string.practice_video_show))
+            }
+            if (videoVisible) {
+                Text(stringResource(R.string.practice_video_mic_paused), style = MaterialTheme.typography.bodyMedium)
+                YouTubeVideoPlayer(
+                    videoId = LessonVideo.E_MINOR_CHORD.youtubeId,
+                    title = stringResource(R.string.video_title_e_minor_chord),
+                )
+            }
 
             if (!hasMic) {
                 Text(stringResource(if (micDenied) R.string.practice_mic_denied else R.string.practice_mic_needed), style = MaterialTheme.typography.bodyLarge)

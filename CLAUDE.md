@@ -305,13 +305,14 @@ O conteúdo de cada aula foi decidido em 2026-11-24.
 - **Objetivo:** reconhecer as partes que as aulas seguintes citam e adotar a postura básica.
 - **Partes apresentadas:** cabeça e tarraxas, braço, trastes e casas, corpo e boca, cavalete e cordas.
 - **Postura:** sentado, com o violão apoiado na perna direita; a mão esquerda no braço, com o polegar atrás; a mão direita sobre a boca, onde as cordas são tocadas.
-- **Formato:** telas com ilustração e texto curto. Não há exercício avaliado.
+- **Formato:** telas com ilustração e texto curto, mais os vídeos da aula (ver "Vídeos das aulas", abaixo). Não há exercício avaliado.
 
 #### Aula 2: cordas, leitura do acorde e afinação
 
 - **Cordas:** numeradas da 1ª (mi agudo, a mais fina) à 6ª (mi grave, a mais grossa). Da 6ª para a 1ª: mi, lá, ré, sol, si, mi. A aula 3 manda tocar "da 6ª para a 1ª", então o aluno precisa chegar lá sabendo disso.
 - **Ler o desenho do acorde:** as casas são contadas a partir da cabeça (a casa 1 é a mais perto das tarraxas); os dedos da mão esquerda são numerados de 1 a 4 (indicador, médio, anelar e mínimo); "0" é corda solta e "X" é corda que não se toca.
   - **Por que na aula 2, e não na 3:** a aula 3 deve começar com o aluno pronto para montar o acorde e tocar. Ela só repete a legenda no próprio desenho, como lembrete.
+- **Vídeos:** dedos no violão e cordas e casas (ver "Vídeos das aulas", abaixo).
 - **Afinação:** o que é afinar e por que importa. O app compara cada corda com a nota esperada (seção 3), com o lá em 440 Hz (`NoteMapper`): com o violão desafinado, as cordas saem erradas mesmo com o acorde montado certo.
 - **Como afinar:** com um afinador de fora do Bardo (aplicativo de afinador ou afinador de clipe), na afinação padrão. A aula explica como usar um afinador, sem indicar marca.
   - **Por que de fora:** a aula 2 não tem áudio (decisão de 2026-11-10) e o Bardo ainda não tem afinador próprio. Quando tiver, rever este item.
@@ -352,6 +353,20 @@ Decidido em 2026-11-22.
 | Motivo | São três aulas. No código, o conteúdo vai dentro do APK, funciona sem internet, passa pela revisão do PR e não pede dependência nova. |
 | Alternativa descartada: banco (Supabase) | O aluno precisaria de internet para abrir uma aula, e mudar uma aula viraria mudança no painel do Supabase (zona protegida), sem revisão no PR. O Supabase guarda só contas e progresso (seção 10). |
 | Alternativa descartada: arquivo de dados (JSON) | Pede uma biblioteca para ler o arquivo (dependência nova, zona protegida) e tira os textos do `strings.xml`. Rever quando houver dezenas de aulas ou quando a equipe de conteúdo precisar editar sem abrir PR. |
+
+### Vídeos das aulas
+
+Decidido em 2026-12-01. Cada aula tem vídeos do YouTube, escolhidos pela equipe, que **tocam dentro do Bardo**.
+
+| Aspecto | Decisão |
+|---|---|
+| Quais | Em `app.bardo.tutoring.lesson.LessonVideo`. Aula 1: partes do violão (`k7fqfSOpZgA`) e como segurar o violão (`C0JeZ3-69QY`). Aula 2: dedos no violão (`SLV4uBbZi3I`) e cordas e casas (`IuEEZ-wgGDo`). Aula 3: o acorde de Mi menor (`xvmVmaWIlj0`). Falta um vídeo de como usar um afinador (aula 2). |
+| Como tocam | `YouTubeVideoPlayer`, em `app.bardo.ui.components`, usa o navegador interno do Android (WebView), sem biblioteca nova. O player vem de `youtube-nocookie.com`, sem tela cheia e sem vídeos de outros canais no fim. |
+| Exceção ao "funciona sem internet" | O texto e as ilustrações das aulas continuam dentro do APK. Só os vídeos precisam de internet. Sem internet, ou se o dono não deixar o vídeo tocar em outros apps, aparece um aviso e o botão "Abrir no YouTube", que abre o mesmo vídeo fora do Bardo. |
+| Microfone | Na aula 3, enquanto o vídeo está aberto, o app não escuta o violão: o microfone ouviria o vídeo. Fechar o vídeo volta a escutar. |
+| Direitos | Os vídeos ficam no YouTube e nunca são copiados para dentro do app. A GPL do Bardo não cobre esses vídeos. |
+| O que a equipe confere | Cada vídeo precisa ensinar igual ao app: violão na perna direita, Mi menor com os dedos 2 e 3, 1ª corda a mais fina, casa 1 perto da cabeça, dedos de 1 (indicador) a 4 (mínimo). Se um vídeo ensinar diferente, troque o vídeo, não o app. |
+| Onde aparecem hoje | Só o vídeo do Mi menor, na tela de prática (botão "Ver o vídeo: como montar o Mi menor"). Os outros aparecem quando as telas das aulas 1 e 2 existirem. |
 
 ### Aulas 1 e 2: só progresso, fora do modelo de maestria
 
