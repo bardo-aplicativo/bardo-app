@@ -1,0 +1,22 @@
+package app.bardo.ui.home
+
+import app.bardo.R
+import app.bardo.tutoring.lesson.LessonId
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+/** Which Home cards open a lesson (CLAUDE.md, section 13). */
+class HomeCatalogTest {
+
+    private val cards = HomeCatalog.modules.flatMap { it.lessons }
+
+    @Test
+    fun `only the minor chords card opens lesson 3`() {
+        assertEquals(listOf(R.string.home_lesson_minor_chords), cards.filter { it.opens == LessonId.LESSON_3 }.map { it.title })
+    }
+
+    @Test
+    fun `the Figma still has 7 cards`() {
+        assertEquals(7, cards.size)
+    }
+}

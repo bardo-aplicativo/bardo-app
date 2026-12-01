@@ -9,9 +9,11 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import app.bardo.R
+import app.bardo.tutoring.lesson.LessonId
 import app.bardo.ui.theme.BardoTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -30,6 +32,7 @@ class HomeScreenTest {
 
     private var signOuts = 0
     private val itemsTapped = mutableListOf<HomeMenuItem>()
+    private val lessonsOpened = mutableListOf<LessonId>()
 
     /** The Home with its menu working as in the app (the state lives here instead of a ViewModel). */
     private fun showHome(userName: String?) = rule.setContent {
@@ -41,6 +44,7 @@ class HomeScreenTest {
                 onMenuDismiss = { state = state.closeMenu() },
                 onMenuItem = { state = state.closeMenu(); itemsTapped += it },
                 onSignOut = { signOuts++ },
+                onLesson = { lessonsOpened += it },
             )
         }
     }
@@ -86,5 +90,19 @@ class HomeScreenTest {
         assertEquals(listOf(HomeMenuItem.TUNER), itemsTapped)
         rule.waitForIdle()
         rule.onNodeWithText(text(R.string.menu_tuner)).assertDoesNotExist()
+    }
+
+    @Test
+    fun theMinorChordsCardOpensLesson3() {
+        showHome("bardo_o_pombo67")
+        rule.onNodeWithText(text(R.string.home_lesson_minor_chords)).performScrollTo().performClick()
+        assertEquals(listOf(LessonId.LESSON_3), lessonsOpened)
+    }
+
+    @Test
+    fun aCardWithoutLessonIsStillOnlyADrawing() {
+        showHome("bardo_o_pombo67")
+        rule.onNodeWithText(text(R.string.home_lesson_major_chords)).performScrollTo().performClick()
+        assertEquals(emptyList<LessonId>(), lessonsOpened)
     }
 }

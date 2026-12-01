@@ -41,6 +41,7 @@ import app.bardo.ui.auth.SignUpStartScreen
 import app.bardo.ui.auth.SignUpViewModel
 import app.bardo.ui.auth.WelcomeBackScreen
 import app.bardo.ui.components.SocialProvider
+import app.bardo.tutoring.lesson.LessonId
 import app.bardo.ui.home.HomeRoute
 import app.bardo.ui.personalization.PersonalizationRoute
 import app.bardo.ui.practice.ChordPracticeRoute
@@ -272,6 +273,12 @@ fun BardoNavHost(navController: NavHostController = rememberNavController()) {
                         showMessage(resources.getString(R.string.menu_item_soon, resources.getString(item.label)))
                     },
                     onSignedOut = { goTo(D.WELCOME_BACK) },
+                    onLesson = { lesson ->
+                        when (lesson) {
+                            LessonId.LESSON_3 -> navController.navigate(D.PRACTICE_E_MINOR)
+                            else -> Unit // lessons 1 and 2 have no screen yet
+                        }
+                    },
                 )
             }
 

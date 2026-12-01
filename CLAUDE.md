@@ -392,12 +392,13 @@ Implementado em 2026-12-01, a partir do Figma ("home", nó 656:618, e "Menu hamb
 |---|---|
 | Quando aparece | Depois do questionário (primeira vez neste celular) ou depois de "Bem vindo de volta". Tomou o lugar da tela de teste do TarsosDSP, que saiu do app (seção 4). |
 | "Olá, <nome>!" | O nome de usuário da conta que entrou, guardado no celular pelo login (`KnownAccountStore`). |
-| Cards | Decidido em 2026-12-01: **iguais ao Figma**, 7 cards em 3 módulos, **só como desenho** (`app.bardo.ui.home.HomeCatalog`). Eles não são as três aulas da fatia (seção 11), tocar neles não abre nada e os números ("1/3") e as estrelas não vêm do progresso do aluno. Quando as aulas existirem, os cards devem vir da Tutoria por um ViewModel. |
+| Cards | Decidido em 2026-12-01: **iguais ao Figma**, 7 cards em 3 módulos (`app.bardo.ui.home.HomeCatalog`). Os números ("1/3") e as estrelas não vêm do progresso do aluno. Quando as aulas existirem, os cards devem vir da Tutoria por um ViewModel. |
+| Card que abre aula | Decidido em 2026-12-01: **"Acordes menores"** (Módulo 2) abre a **aula 3** (Mi menor, `LessonId.LESSON_3`). Os outros cards continuam só desenho. |
 | Fotos dos cards | Ainda não estão no app: no lugar delas aparece a cabeça do Pombo. Falta a equipe de Interface mandar os arquivos das fotos e dizer de onde vêm (licença, seção 4). |
 | Menu | As três linhas, no canto superior esquerdo, abrem o menu deslizando da esquerda, com um escurecimento sutil atrás; tocar nelas de novo, fora do menu ou no Voltar do celular fecha. |
 | Itens do menu | "Meu perfil", "Minha conta", "Afinador", "Biblioteca" e "Perguntas frequentes" ainda não têm tela: mostram "… chega em breve.". |
 | Sair | Decidido em 2026-12-01. Encerra a sessão (`AuthRepository.signOut`) e volta para "Bem vindo de volta". O nome e o e-mail continuam no celular; a senha nunca foi guardada. Sem internet, a sessão é esquecida no celular do mesmo jeito. |
-| Prática do Mi menor | A tela de prática (`ChordPracticeRoute`) continua no app, mas nada a abre: ela era aberta pela tela de teste. Volta a ser acessível quando a aula 3 existir. |
+| Prática do Mi menor | Aberta pelo card "Acordes menores" (`ChordPracticeRoute`). |
 
 ---
 
