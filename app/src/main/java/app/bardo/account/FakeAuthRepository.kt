@@ -14,7 +14,8 @@ import kotlinx.coroutines.delay
  *   characters, signs in, using the part before the "@" as the name;
  * - no e-mail is actually sent: any code of [CredentialRules.RESET_CODE_LENGTH] digits works, except
  *   [WRONG_CODE], which imitates a wrong or expired code;
- * - accounts live only in memory, so they disappear with the object.
+ * - accounts live only in memory, so they disappear with the object;
+ * - [signedInEmail] tells which account is signed in, so tests can check "Sair".
  *
  * Every call waits [delayMillis] to imitate the network, so the loading state shows on screen.
  */
@@ -23,6 +24,10 @@ class FakeAuthRepository(private val delayMillis: Long = 800) : AuthRepository {
     private class StoredAccount(val username: String, var password: String)
 
     private val accounts = mutableMapOf<String, StoredAccount>()
+
+    /** The e-mail of the account signed in now, or null after [signOut] (or before any sign-in). */
+    var signedInEmail: String? = null
+        private set
 
     override suspend fun signUp(username: String, email: String, password: String): AuthResult {
         delay(delayMillis)
@@ -42,11 +47,18 @@ class FakeAuthRepository(private val delayMillis: Long = 800) : AuthRepository {
         if (CredentialRules.checkEmail(email) != null) return AuthResult.Failure(AuthFailure.INVALID_EMAIL)
         if (CredentialRules.checkPassword(password) != null) return AuthResult.Failure(AuthFailure.INVALID_PASSWORD)
         val stored = accounts[key(email)]
-        return when {
+        val result = when {
             stored == null -> AuthResult.Success(UserAccount(nameFrom(email), email.trim()))
             stored.password == password -> AuthResult.Success(UserAccount(stored.username, email.trim()))
             else -> AuthResult.Failure(AuthFailure.WRONG_PASSWORD)
         }
+        if (result is AuthResult.Success) signedInEmail = email.trim()
+        return result
+    }
+
+    override suspend fun signOut() {
+        delay(delayMillis)
+        signedInEmail = null
     }
 
     override suspend fun sendPasswordReset(email: String): AuthResult {

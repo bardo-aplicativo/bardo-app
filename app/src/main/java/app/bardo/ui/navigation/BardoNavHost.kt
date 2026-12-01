@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -42,7 +41,7 @@ import app.bardo.ui.auth.SignUpStartScreen
 import app.bardo.ui.auth.SignUpViewModel
 import app.bardo.ui.auth.WelcomeBackScreen
 import app.bardo.ui.components.SocialProvider
-import app.bardo.ui.dev.TarsosTestScreen
+import app.bardo.ui.home.HomeRoute
 import app.bardo.ui.personalization.PersonalizationRoute
 import app.bardo.ui.practice.ChordPracticeRoute
 import app.bardo.ui.onboarding.OnboardingScreen
@@ -63,7 +62,7 @@ private const val SIGNED_IN_SPLASH_MILLIS = 2000L
  *               (after any sign-in, the questionnaire comes if this account has not answered it on this phone)
  * Came back:    Splash -> Entrar 1 -> Entrar 2 -> Bem vindo de volta -> home
  * Forgot:       Entrar 2 -> Esqueci a senha 1 -> 2 -> 3 -> back to Entrar 2
- * (home is TEMPORARY: the TarsosDSP test screen)
+ * Sair:         home menu -> Entrar 1 ("Bem vindo de volta", the account is still known)
  */
 @Composable
 fun BardoNavHost(navController: NavHostController = rememberNavController()) {
@@ -268,8 +267,12 @@ fun BardoNavHost(navController: NavHostController = rememberNavController()) {
             }
 
             composable(D.HOME) {
-                // TEMPORARY home: the TarsosDSP test screen (docs/teste-tarsos.md).
-                Surface(Modifier.fillMaxSize()) { TarsosTestScreen(onOpenPractice = { navController.navigate(D.PRACTICE_E_MINOR) }) }
+                HomeRoute(
+                    onMenuItem = { item ->
+                        showMessage(resources.getString(R.string.menu_item_soon, resources.getString(item.label)))
+                    },
+                    onSignedOut = { goTo(D.WELCOME_BACK) },
+                )
             }
 
             composable(D.PRACTICE_E_MINOR) { ChordPracticeRoute() }

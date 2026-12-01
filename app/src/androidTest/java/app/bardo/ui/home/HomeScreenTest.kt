@@ -1,0 +1,90 @@
+package app.bardo.ui.home
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import app.bardo.R
+import app.bardo.ui.theme.BardoTheme
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/** The Home on a real Android screen: the name, the menu opening and closing, and "Sair". */
+@RunWith(AndroidJUnit4::class)
+class HomeScreenTest {
+
+    @get:Rule
+    val rule = createComposeRule()
+
+    private fun text(id: Int, vararg args: Any) =
+        InstrumentationRegistry.getInstrumentation().targetContext.getString(id, *args)
+
+    private var signOuts = 0
+    private val itemsTapped = mutableListOf<HomeMenuItem>()
+
+    /** The Home with its menu working as in the app (the state lives here instead of a ViewModel). */
+    private fun showHome(userName: String?) = rule.setContent {
+        var state by remember { mutableStateOf(HomeUiState(userName = userName)) }
+        BardoTheme {
+            HomeScreen(
+                state = state,
+                onMenuClick = { state = state.toggleMenu() },
+                onMenuDismiss = { state = state.closeMenu() },
+                onMenuItem = { state = state.closeMenu(); itemsTapped += it },
+                onSignOut = { signOuts++ },
+            )
+        }
+    }
+
+    @Test
+    fun greetingUsesTheNameOfTheAccount() {
+        showHome("bardo_o_pombo67")
+        rule.onNodeWithText(text(R.string.home_greeting, "bardo_o_pombo67")).assertIsDisplayed()
+    }
+
+    @Test
+    fun withoutANameTheGreetingUsesTheDefaultName() {
+        showHome(null)
+        rule.onNodeWithText(text(R.string.home_greeting, text(R.string.default_user_name))).assertIsDisplayed()
+    }
+
+    @Test
+    fun theThreeLinesOpenAndCloseTheMenu() {
+        showHome("bardo_o_pombo67")
+        rule.onNodeWithText(text(R.string.menu_sign_out)).assertDoesNotExist()
+
+        rule.onNodeWithContentDescription(text(R.string.home_open_menu)).performClick()
+        rule.onNodeWithText(text(R.string.menu_sign_out)).assertIsDisplayed()
+
+        rule.onNodeWithContentDescription(text(R.string.home_close_menu)).performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText(text(R.string.menu_sign_out)).assertDoesNotExist()
+    }
+
+    @Test
+    fun sairAsksToSignOut() {
+        showHome("bardo_o_pombo67")
+        rule.onNodeWithContentDescription(text(R.string.home_open_menu)).performClick()
+        rule.onNodeWithText(text(R.string.menu_sign_out)).performClick()
+        assertEquals(1, signOuts)
+    }
+
+    @Test
+    fun anItemWithoutScreenIsReportedAndClosesTheMenu() {
+        showHome("bardo_o_pombo67")
+        rule.onNodeWithContentDescription(text(R.string.home_open_menu)).performClick()
+        rule.onNodeWithText(text(R.string.menu_tuner)).performClick()
+        assertEquals(listOf(HomeMenuItem.TUNER), itemsTapped)
+        rule.waitForIdle()
+        rule.onNodeWithText(text(R.string.menu_tuner)).assertDoesNotExist()
+    }
+}

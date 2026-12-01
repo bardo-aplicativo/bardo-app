@@ -28,8 +28,11 @@ private val Onest = FontFamily(
     variableFont(R.font.onest, FontWeight.SemiBold),
 )
 
-/** Figma "Inter": only the links "Crie uma." and "Entre aqui". */
-private val Inter = FontFamily(variableFont(R.font.inter, FontWeight.SemiBold))
+/** Figma "Inter": the links "Crie uma." and "Entre aqui", and the top of the Home menu. */
+private val Inter = FontFamily(
+    variableFont(R.font.inter, FontWeight.Normal),
+    variableFont(R.font.inter, FontWeight.SemiBold),
+)
 
 // Figma "Body" has letter spacing 2 (%), i.e. 0.02em.
 private val BodyLetterSpacing = 0.02.em
@@ -46,6 +49,10 @@ val Typography = Typography(
     // Smaller body text for messages under fields (not in Figma: error/help texts).
     bodyMedium = TextStyle(fontFamily = Onest, fontWeight = FontWeight.Normal, fontSize = 14.sp, lineHeight = 18.sp),
     // Figma "Button".
+    // Figma: "Meu perfil" in the Home menu (Inter Semi Bold 18, line height 24).
+    titleMedium = TextStyle(fontFamily = Inter, fontWeight = FontWeight.SemiBold, fontSize = 18.sp, lineHeight = 24.sp),
+    // Figma: "Gerenciar perfil" in the Home menu (Inter Regular 14, line height 19.2).
+    titleSmall = TextStyle(fontFamily = Inter, fontWeight = FontWeight.Normal, fontSize = 14.sp, lineHeight = 19.2.sp),
     labelLarge = TextStyle(fontFamily = Onest, fontWeight = FontWeight.SemiBold, fontSize = 20.sp, lineHeight = 24.sp),
     // Figma "Body Medium": field labels ("E-mail", "Senha").
     labelMedium = TextStyle(fontFamily = Onest, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, lineHeight = 24.sp),

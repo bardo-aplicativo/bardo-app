@@ -1,6 +1,8 @@
 # Teste do TarsosDSP no Bardo
 
-Esta é uma tela **temporária** para responder a uma pergunta: o TarsosDSP detecta as notas do violão com precisão e rapidez suficientes no Android? Ela não faz parte do design do app e deve ser removida (ou movida para um menu de desenvolvedor) quando o teste terminar.
+Esta era uma tela **temporária** para responder a uma pergunta: o TarsosDSP detecta as notas do violão com precisão e rapidez suficientes no Android?
+
+> **A tela de teste saiu do app em 2026-12-01**, quando a Home ficou pronta. Para repetir o roteiro abaixo, instale a versão **teste-18** (ou uma anterior) da página [Releases](https://github.com/bardo-aplicativo/bardo-app/releases): ela ainda abre na tela de teste depois do login. O código da tela continua no histórico do Git, no arquivo `ui/dev/TarsosTestScreen.kt`.
 
 Adaptado do LEIA-ME do teste original (pacote `com.bardo.bardo`). O código agora segue o `CLAUDE.md`: pacote `app.bardo`, TarsosDSP só em `domain.audio`, textos em `strings.xml`.
 
@@ -12,8 +14,7 @@ Adaptado do LEIA-ME do teste original (pacote `com.bardo.bardo`). O código agor
 | `domain/audio/PitchAlgorithm.kt` | Os três algoritmos comparados no teste (YIN, YIN rápido, McLeod), com nomes nossos. |
 | `domain/audio/PitchDiagnostics.kt` | A leitura bruta, com tudo o que o painel de diagnóstico mostra. |
 | `domain/NoteMapper.kt` | Converte Hz em nota (E2, Mi, cents). Kotlin puro. |
-| `ui/dev/TarsosTestScreen.kt` | A tela de teste. |
-| `MainActivity.kt` | Abre o app. Depois do login, a tela de teste aparece no lugar da tela inicial (temporário). |
+| `ui/dev/TarsosTestScreen.kt` | A tela de teste. **Removida** em 2026-12-01; existe até a versão teste-18. |
 | `test/.../NoteMapperTest.kt` | Testes automáticos da conversão de notas. |
 | `test/.../TarsosPitchDetectorTest.kt` | Testes automáticos do filtro de leitura e do TarsosDSP com um som sintético das 6 cordas. |
 
@@ -31,7 +32,7 @@ A fonte de áudio agora é `VOICE_RECOGNITION` (sem redução de ruído e sem ga
 
 **Onde baixar o app de teste:** a cada mudança na `main`, depois que todos os testes passam, o GitHub publica uma versão de teste numerada (teste-1, teste-2...) na página [Releases](https://github.com/bardo-aplicativo/bardo-app/releases) do repositório. Cada versão traz o arquivo `.apk`, a lista do que mudou desde a anterior e as instruções de instalação. Anote na tabela abaixo o número da versão testada. Antes de instalar uma versão nova, desinstale a anterior: cada uma sai com uma assinatura diferente.
 
-**Como chegar à tela de teste:** o app abre no splash e nas boas-vindas (toque na tela para avançar). Na primeira vez, toque em **Criar conta** e preencha nome de usuário, e-mail e uma senha com 6 ou mais caracteres. Nas vezes seguintes, o app abre em "Bem vindo de volta": toque em **Entrar** e digite a senha. O login ainda é de mentira: não há servidor e as contas somem quando o app fecha.
+**Como chegar à tela de teste (versão teste-18 ou anterior):** o app abre no splash e nas boas-vindas (toque na tela para avançar). Na primeira vez, toque em **Criar conta** e preencha nome de usuário, e-mail e uma senha com 6 ou mais caracteres. Nas vezes seguintes, o app abre em "Bem vindo de volta": toque em **Entrar** e digite a senha. O login ainda é de mentira: não há servidor e as contas somem quando o app fecha.
 
 ## Roteiro de teste
 

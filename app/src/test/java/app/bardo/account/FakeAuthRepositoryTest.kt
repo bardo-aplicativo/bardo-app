@@ -2,6 +2,7 @@ package app.bardo.account
 
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class FakeAuthRepositoryTest {
@@ -76,5 +77,23 @@ class FakeAuthRepositoryTest {
             repository.resetPassword("aluno@bardo.app", FakeAuthRepository.WRONG_CODE, "novasenha"),
         )
         assertEquals(AuthResult.Success(), repository.resetPassword("aluno@bardo.app", "123 456", "novasenha"))
+    }
+
+    @Test
+    fun `Sair ends the session that the sign-in started`() = runBlocking {
+        assertNull(repository.signedInEmail)
+        repository.signIn("bardopombo@gmail.com", "violao")
+        assertEquals("bardopombo@gmail.com", repository.signedInEmail)
+
+        repository.signOut()
+
+        assertNull(repository.signedInEmail)
+    }
+
+    @Test
+    fun `a wrong password does not start a session`() = runBlocking {
+        repository.signUp("bardo_o_pombo67", "aluno@bardo.app", "violao1")
+        repository.signIn("aluno@bardo.app", "errada1")
+        assertNull(repository.signedInEmail)
     }
 }
