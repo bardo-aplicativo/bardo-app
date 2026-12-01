@@ -125,4 +125,14 @@ class LoginScreensTest {
         }
         rule.onNodeWithText(text(R.string.error_username_taken)).performScrollTo().assertIsDisplayed()
     }
+
+    @Test
+    fun accountCreatedPopUpShowsAndCloses() {
+        var closed = false
+        rule.setContent { BardoTheme { AccountCreatedDialog(onDismiss = { closed = true }) } }
+        rule.onNodeWithText(text(R.string.account_created_title)).assertIsDisplayed()
+        rule.onNodeWithText(text(R.string.account_created_message)).assertIsDisplayed()
+        rule.onNodeWithText(text(R.string.account_created_ok)).performClick()
+        org.junit.Assert.assertTrue("the pop-up closes", closed)
+    }
 }

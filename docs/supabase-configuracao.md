@@ -50,6 +50,34 @@ Depois do SMTP ligado:
 
 Até lá, a redefinição de senha mostra "Código errado ou vencido" ou "Não deu para falar com o servidor".
 
+## 4. E-mail de boas-vindas (Brevo)
+
+Quando alguém cria uma conta, o próprio banco pede à **Brevo** (brevo.com) para mandar o e-mail
+"Sua conta no Bardo foi criada". A Brevo é gratuita até 300 e-mails por dia e não exige domínio
+próprio: basta confirmar o endereço que vai aparecer como remetente. A parte do banco já está pronta
+(migração `20261201010000_email_de_boas_vindas.sql`). Falta a equipe fazer, uma vez só:
+
+1. Crie uma conta gratuita em **brevo.com**. Pode usar a conta Google do projeto.
+2. Em **Senders, domains, IPs → Senders**, clique em **Add a sender**. Nome: `Bardo`. E-mail: o
+   endereço que vai mandar os e-mails (por exemplo, o Gmail do projeto). A Brevo manda um link para
+   esse endereço: clique nele para confirmar.
+3. Em **SMTP & API → API keys**, clique em **Generate a new API key**, dê o nome `bardo-supabase` e
+   copie a chave. Ela só aparece uma vez. **Não cole essa chave no GitHub, no app nem em conversas.**
+4. No painel do Supabase, abra **Vault** (fica em **Integrations**; ou digite "Vault" na busca do
+   painel) e clique em **Add new secret** duas vezes:
+   - nome `brevo_api_key`, valor: a chave do passo 3;
+   - nome `welcome_sender_email`, valor: o e-mail confirmado no passo 2.
+5. Teste criando uma conta no app. O e-mail chega em até um minuto; confira também o spam.
+
+Enquanto os dois segredos não existirem, nenhum e-mail é enviado e o cadastro funciona normalmente.
+Se a Brevo pedir para ativar o envio de e-mails transacionais da conta nova, siga o pedido dela.
+
+**Se o e-mail não chegar:** a resposta da Brevo fica guardada por 6 horas no banco. No SQL Editor:
+`select status_code, content, error_msg from net._http_response order by created desc limit 5;`
+
+**Bônus:** a mesma conta da Brevo pode virar o servidor de e-mail do login (passo 3), o que faz chegar
+o e-mail de redefinir senha. Isso é outra mudança e ainda não foi feita.
+
 ## Chaves
 
 - **Publishable key** (`sb_publishable_…`): já está em `app/build.gradle.kts`. É pública por definição.

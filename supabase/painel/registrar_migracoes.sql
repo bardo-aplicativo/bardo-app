@@ -25,8 +25,9 @@ create table if not exists supabase_migrations.schema_migrations (
 insert into supabase_migrations.schema_migrations (version, name) values
   ('20261110120000', 'tabelas_iniciais'),
   ('20261118120000', 'string_results_unica'),
-  ('20261130120000', 'nome_de_usuario_unico')
+  ('20261130120000', 'nome_de_usuario_unico'),
+  ('20261201010000', 'email_de_boas_vindas')
 on conflict (version) do nothing;
 
--- Shows what is recorded now: the three versions above should be listed.
+-- Shows what is recorded now: the four versions above should be listed.
 select version, name from supabase_migrations.schema_migrations order by version;

@@ -115,8 +115,10 @@
     <string name="error_code_wrong">Código errado ou vencido. Peça um novo e-mail.</string>
     <string name="error_service_unavailable">Não deu para falar com o servidor. Confira a internet e tente de novo.</string>
     <string name="password_reset_done">Senha redefinida! Entre com a nova senha.</string>
-    <!-- Not in Figma: after "Criar conta", the app goes to Entrar 2 and says why -->
-    <string name="sign_up_done_sign_in">Conta criada! Agora entre com o seu e-mail e senha.</string>
+    <!-- Not in Figma: pop-up on Entrar 2 right after "Criar conta" (AccountCreatedDialog) -->
+    <string name="account_created_title">Conta criada com sucesso!</string>
+    <string name="account_created_message">Agora é só entrar com o seu e-mail e a senha que você escolheu.</string>
+    <string name="account_created_ok">Entendi</string>
 
     <!-- Personalizing Bardo (Figma: Questionário 1 to 6 and Lembrete), on the first sign-in -->
     <string name="personalization_intro_title">Agora vamos definir o seu perfil?</string>
