@@ -75,34 +75,46 @@ fun HomeScreen(
 ) {
     Column(modifier.fillMaxSize().background(MaterialTheme.colorScheme.tertiary)) {
         HomeTopBar(menuOpen = state.menuOpen, onMenuClick = onMenuClick)
-        Box(Modifier.fillMaxWidth().weight(1f)) {
-            HomeContent(userName = state.userName ?: stringResource(R.string.default_user_name))
+        HomeBody(state, onMenuDismiss, onMenuItem, onSignOut, Modifier.fillMaxWidth().weight(1f))
+    }
+}
 
-            // Darkens the Home behind the open menu; a tap on it closes the menu.
-            AnimatedVisibility(
-                visible = state.menuOpen,
-                enter = fadeIn(tween(MENU_ENTER_MILLIS)),
-                exit = fadeOut(tween(MENU_EXIT_MILLIS)),
-            ) {
-                Box(
-                    Modifier
-                        .fillMaxSize()
-                        .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.32f))
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null,
-                            onClickLabel = stringResource(R.string.home_close_menu),
-                            onClick = onMenuDismiss,
-                        ),
-                )
-            }
-            AnimatedVisibility(
-                visible = state.menuOpen,
-                enter = slideInHorizontally(tween(MENU_ENTER_MILLIS)) { -it } + fadeIn(tween(MENU_ENTER_MILLIS)),
-                exit = slideOutHorizontally(tween(MENU_EXIT_MILLIS)) { -it } + fadeOut(tween(MENU_EXIT_MILLIS)),
-            ) {
-                HomeMenu(signingOut = state.signingOut, onItem = onMenuItem, onSignOut = onSignOut)
-            }
+/** Everything below the bar; the menu and the darkening slide over the cards. */
+@Composable
+private fun HomeBody(
+    state: HomeUiState,
+    onMenuDismiss: () -> Unit,
+    onMenuItem: (HomeMenuItem) -> Unit,
+    onSignOut: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Box(modifier) {
+        HomeContent(userName = state.userName ?: stringResource(R.string.default_user_name))
+
+        // Darkens the Home behind the open menu; a tap on it closes the menu.
+        AnimatedVisibility(
+            visible = state.menuOpen,
+            enter = fadeIn(tween(MENU_ENTER_MILLIS)),
+            exit = fadeOut(tween(MENU_EXIT_MILLIS)),
+        ) {
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.32f))
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClickLabel = stringResource(R.string.home_close_menu),
+                        onClick = onMenuDismiss,
+                    ),
+            )
+        }
+        AnimatedVisibility(
+            visible = state.menuOpen,
+            enter = slideInHorizontally(tween(MENU_ENTER_MILLIS)) { -it } + fadeIn(tween(MENU_ENTER_MILLIS)),
+            exit = slideOutHorizontally(tween(MENU_EXIT_MILLIS)) { -it } + fadeOut(tween(MENU_EXIT_MILLIS)),
+        ) {
+            HomeMenu(signingOut = state.signingOut, onItem = onMenuItem, onSignOut = onSignOut)
         }
     }
 }
