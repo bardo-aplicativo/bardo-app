@@ -68,3 +68,7 @@ $$;
 
 revoke all on function public.username_available(text) from public;
 grant execute on function public.username_available(text) to anon, authenticated;
+
+-- 5. The profile function only runs by itself when an account is created. Nobody needs to call it
+--    over the internet (Supabase security check "SECURITY DEFINER function executable").
+revoke execute on function public.handle_new_user() from public, anon, authenticated;

@@ -34,4 +34,8 @@ insert into auth.users (id, email, raw_user_meta_data) values
 do $$ begin
   assert (select username from public.profiles where id = '77777777-7777-7777-7777-777777777777') ~ '^jo__[0-9]+$', 'e-mail name in use gets a number';
 end $$;
+do $$ begin
+  assert not has_function_privilege('anon', 'public.handle_new_user()', 'execute'), 'visitors cannot call the profile function';
+  assert not has_function_privilege('authenticated', 'public.handle_new_user()', 'execute'), 'students cannot call it either';
+end $$;
 \echo 'nome_unico_test.sql: OK'
