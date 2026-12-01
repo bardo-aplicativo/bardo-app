@@ -53,6 +53,8 @@ val Typography = Typography(
     titleMedium = TextStyle(fontFamily = Inter, fontWeight = FontWeight.SemiBold, fontSize = 18.sp, lineHeight = 24.sp),
     // Figma: "Gerenciar perfil" in the Home menu (Inter Regular 14, line height 19.2).
     titleSmall = TextStyle(fontFamily = Inter, fontWeight = FontWeight.Normal, fontSize = 14.sp, lineHeight = 19.2.sp),
+    // Figma: the tuner message ("Toque a corda ‘Ré’", Inter Regular 22, line height 140%).
+    titleLarge = TextStyle(fontFamily = Inter, fontWeight = FontWeight.Normal, fontSize = 22.sp, lineHeight = 30.8.sp),
     labelLarge = TextStyle(fontFamily = Onest, fontWeight = FontWeight.SemiBold, fontSize = 20.sp, lineHeight = 24.sp),
     // Figma "Body Medium": field labels ("E-mail", "Senha").
     labelMedium = TextStyle(fontFamily = Onest, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, lineHeight = 24.sp),
@@ -61,3 +63,8 @@ val Typography = Typography(
 /** Figma: "Crie uma." and "Entre aqui" (Inter Semi Bold 16, line height 16). */
 val LinkSemiBoldStyle = TextStyle(fontFamily = Inter, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, lineHeight = 16.sp, letterSpacing = 0.004.em)
 
+/** Figma tuner: the note letters on the pegs (D, A, E...). Measured from the drawing, about 26 px tall. */
+val PegLetterStyle = TextStyle(fontFamily = Onest, fontWeight = FontWeight.SemiBold, fontSize = 26.sp, lineHeight = 26.sp)
+
+/** Figma tuner: the small "6" and "1" next to the two E pegs (Onest Semi Bold 11). */
+val PegNumberStyle = TextStyle(fontFamily = Onest, fontWeight = FontWeight.SemiBold, fontSize = 11.sp, lineHeight = 11.sp)

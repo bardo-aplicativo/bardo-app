@@ -1,16 +1,19 @@
 #!/usr/bin/env bash
-# Publica o APK de teste como uma versão numerada (teste-1, teste-2...) na página Releases,
-# com a descrição das mudanças desde a versão anterior.
+# Publica os APKs de teste como uma versão numerada (teste-1, teste-2...) na página Releases,
+# com a descrição das mudanças desde a versão anterior. Cada versão traz dois arquivos: o app
+# completo e o "Bardo Afinador", que só tem o afinador (CLAUDE.md, seção 14).
 set -euo pipefail
 
 numero=$(( $(gh release list --repo "$REPO" --limit 1000 --json tagName --jq 'map(select(.tagName | startswith("teste-"))) | length') + 1 ))
 tag="teste-$numero"
 apk="bardo-teste-$numero.apk"
+apk_afinador="bardo-afinador-teste-$numero.apk"
 data=$(TZ=America/Sao_Paulo date '+%d/%m/%Y às %Hh%M')
 data_curta=$(TZ=America/Sao_Paulo date '+%d/%m/%Y')
 ultima_mudanca=$(git log -1 --format=%s)
 
 cp app/build/outputs/apk/debug/app-debug.apk "$apk"
+cp app/build/outputs/apk/afinador/app-afinador.apk "$apk_afinador"
 
 # Lista dos Pull Requests que entraram desde a versão de teste anterior.
 mudancas=$(gh api "repos/$REPO/releases/generate-notes" \
@@ -28,9 +31,14 @@ mudancas=$(gh api "repos/$REPO/releases/generate-notes" \
   echo
   echo "## Como instalar"
   echo
-  echo "1. Baixe o arquivo \`$apk\` em **Assets**, logo abaixo."
+  echo "Esta versão tem **dois arquivos** em **Assets**, logo abaixo:"
+  echo
+  echo "- \`$apk\`: o app completo (cadastro, login, questionário e tela inicial)."
+  echo "- \`$apk_afinador\`: o **Bardo Afinador**, que abre direto no afinador, sem contas. Ele tem outro nome e pode ficar instalado ao lado do app completo."
+  echo
+  echo "1. Baixe o arquivo que você quer testar."
   echo "2. No celular (Android 8.0 ou mais novo), abra o arquivo e permita instalar apps de fontes desconhecidas, se o celular pedir."
-  echo "3. Se uma versão de teste anterior estiver instalada, **desinstale antes**: cada versão sai com uma assinatura diferente."
+  echo "3. Se uma versão de teste anterior do **mesmo** app estiver instalada, **desinstale antes**: cada versão sai com uma assinatura diferente."
   echo "4. Ao abrir o app, permita o uso do microfone."
   echo
   echo "Roteiro do teste com violão: [docs/teste-tarsos.md](https://github.com/$REPO/blob/main/docs/teste-tarsos.md)"
@@ -38,7 +46,7 @@ mudancas=$(gh api "repos/$REPO/releases/generate-notes" \
   echo "$mudancas"
 } > notas.md
 
-gh release create "$tag" "$apk" \
+gh release create "$tag" "$apk" "$apk_afinador" \
   --repo "$REPO" \
   --target "$GITHUB_SHA" \
   --title "Bardo teste $numero ($data_curta)" \

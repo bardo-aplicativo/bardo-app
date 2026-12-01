@@ -398,3 +398,22 @@ Implementado em 2026-12-01, a partir do Figma ("home", nó 656:618, e "Menu hamb
 | Itens do menu | "Meu perfil", "Minha conta", "Afinador", "Biblioteca" e "Perguntas frequentes" ainda não têm tela: mostram "… chega em breve.". |
 | Sair | Decidido em 2026-12-01. Encerra a sessão (`AuthRepository.signOut`) e volta para "Bem vindo de volta". O nome e o e-mail continuam no celular; a senha nunca foi guardada. Sem internet, a sessão é esquecida no celular do mesmo jeito. |
 | Prática do Mi menor | A tela de prática (`ChordPracticeRoute`) continua no app, mas nada a abre: ela era aberta pela tela de teste. Volta a ser acessível quando a aula 3 existir. |
+
+---
+
+## 14. Afinador (APK de teste "Bardo Afinador")
+
+Implementado em 2026-12-01, a partir do Figma ("Corda Ré selecionada", "Afinação acima", "Afinação abaixo" e "Corda afinada"; nós 481:149, 520:184, 522:202 e 522:227).
+
+| Aspecto | Como está |
+|---|---|
+| Onde roda | Decidido em 2026-12-01: **só num APK de teste separado**, o "Bardo Afinador" (`bardo-afinador-teste-N.apk` no Releases, ao lado do app completo). Ele abre direto no afinador, sem contas. No app completo, "Afinador" no menu continua "chega em breve". |
+| Como o APK é montado | Tipo de build `afinador` em `app/build.gradle.kts`: liga `BuildConfig.TUNER_ONLY`, troca o nome para "Bardo Afinador" (`${appLabel}` no `AndroidManifest.xml`) e o identificador para `app.bardo.afinador`, para ficar instalado ao lado do app completo. O CI monta os dois (`assembleDebug assembleAfinador`). |
+| Camadas | A lógica fica no Domínio (`app.bardo.domain.tuning`: `Tuner`, `TunerFilter`, `StringTuning`) e só usa a interface `PitchDetector`, sem mexer em `domain.audio`. A tela é `app.bardo.ui.tuner`. O afinador não grava nada: não entra no BKT nem no histórico de tentativas. |
+| Estados | Sem nota: "Toque a corda ‘Ré’". Acima: "Descer a afinação". Abaixo: "Subir a afinação". Na nota: "Isso mesmo!" e aparece o botão "Praticar". |
+| Tempo de resposta | Decidido em 2026-12-01: cerca de **1 segundo**. Depois de um silêncio, a resposta só aparece quando a nota soou por 1 s; a agulha mostra a mediana do último segundo; quando o som acaba, a última resposta fica 1,5 s (`TunerFilter`). |
+| Afinada | Até `7` cents da nota (`StringTuning.IN_TUNE_CENTS`, a largura da caixa clara da régua no Figma). A régua vai de −50 a +50 cents. A regra de oitava da 6ª corda (seção 4) vale aqui também. Valores provisórios: medir com violão real. |
+| Escolher a corda | Tocando na tarraxa. Começa na 6ª corda (mi grave). A troca é animada: as cores passam de uma corda para a outra, a tarraxa nova dá um pulinho e a corda nova treme, como se tivesse sido tocada. |
+| Desenho | A cabeça do violão no Figma é uma imagem com a corda Ré marcada. Ela foi redesenhada em vetor por camadas (`img_tuner_headstock`, `img_tuner_string_1…6`, `img_tuner_peg_1…6`) com `tools/trace_headstock.py`, para o app poder pintar qualquer corda. As letras das tarraxas são texto. A régua é desenhada pelo app (`TunerGauge`). |
+| "Como afinar?" e "Praticar" | Ainda não têm tela: mostram "… chega em breve.". |
+
