@@ -14,7 +14,7 @@ object EMinorPractice {
     fun create(
         context: Context,
         scope: CoroutineScope,
-        detector: PitchDetector = PitchDetectors.microphone(),
+        detector: PitchDetector = PitchDetectors.microphone(context),
     ): ChordPracticeController = ChordPracticeController(
         chord = ChordCatalog.E_MINOR,
         detector = detector,

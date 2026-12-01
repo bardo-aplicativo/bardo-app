@@ -88,6 +88,7 @@ fun TuningCheckRoute(onPassed: () -> Unit, vm: TuningCheckViewModel = viewModel(
         onAllowMic = { askMic.launch(Manifest.permission.RECORD_AUDIO) },
         onCheckAgain = vm::checkAgain,
         onContinue = onPassed,
+        onRetryMic = vm::start,
     )
 }
 
@@ -100,6 +101,7 @@ fun TuningCheckScreen(
     onAllowMic: () -> Unit,
     onCheckAgain: () -> Unit,
     onContinue: () -> Unit,
+    onRetryMic: () -> Unit = {},
 ) {
     Surface(Modifier.fillMaxSize()) {
         Column(
@@ -120,8 +122,10 @@ fun TuningCheckScreen(
 
             state.strings.forEachIndexed { i, string -> TuningRow(string, isCurrent = i == state.currentIndex) }
 
+            state.micError?.let { MicrophoneErrorMessage(it, onAllowMic, onRetryMic) }
+
             val current = state.current
-            if (hasMic && current != null && (state.phase == Phase.LISTENING || state.phase == Phase.IDLE)) {
+            if (hasMic && state.micError == null && current != null && (state.phase == Phase.LISTENING || state.phase == Phase.IDLE)) {
                 Text(stringResource(R.string.tuning_check_play_now, current.stringNumber), style = MaterialTheme.typography.headlineSmall)
                 if (state.noClearNote) {
                     Text(stringResource(R.string.tuning_check_no_clear_note), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.error)

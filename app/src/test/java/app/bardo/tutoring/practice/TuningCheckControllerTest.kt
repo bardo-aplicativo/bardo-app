@@ -1,6 +1,7 @@
 package app.bardo.tutoring.practice
 
 import app.bardo.domain.GuitarString
+import app.bardo.domain.audio.MicrophoneError
 import app.bardo.domain.audio.PitchDetector
 import app.bardo.domain.audio.PitchReading
 import app.bardo.tutoring.practice.TuningCheckState.Phase
@@ -116,5 +117,18 @@ class TuningCheckControllerTest {
         check.start()
         assertEquals(5, currentNumber())
         assertEquals(Phase.LISTENING, state.phase)
+    }
+
+    @Test
+    fun `a busy microphone shows the error and trying again goes on from the same string`() {
+        check.start()
+        pluck(open(6))
+        mic.listener!!.onError(MicrophoneError.MIC_BUSY)
+        assertEquals(MicrophoneError.MIC_BUSY, state.micError)
+        assertEquals(Phase.IDLE, state.phase)
+        check.start()
+        assertNull(state.micError)
+        assertEquals(Phase.LISTENING, state.phase)
+        assertEquals(5, currentNumber())
     }
 }

@@ -15,5 +15,11 @@ interface PitchDetector {
 
     fun interface Listener {
         fun onReading(reading: PitchReading)
+
+        /**
+         * The microphone stopped (or never started): no more readings until [start] is called again.
+         * Called at most once per [start]. The default ignores it.
+         */
+        fun onError(error: MicrophoneError) {}
     }
 }

@@ -147,6 +147,8 @@
     <string name="practice_try_again">Tentar de novo</string>
     <string name="practice_mic_needed">Para conferir as cordas, o Bardo precisa ouvir o seu violão pelo microfone.</string>
     <string name="practice_mic_allow">Permitir o microfone</string>
+    <string name="practice_mic_busy">Não consegui usar o microfone. Feche outros apps que estejam usando o microfone e tente de novo.</string>
+    <string name="practice_mic_retry">Tentar de novo</string>
     <string name="practice_mic_denied">O microfone está bloqueado. Libere em Configurações → Apps → Bardo → Permissões.</string>
 
     <!-- Home (Figma "home", node 656:618). The cards copy the Figma drawing: they do not open lessons yet. -->

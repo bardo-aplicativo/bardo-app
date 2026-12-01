@@ -77,9 +77,10 @@ por "nota que ficou estável por um tempo".
 - Só existem **dois avisos de erro**. Não há aviso genérico de "falha": a mensagem seria
   desconfortável para o aluno e não ajuda a resolver. Qualquer outra falha ao abrir ou ler o
   microfone usa o aviso `MIC_BUSY`, que já pede para tentar de novo.
-- Hoje o `PitchDetector` só sabe mandar leituras, e um microfone negado ou ocupado fecha o app.
-  Incluir os dois avisos é mudança em zona protegida (`CLAUDE.md`, seção 7): vai num PR próprio,
-  com aprovação do Rayan.
+- **No código** (2026-12-01): `PitchDetector.Listener.onError` recebe um `MicrophoneError`
+  (`PERMISSION_DENIED` ou `MIC_BUSY`). O `TarsosPitchDetector` confere a permissão antes de abrir o
+  microfone e transforma qualquer falha ao abrir ou ler o microfone em `MIC_BUSY`: o app não fecha mais.
+  As telas da aula 3 mostram a mensagem; com `MIC_BUSY`, o botão "Tentar de novo" abre o microfone de novo.
 
 **Tempos e limites:**
 

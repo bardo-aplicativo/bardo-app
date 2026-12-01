@@ -1,6 +1,7 @@
 package app.bardo.ui.practice
 
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import app.bardo.domain.audio.PitchDetectors
@@ -21,7 +22,10 @@ class TuningCheckViewModel(private val check: TuningCheckController) : ViewModel
 
     companion object {
         val Factory = viewModelFactory {
-            initializer { TuningCheckViewModel(TuningCheckController(PitchDetectors.microphone())) }
+            initializer {
+                val app = checkNotNull(this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY])
+                TuningCheckViewModel(TuningCheckController(PitchDetectors.microphone(app)))
+            }
         }
     }
 }
