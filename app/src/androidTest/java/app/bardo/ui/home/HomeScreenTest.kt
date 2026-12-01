@@ -33,6 +33,7 @@ class HomeScreenTest {
     private var signOuts = 0
     private val itemsTapped = mutableListOf<HomeMenuItem>()
     private val lessonsOpened = mutableListOf<LessonId>()
+    private var tunerOpened = 0
 
     /** The Home with its menu working as in the app (the state lives here instead of a ViewModel). */
     private fun showHome(userName: String?) = rule.setContent {
@@ -45,6 +46,7 @@ class HomeScreenTest {
                 onMenuItem = { state = state.closeMenu(); itemsTapped += it },
                 onSignOut = { signOuts++ },
                 onLesson = { lessonsOpened += it },
+                onTuner = { tunerOpened++ },
             )
         }
     }
@@ -86,10 +88,10 @@ class HomeScreenTest {
     fun anItemWithoutScreenIsReportedAndClosesTheMenu() {
         showHome("bardo_o_pombo67")
         rule.onNodeWithContentDescription(text(R.string.home_open_menu)).performClick()
-        rule.onNodeWithText(text(R.string.menu_tuner)).performClick()
-        assertEquals(listOf(HomeMenuItem.TUNER), itemsTapped)
+        rule.onNodeWithText(text(R.string.menu_library)).performClick()
+        assertEquals(listOf(HomeMenuItem.LIBRARY), itemsTapped)
         rule.waitForIdle()
-        rule.onNodeWithText(text(R.string.menu_tuner)).assertDoesNotExist()
+        rule.onNodeWithText(text(R.string.menu_library)).assertDoesNotExist()
     }
 
     @Test
@@ -104,5 +106,21 @@ class HomeScreenTest {
         showHome("bardo_o_pombo67")
         rule.onNodeWithText(text(R.string.home_lesson_major_chords)).performScrollTo().performClick()
         assertEquals(emptyList<LessonId>(), lessonsOpened)
+    }
+
+    @Test
+    fun theTuningCardOpensTheTuner() {
+        showHome("bardo_o_pombo67")
+        rule.onNodeWithText(text(R.string.home_lesson_tuning)).performScrollTo().performClick()
+        assertEquals(1, tunerOpened)
+        assertEquals(emptyList<LessonId>(), lessonsOpened)
+    }
+
+    @Test
+    fun theTunerItemInTheMenuIsReported() {
+        showHome("bardo_o_pombo67")
+        rule.onNodeWithContentDescription(text(R.string.home_open_menu)).performClick()
+        rule.onNodeWithText(text(R.string.menu_tuner)).performClick()
+        assertEquals(listOf(HomeMenuItem.TUNER), itemsTapped)
     }
 }

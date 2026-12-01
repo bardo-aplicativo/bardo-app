@@ -400,10 +400,10 @@ Implementado em 2026-12-01, a partir do Figma ("home", nó 656:618, e "Menu hamb
 | Quando aparece | Depois do questionário (primeira vez neste celular) ou depois de "Bem vindo de volta". Tomou o lugar da tela de teste do TarsosDSP, que saiu do app (seção 4). |
 | "Olá, <nome>!" | O nome de usuário da conta que entrou, guardado no celular pelo login (`KnownAccountStore`). |
 | Cards | Decidido em 2026-12-01: **iguais ao Figma**, 7 cards em 3 módulos (`app.bardo.ui.home.HomeCatalog`). Os números ("1/3") e as estrelas não vêm do progresso do aluno. Quando as aulas existirem, os cards devem vir da Tutoria por um ViewModel. |
-| Cards que abrem aula | Decidido em 2026-12-01: **"Partes do violão"** abre a **aula 1**, **"Cordas, casas e dedos"** abre a **aula 2** e **"Acordes menores"** (Módulo 2) abre a **aula 3** (Mi menor). Os outros cards continuam só desenho. |
+| Cards que abrem algo | Decidido em 2026-12-01: **"Afinando o violão"** abre o **afinador** (seção 14), **"Partes do violão"** abre a **aula 1**, **"Cordas, casas e dedos"** abre a **aula 2** e **"Acordes menores"** (Módulo 2) abre a **aula 3** (Mi menor). Os outros cards continuam só desenho. |
 | Fotos dos cards | Ainda não estão no app: no lugar delas aparece a cabeça do Pombo. Falta a equipe de Interface mandar os arquivos das fotos e dizer de onde vêm (licença, seção 4). |
 | Menu | As três linhas, no canto superior esquerdo, abrem o menu deslizando da esquerda, com um escurecimento sutil atrás; tocar nelas de novo, fora do menu ou no Voltar do celular fecha. |
-| Itens do menu | "Meu perfil", "Minha conta", "Afinador", "Biblioteca" e "Perguntas frequentes" ainda não têm tela: mostram "… chega em breve.". |
+| Itens do menu | **"Afinador"** abre o afinador (decidido em 2026-12-01). "Meu perfil", "Minha conta", "Biblioteca" e "Perguntas frequentes" ainda não têm tela: mostram "… chega em breve.". |
 | Sair | Decidido em 2026-12-01. Encerra a sessão (`AuthRepository.signOut`) e volta para "Bem vindo de volta". O nome e o e-mail continuam no celular; a senha nunca foi guardada. Sem internet, a sessão é esquecida no celular do mesmo jeito. |
 | Prática do Mi menor | Aberta pelo card "Acordes menores" (`ChordPracticeRoute`). |
 
@@ -415,7 +415,7 @@ Implementado em 2026-12-01, a partir do Figma ("Corda Ré selecionada", "Afinaç
 
 | Aspecto | Como está |
 |---|---|
-| Onde roda | Decidido em 2026-12-01: **só num APK de teste separado**, o "Bardo Afinador" (`bardo-afinador-teste-N.apk` no Releases, ao lado do app completo). Ele abre direto no afinador, sem contas. No app completo, "Afinador" no menu continua "chega em breve". |
+| Onde roda | Revisto em 2026-12-01, a pedido da equipe: **dentro do app completo**, aberto pelo card **"Afinando o violão"** (Módulo 1) e pelo item **"Afinador"** do menu; a seta de voltar leva de volta à Home. Continua também o APK de teste separado "Bardo Afinador" (`bardo-afinador-teste-N.apk` no Releases, ao lado do app completo), que abre direto no afinador, sem contas. |
 | Como o APK é montado | Tipo de build `afinador` em `app/build.gradle.kts`: liga `BuildConfig.TUNER_ONLY`, troca o nome para "Bardo Afinador" (`${appLabel}` no `AndroidManifest.xml`) e o identificador para `app.bardo.afinador`, para ficar instalado ao lado do app completo. O CI monta os dois (`assembleDebug assembleAfinador`). |
 | Camadas | A lógica fica no Domínio (`app.bardo.domain.tuning`: `Tuner`, `TunerFilter`, `StringTuning`) e só usa a interface `PitchDetector`, sem mexer em `domain.audio`. A tela é `app.bardo.ui.tuner`. O afinador não grava nada: não entra no BKT nem no histórico de tentativas. |
 | Estados | Sem nota: "Toque a corda ‘Ré’". Acima: "Descer a afinação". Abaixo: "Subir a afinação". Na nota: "Isso mesmo!" e aparece o botão "Praticar". |

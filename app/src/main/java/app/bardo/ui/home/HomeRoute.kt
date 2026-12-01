@@ -15,12 +15,14 @@ import app.bardo.tutoring.lesson.LessonId
  * @param onMenuItem the menu items that have no screen yet ("chega em breve").
  * @param onSignedOut after "Sair": the app goes to "Bem vindo de volta".
  * @param onLesson a card with a lesson was tapped.
+ * @param onTuner the "Afinando o violão" card was tapped.
  */
 @Composable
 fun HomeRoute(
     onMenuItem: (HomeMenuItem) -> Unit,
     onSignedOut: () -> Unit,
     onLesson: (LessonId) -> Unit,
+    onTuner: () -> Unit,
     vm: HomeViewModel = viewModel(factory = HomeViewModel.Factory),
 ) {
     val state by vm.state.collectAsState()
@@ -41,5 +43,6 @@ fun HomeRoute(
         },
         onSignOut = vm::signOut,
         onLesson = { vm.closeMenu(); onLesson(it) },
+        onTuner = { vm.closeMenu(); onTuner() },
     )
 }

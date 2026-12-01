@@ -42,10 +42,12 @@ import app.bardo.ui.auth.SignUpViewModel
 import app.bardo.ui.auth.WelcomeBackScreen
 import app.bardo.ui.components.SocialProvider
 import app.bardo.tutoring.lesson.LessonId
+import app.bardo.ui.home.HomeMenuItem
 import app.bardo.ui.home.HomeRoute
 import app.bardo.ui.personalization.PersonalizationRoute
 import app.bardo.ui.lesson.LessonRoute
 import app.bardo.ui.practice.Lesson3Route
+import app.bardo.ui.tuner.TunerRoute
 import app.bardo.ui.onboarding.OnboardingScreen
 import app.bardo.ui.splash.SplashScreen
 import app.bardo.ui.splash.StartViewModel
@@ -271,8 +273,13 @@ fun BardoNavHost(navController: NavHostController = rememberNavController()) {
             composable(D.HOME) {
                 HomeRoute(
                     onMenuItem = { item ->
-                        showMessage(resources.getString(R.string.menu_item_soon, resources.getString(item.label)))
+                        if (item == HomeMenuItem.TUNER) {
+                            navController.navigate(D.TUNER)
+                        } else {
+                            showMessage(resources.getString(R.string.menu_item_soon, resources.getString(item.label)))
+                        }
                     },
+                    onTuner = { navController.navigate(D.TUNER) },
                     onSignedOut = { goTo(D.WELCOME_BACK) },
                     onLesson = { lesson ->
                         when (lesson) {
@@ -284,6 +291,14 @@ fun BardoNavHost(navController: NavHostController = rememberNavController()) {
             }
 
             composable(D.PRACTICE_E_MINOR) { Lesson3Route() }
+
+            composable(D.TUNER) {
+                TunerRoute(
+                    onBack = { navController.popBackStack() },
+                    onHowTo = { showMessage(resources.getString(R.string.tuner_soon, resources.getString(R.string.tuner_how_to))) },
+                    onPractice = { showMessage(resources.getString(R.string.tuner_soon, resources.getString(R.string.tuner_practice))) },
+                )
+            }
 
             composable(
                 D.LESSON,
