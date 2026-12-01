@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 //   tertiary  = dark teal   -> titles and the left panel of the login screens
 //   tertiaryContainer       -> answer buttons on the dark teal questionnaire screens
 //   surfaceVariant          -> text field background, "Não" button
+//   inverseOnSurface        -> light grey text and lines on dark teal (Home module titles, dividers)
 private val BardoColorScheme = lightColorScheme(
     primary = BardoTeal,
     onPrimary = BardoWhite,
@@ -25,6 +26,7 @@ private val BardoColorScheme = lightColorScheme(
     onSurface = BardoBlack,
     surfaceVariant = BardoInputGray,
     onSurfaceVariant = BardoBlack,
+    inverseOnSurface = BardoLightGray,
     outline = BardoNeutralGray,
     outlineVariant = BardoNeutralGray,
     error = BardoErrorRed,

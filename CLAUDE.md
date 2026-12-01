@@ -45,7 +45,7 @@ Microfone → [Domínio: detecção] → resultado (acertou/errou + o que tocou)
 
 Regras:
 - A Interface nunca importa nada de `learner` diretamente; ela recebe estado via ViewModel que fala com `tutoring`.
-- Contas (login, senha) ficam em `app.bardo.account`, fora das quatro camadas. As telas de conta (`app.bardo.ui.auth`) falam com ele só pelos ViewModels, através da interface `AuthRepository`. As contas ficam no **Supabase** (`SupabaseAuthRepository`, ver seção 10); o login de mentira (`FakeAuthRepository`) só é usado nos testes. O celular guarda só o nome e o e-mail da última conta que entrou (`KnownAccountStore`), para abrir em "Bem vindo de volta"; nunca a senha.
+- Contas (login, senha) ficam em `app.bardo.account`, fora das quatro camadas. As telas de conta (`app.bardo.ui.auth`) e o "Sair" da Home falam com ele só pelos ViewModels, através da interface `AuthRepository`. As contas ficam no **Supabase** (`SupabaseAuthRepository`, ver seção 10); o login de mentira (`FakeAuthRepository`) só é usado nos testes. O celular guarda só o nome e o e-mail da última conta que entrou (`KnownAccountStore`), para abrir em "Bem vindo de volta"; nunca a senha.
 - O Domínio não conhece o Aluno. Detecção de áudio devolve um resultado; quem interpreta é a Tutoria.
 - Lógica nova vai na camada certa mesmo que "fique mais fácil" colocar em outra.
 
@@ -90,10 +90,8 @@ Regras:
 - Não adicione dependências com licença incompatível com a GPL-3.0. Na dúvida, pare e pergunte.
 - A GPL cobre o código. Fontes, ícones e imagens mantêm as licenças próprias deles.
 - O resto do app acessa a detecção só pela interface `PitchDetector`, em `app.bardo.domain.audio`. Nada fora desse pacote importa classes do TarsosDSP.
-- Exceção temporária: a tela de teste `app.bardo.ui.dev.TarsosTestScreen` usa o `TarsosPitchDetector` diretamente, para mostrar o painel de diagnóstico. Ela não importa o TarsosDSP.
 
-> Tela de teste **temporária**: o app abre no splash, passa pelas boas-vindas e pelo cadastro ou login e, depois de entrar, mostra a tela de teste do TarsosDSP no lugar da tela inicial, que ainda não existe.
-> Ela não faz parte do design. Remover (ou mover para um menu de desenvolvedor) quando o teste com violão terminar.
+> A tela de teste do TarsosDSP saiu do app em 2026-12-01, quando a Home ficou pronta (seção 13). Para repetir o teste com violão, instale a versão **teste-18** ou uma anterior, que ainda abrem nessa tela.
 
 Roteiro do teste com violão real e o que cada arquivo faz: `docs/teste-tarsos.md`.
 Contrato entre áudio, tela e banco (o que cada parte devolve, quem chama, avisos de erro, quem decide o acerto): `docs/componentes.md`.
@@ -383,3 +381,20 @@ Implementado em 2026-11-30, a partir do Figma ("Tela personalizando o Bardo - Ve
 
 `⏳ PENDENTE`:
 - Em que ponto do curso cada resposta coloca o aluno. Até decidir, as respostas não mudam nada no app nem no BKT.
+
+---
+
+## 13. Home e menu hambúrguer
+
+Implementado em 2026-12-01, a partir do Figma ("home", nó 656:618, e "Menu hamburguer", nó 567:202).
+
+| Aspecto | Como está |
+|---|---|
+| Quando aparece | Depois do questionário (primeira vez neste celular) ou depois de "Bem vindo de volta". Tomou o lugar da tela de teste do TarsosDSP, que saiu do app (seção 4). |
+| "Olá, <nome>!" | O nome de usuário da conta que entrou, guardado no celular pelo login (`KnownAccountStore`). |
+| Cards | Decidido em 2026-12-01: **iguais ao Figma**, 7 cards em 3 módulos, **só como desenho** (`app.bardo.ui.home.HomeCatalog`). Eles não são as três aulas da fatia (seção 11), tocar neles não abre nada e os números ("1/3") e as estrelas não vêm do progresso do aluno. Quando as aulas existirem, os cards devem vir da Tutoria por um ViewModel. |
+| Fotos dos cards | Ainda não estão no app: no lugar delas aparece a cabeça do Pombo. Falta a equipe de Interface mandar os arquivos das fotos e dizer de onde vêm (licença, seção 4). |
+| Menu | As três linhas, no canto superior esquerdo, abrem o menu deslizando da esquerda, com um escurecimento sutil atrás; tocar nelas de novo, fora do menu ou no Voltar do celular fecha. |
+| Itens do menu | "Meu perfil", "Minha conta", "Afinador", "Biblioteca" e "Perguntas frequentes" ainda não têm tela: mostram "… chega em breve.". |
+| Sair | Decidido em 2026-12-01. Encerra a sessão (`AuthRepository.signOut`) e volta para "Bem vindo de volta". O nome e o e-mail continuam no celular; a senha nunca foi guardada. Sem internet, a sessão é esquecida no celular do mesmo jeito. |
+| Prática do Mi menor | A tela de prática (`ChordPracticeRoute`) continua no app, mas nada a abre: ela era aberta pela tela de teste. Volta a ser acessível quando a aula 3 existir. |

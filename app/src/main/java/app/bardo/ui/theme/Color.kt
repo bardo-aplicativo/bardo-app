@@ -27,5 +27,8 @@ internal val BardoBlack = Color(0xFF000000)
 /** Not in Figma yet (no error state was designed): Material 3's default error red. */
 internal val BardoErrorRed = Color(0xFFB3261E)
 
+/** Not named in Figma: light grey on dark teal (Home module titles and dashed dividers). */
+internal val BardoLightGray = Color(0xFFD9D9D9)
+
 /** Not in Figma yet: neutral grey for dividers and placeholders. */
 internal val BardoNeutralGray = Color(0xFF8E8E93)

@@ -1,0 +1,41 @@
+package app.bardo.ui.home
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.viewmodel.compose.viewModel
+
+/**
+ * The Home as one destination of the app. With the menu open, the phone's Back button closes it;
+ * with it closed, Back works as usual (closes the app).
+ *
+ * @param onMenuItem the menu items that have no screen yet ("chega em breve").
+ * @param onSignedOut after "Sair": the app goes to "Bem vindo de volta".
+ */
+@Composable
+fun HomeRoute(
+    onMenuItem: (HomeMenuItem) -> Unit,
+    onSignedOut: () -> Unit,
+    vm: HomeViewModel = viewModel(factory = HomeViewModel.Factory),
+) {
+    val state by vm.state.collectAsState()
+    LaunchedEffect(state.signedOut) {
+        if (state.signedOut) {
+            vm.onSignedOutHandled()
+            onSignedOut()
+        }
+    }
+    BackHandler(enabled = state.menuOpen) { vm.closeMenu() }
+    HomeScreen(
+        state = state,
+        onMenuClick = vm::toggleMenu,
+        onMenuDismiss = vm::closeMenu,
+        onMenuItem = { item ->
+            vm.closeMenu()
+            onMenuItem(item)
+        },
+        onSignOut = vm::signOut,
+    )
+}

@@ -6,39 +6,6 @@
     <string name="mastery_band_learning">Está aprendendo</string>
     <string name="mastery_band_mastered">Domina</string>
 
-    <!-- TarsosDSP test screen (temporary, see docs/teste-tarsos.md) -->
-    <string name="tarsos_test_title">Teste do TarsosDSP</string>
-    <string name="tarsos_test_instructions">Toque uma corda solta de cada vez, perto do microfone.</string>
-    <string name="tarsos_test_allow_mic">Permitir acesso ao microfone</string>
-    <string name="tarsos_test_start">Começar a escutar</string>
-    <string name="tarsos_test_stop">Parar escuta</string>
-    <string name="tarsos_test_audio_error">Erro no áudio: %1$s</string>
-    <string name="tarsos_test_listening_stopped">Escuta parada</string>
-    <string name="tarsos_test_no_note">Nenhuma nota detectada</string>
-    <string name="tarsos_test_note_description">Nota %1$s, %2$s</string>
-    <string name="tarsos_test_stopped">Parado</string>
-    <string name="tarsos_test_waiting">Aguardando som</string>
-    <string name="tarsos_test_note_detail">%1$s, %2$.1f Hz (alvo %3$.1f Hz)</string>
-    <string name="tarsos_test_in_tune">afinada (%1$+.0f cents)</string>
-    <string name="tarsos_test_below">abaixo, %1$.0f cents</string>
-    <string name="tarsos_test_above">acima, %1$.0f cents</string>
-    <string name="tarsos_test_standard_tuning">Afinação padrão</string>
-    <string name="tarsos_test_string_number">%1$dª</string>
-    <string name="tarsos_test_algorithm">Algoritmo</string>
-    <string name="tarsos_test_algorithm_yin">YIN</string>
-    <string name="tarsos_test_algorithm_fft_yin">YIN rápido (FFT)</string>
-    <string name="tarsos_test_algorithm_mpm">McLeod (MPM)</string>
-    <string name="tarsos_test_min_confidence">Confiança mínima: %1$.2f</string>
-    <string name="tarsos_test_diagnostics">Diagnóstico</string>
-    <string name="tarsos_test_volume">Volume (RMS)</string>
-    <string name="tarsos_test_raw_frequency">Frequência bruta</string>
-    <string name="tarsos_test_hz_value">%1$.2f Hz</string>
-    <string name="tarsos_test_confidence">Confiança do algoritmo</string>
-    <string name="tarsos_test_analysis_time">Tempo de análise</string>
-    <string name="tarsos_test_analysis_time_value">%1$.2f ms (limite ≈ 23 ms)</string>
-    <string name="tarsos_test_analyses_per_second">Análises por segundo</string>
-    <string name="tarsos_test_clear">Limpar leituras</string>
-
     <!-- Shared by the account screens (app.bardo.ui.components, app.bardo.ui.auth) -->
     <string name="logo_description">Bardo</string>
     <string name="mascot_description">Pombo Musical, o mascote do Bardo</string>
@@ -181,4 +148,36 @@
     <string name="practice_mic_needed">Para conferir as cordas, o Bardo precisa ouvir o seu violão pelo microfone.</string>
     <string name="practice_mic_allow">Permitir o microfone</string>
     <string name="practice_mic_denied">O microfone está bloqueado. Libere em Configurações → Apps → Bardo → Permissões.</string>
+
+    <!-- Home (Figma "home", node 656:618). The cards copy the Figma drawing: they do not open lessons yet. -->
+    <string name="home_greeting">Olá, %1$s!</string>
+    <string name="home_subtitle">Sua jornada no violão começa aqui.\nPegue seu violão e vamos começar a praticar!</string>
+    <string name="home_open_menu">Abrir o menu</string>
+    <string name="home_close_menu">Fechar o menu</string>
+    <string name="home_module_1">Módulo 1 - Conhecendo o violão</string>
+    <string name="home_module_2">Módulo 2 - Primeiros acordes</string>
+    <string name="home_module_3">Módulo 3 - Primeiras canções</string>
+    <string name="home_level_basic">Básico</string>
+    <string name="home_level_intermediate">Intermediário</string>
+    <string name="home_lesson_tuning">Afinando o violão</string>
+    <string name="home_lesson_parts">Partes do violão</string>
+    <string name="home_lesson_strings_frets_fingers">Cordas, casas e dedos</string>
+    <string name="home_lesson_minor_chords">Acordes menores</string>
+    <string name="home_lesson_major_chords">Acordes maiores</string>
+    <string name="home_lesson_seventh_chords">Acordes com sétima</string>
+    <string name="home_lesson_children_songs">Músicas infantil</string>
+    <!-- "1/3": done / total. "X" while the total is not known (as in the Figma drawing). -->
+    <string name="home_lesson_progress">%1$d/%2$s</string>
+    <string name="home_lesson_total_unknown">X</string>
+    <string name="home_lesson_stars">%1$d de 3 estrelas</string>
+
+    <!-- Home menu (Figma "Menu hamburguer", node 567:202). -->
+    <string name="menu_my_profile">Meu perfil</string>
+    <string name="menu_manage_profile">Gerenciar perfil</string>
+    <string name="menu_my_account">Minha conta</string>
+    <string name="menu_tuner">Afinador</string>
+    <string name="menu_library">Biblioteca</string>
+    <string name="menu_faq">Perguntas frequentes</string>
+    <string name="menu_sign_out">Sair</string>
+    <string name="menu_item_soon">%1$s chega em breve.</string>
 </resources>

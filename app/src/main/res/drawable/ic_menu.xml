@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Exported from Figma node I656:725;267:696 ("Menu sanduíche"). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="35.94dp" android:height="31.63dp" android:viewportWidth="35.94" android:viewportHeight="31.63">
+<path android:fillColor="#FFFFFFFF" android:pathData="M35.58,0L0.36,0C0.16,0 0,0.16 0,0.36L0,3.23C0,3.43 0.16,3.59 0.36,3.59L35.58,3.59C35.78,3.59 35.94,3.43 35.94,3.23L35.94,0.36C35.94,0.16 35.78,0 35.58,0ZM35.58,28.03L0.36,28.03C0.16,28.03 0,28.19 0,28.39L0,31.27C0,31.46 0.16,31.63 0.36,31.63L35.58,31.63C35.78,31.63 35.94,31.46 35.94,31.27L35.94,28.39C35.94,28.19 35.78,28.03 35.58,28.03ZM35.58,14.02L0.36,14.02C0.16,14.02 0,14.18 0,14.38L0,17.25C0,17.45 0.16,17.61 0.36,17.61L35.58,17.61C35.78,17.61 35.94,17.45 35.94,17.25L35.94,14.38C35.94,14.18 35.78,14.02 35.58,14.02Z"/>
+</vector>

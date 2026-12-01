@@ -1,0 +1,38 @@
+package app.bardo.ui.home
+
+import app.bardo.R
+
+/**
+ * The cards of the Home, copied from the Figma drawing (node 656:618), decided on 2026-12-01.
+ *
+ * ONLY A DRAWING for now: these cards are not the three lessons of the November slice
+ * (CLAUDE.md, section 11), they do not open anything and the numbers do not come from the student's
+ * progress. When the lessons exist ([app.bardo.tutoring]), the Home should get its cards from the
+ * Tutoring layer through a ViewModel instead of this list.
+ */
+object HomeCatalog {
+    val modules: List<HomeModule> = listOf(
+        HomeModule(
+            R.string.home_module_1,
+            listOf(
+                HomeLessonCard(R.string.home_level_basic, R.string.home_lesson_tuning, done = 1, total = 1),
+                HomeLessonCard(R.string.home_level_basic, R.string.home_lesson_parts, done = 1, total = 3),
+                HomeLessonCard(R.string.home_level_basic, R.string.home_lesson_strings_frets_fingers, done = 1, total = 2),
+            ),
+        ),
+        HomeModule(
+            R.string.home_module_2,
+            listOf(
+                HomeLessonCard(R.string.home_level_basic, R.string.home_lesson_minor_chords, done = 1, total = 4),
+                HomeLessonCard(R.string.home_level_intermediate, R.string.home_lesson_major_chords, done = 1, total = 6),
+                HomeLessonCard(R.string.home_level_intermediate, R.string.home_lesson_seventh_chords, done = 1, total = 5),
+            ),
+        ),
+        HomeModule(
+            R.string.home_module_3,
+            listOf(
+                HomeLessonCard(R.string.home_level_basic, R.string.home_lesson_children_songs, done = 1, total = null),
+            ),
+        ),
+    )
+}

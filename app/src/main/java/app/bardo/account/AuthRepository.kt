@@ -19,4 +19,11 @@ interface AuthRepository {
      * senha" screen. Leaves the user signed out: next, they sign in with the new password.
      */
     suspend fun resetPassword(email: String, code: String, newPassword: String): AuthResult
+
+    /**
+     * "Sair" in the Home menu: ends the session on this phone. Never fails: without internet the
+     * session is still forgotten here. The name and e-mail stay in [KnownAccountStore], so the app
+     * opens on "Bem vindo de volta" next time.
+     */
+    suspend fun signOut()
 }

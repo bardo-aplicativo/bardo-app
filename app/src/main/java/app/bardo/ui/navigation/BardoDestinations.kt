@@ -25,9 +25,9 @@ object BardoDestinations {
     /** "Personalizando o Bardo": the questionnaire right after sign-up. */
     const val PERSONALIZATION = "personalization"
 
-    /** TEMPORARY: the TarsosDSP test screen opens until the real home exists. */
+    /** The Home: lesson cards and the hamburger menu. */
     const val HOME = "home"
 
-    /** Lesson 3 practice: Mi menor string by string (provisional entry from the test screen). */
+    /** Lesson 3 practice: Mi menor string by string. No screen opens it yet (the Home cards are only a drawing). */
     const val PRACTICE_E_MINOR = "lesson3/practice"
 }

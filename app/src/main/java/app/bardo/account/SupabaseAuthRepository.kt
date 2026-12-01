@@ -65,6 +65,8 @@ class SupabaseAuthRepository(private val supabase: SupabaseClient) : AuthReposit
     }
 
     /** Ends the session on this phone even when the server cannot be told (no internet). */
+    override suspend fun signOut() = signOutQuietly()
+
     private suspend fun signOutQuietly() {
         try {
             supabase.auth.signOut()

@@ -1,0 +1,122 @@
+package app.bardo.ui.home
+
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import app.bardo.R
+
+/**
+ * The hamburger menu (Figma "Menu hamburguer", node 567:202): profile at the top, then
+ * "Minha conta", "Afinador", "Biblioteca", "Perguntas frequentes" and "Sair".
+ * Only "Sair" works for now; the others call [onItem] ("chega em breve").
+ */
+@Composable
+fun HomeMenu(
+    signingOut: Boolean,
+    onItem: (HomeMenuItem) -> Unit,
+    onSignOut: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier
+            .width(335.dp)
+            .background(MaterialTheme.colorScheme.tertiaryContainer)
+            .padding(horizontal = 32.dp, vertical = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        ProfileRow(onClick = { onItem(HomeMenuItem.PROFILE) })
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            MenuRow(R.string.menu_my_account, icon = R.drawable.ic_profile, iconWidth = 30.dp, iconHeight = 35.dp) { onItem(HomeMenuItem.MY_ACCOUNT) }
+            MenuLine()
+            MenuRow(R.string.menu_tuner) { onItem(HomeMenuItem.TUNER) }
+            MenuLine()
+            MenuRow(R.string.menu_library) { onItem(HomeMenuItem.LIBRARY) }
+            MenuLine()
+            MenuRow(R.string.menu_faq) { onItem(HomeMenuItem.FAQ) }
+            MenuLine()
+            MenuRow(R.string.menu_sign_out, icon = R.drawable.ic_logout, iconWidth = 36.dp, iconHeight = 34.dp, enabled = !signingOut, onClick = onSignOut)
+        }
+    }
+}
+
+/** Figma "Frame 48": the white circle (no photo yet), "Meu perfil" and "Gerenciar perfil". */
+@Composable
+private fun ProfileRow(onClick: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(64.dp).background(MaterialTheme.colorScheme.surface, CircleShape))
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(
+                text = stringResource(R.string.menu_my_profile),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onTertiaryContainer,
+            )
+            Text(
+                text = stringResource(R.string.menu_manage_profile),
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onTertiaryContainer,
+            )
+        }
+    }
+}
+
+@Composable
+private fun MenuRow(
+    @StringRes label: Int,
+    @DrawableRes icon: Int? = null,
+    iconWidth: Dp = 0.dp,
+    iconHeight: Dp = 0.dp,
+    enabled: Boolean = true,
+    onClick: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .padding(vertical = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (icon != null) {
+            Box(Modifier.size(width = iconWidth, height = iconHeight), contentAlignment = Alignment.Center) {
+                Image(painter = painterResource(icon), contentDescription = null)
+            }
+        }
+        Text(
+            text = stringResource(label),
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onTertiaryContainer,
+        )
+    }
+}
+
+/** Figma "Line 20": thin white line between the items. */
+@Composable
+private fun MenuLine() {
+    HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.onTertiaryContainer)
+}
