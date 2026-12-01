@@ -6,6 +6,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.viewmodel.compose.viewModel
+import app.bardo.tutoring.lesson.LessonId
 
 /**
  * The Home as one destination of the app. With the menu open, the phone's Back button closes it;
@@ -13,11 +14,13 @@ import androidx.lifecycle.viewmodel.compose.viewModel
  *
  * @param onMenuItem the menu items that have no screen yet ("chega em breve").
  * @param onSignedOut after "Sair": the app goes to "Bem vindo de volta".
+ * @param onLesson a card with a lesson was tapped.
  */
 @Composable
 fun HomeRoute(
     onMenuItem: (HomeMenuItem) -> Unit,
     onSignedOut: () -> Unit,
+    onLesson: (LessonId) -> Unit,
     vm: HomeViewModel = viewModel(factory = HomeViewModel.Factory),
 ) {
     val state by vm.state.collectAsState()
@@ -37,5 +40,6 @@ fun HomeRoute(
             onMenuItem(item)
         },
         onSignOut = vm::signOut,
+        onLesson = { vm.closeMenu(); onLesson(it) },
     )
 }

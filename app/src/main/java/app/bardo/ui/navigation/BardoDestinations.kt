@@ -28,6 +28,6 @@ object BardoDestinations {
     /** The Home: lesson cards and the hamburger menu. */
     const val HOME = "home"
 
-    /** Lesson 3 practice: Mi menor string by string. No screen opens it yet (the Home cards are only a drawing). */
+    /** Lesson 3 practice: Mi menor string by string. Opened by the "Acordes menores" card on the Home. */
     const val PRACTICE_E_MINOR = "lesson3/practice"
 }
