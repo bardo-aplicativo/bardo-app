@@ -22,6 +22,13 @@ class HomeCatalogTest {
     }
 
     @Test
+    fun `only the tuning card opens the tuner, and it opens no lesson`() {
+        val tuner = cards.filter { it.opensTuner }
+        assertEquals(listOf(R.string.home_lesson_tuning), tuner.map { it.title })
+        assertEquals(null, tuner.single().opens)
+    }
+
+    @Test
     fun `the Figma still has 7 cards`() {
         assertEquals(7, cards.size)
     }

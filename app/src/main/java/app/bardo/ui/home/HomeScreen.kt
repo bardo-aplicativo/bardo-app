@@ -74,10 +74,11 @@ fun HomeScreen(
     onSignOut: () -> Unit,
     modifier: Modifier = Modifier,
     onLesson: (LessonId) -> Unit = {},
+    onTuner: () -> Unit = {},
 ) {
     Column(modifier.fillMaxSize().background(MaterialTheme.colorScheme.tertiary)) {
         HomeTopBar(menuOpen = state.menuOpen, onMenuClick = onMenuClick)
-        HomeBody(state, onMenuDismiss, onMenuItem, onSignOut, onLesson, Modifier.fillMaxWidth().weight(1f))
+        HomeBody(state, onMenuDismiss, onMenuItem, onSignOut, onLesson, onTuner, Modifier.fillMaxWidth().weight(1f))
     }
 }
 
@@ -89,10 +90,11 @@ private fun HomeBody(
     onMenuItem: (HomeMenuItem) -> Unit,
     onSignOut: () -> Unit,
     onLesson: (LessonId) -> Unit,
+    onTuner: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Box(modifier) {
-        HomeContent(userName = state.userName ?: stringResource(R.string.default_user_name), onLesson = onLesson)
+        HomeContent(userName = state.userName ?: stringResource(R.string.default_user_name), onLesson = onLesson, onTuner = onTuner)
 
         // Darkens the Home behind the open menu; a tap on it closes the menu.
         AnimatedVisibility(
@@ -170,7 +172,7 @@ private fun MenuButton(open: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
-private fun HomeContent(userName: String, onLesson: (LessonId) -> Unit) {
+private fun HomeContent(userName: String, onLesson: (LessonId) -> Unit, onTuner: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -203,7 +205,14 @@ private fun HomeContent(userName: String, onLesson: (LessonId) -> Unit) {
                     style = MaterialTheme.typography.headlineSmall,
                     color = MaterialTheme.colorScheme.inverseOnSurface,
                 )
-                module.lessons.forEach { card -> LessonCard(card, onOpen = card.opens?.let { id -> { onLesson(id) } }) }
+                module.lessons.forEach { card ->
+                    val onOpen: (() -> Unit)? = when {
+                        card.opens != null -> { { onLesson(card.opens) } }
+                        card.opensTuner -> onTuner
+                        else -> null
+                    }
+                    LessonCard(card, onOpen)
+                }
             }
         }
     }
@@ -228,8 +237,8 @@ private fun DashedDivider() {
 }
 
 /**
- * Figma "Group 32": one lesson card. A card with a lesson ([onOpen]) opens it when tapped; the
- * others are only a drawing for now.
+ * Figma "Group 32": one lesson card. A card with a lesson or the tuner ([onOpen]) opens it when
+ * tapped; the others are only a drawing for now.
  */
 @Composable
 private fun LessonCard(card: HomeLessonCard, onOpen: (() -> Unit)?) {

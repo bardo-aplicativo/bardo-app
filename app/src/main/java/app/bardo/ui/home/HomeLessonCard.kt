@@ -10,6 +10,7 @@ import app.bardo.tutoring.lesson.LessonId
  * @property total null shows "X", as the Figma drawing does when the number of lessons is not known.
  * @property photo null shows a provisional picture until the Interface team delivers the photos.
  * @property opens the lesson the card opens; null keeps the card as a drawing only (CLAUDE.md, section 13).
+ * @property opensTuner the card opens the tuner ("Afinando o violão", decided on 2026-12-01).
  */
 data class HomeLessonCard(
     @StringRes val level: Int,
@@ -19,4 +20,5 @@ data class HomeLessonCard(
     val stars: Int = 0,
     @DrawableRes val photo: Int? = null,
     val opens: LessonId? = null,
+    val opensTuner: Boolean = false,
 )
