@@ -16,6 +16,12 @@ class HomeCatalogTest {
     }
 
     @Test
+    fun `parts of the guitar opens lesson 1 and strings, frets and fingers opens lesson 2`() {
+        assertEquals(listOf(R.string.home_lesson_parts), cards.filter { it.opens == LessonId.LESSON_1 }.map { it.title })
+        assertEquals(listOf(R.string.home_lesson_strings_frets_fingers), cards.filter { it.opens == LessonId.LESSON_2 }.map { it.title })
+    }
+
+    @Test
     fun `the Figma still has 7 cards`() {
         assertEquals(7, cards.size)
     }

@@ -216,4 +216,35 @@
     <string name="tuning_check_again">Conferir de novo</string>
     <string name="tuning_check_passed">Tudo afinado!</string>
     <string name="tuning_check_continue">Mostrar o Mi menor</string>
+    <!-- Lessons 1 and 2 (CLAUDE.md section 11). Content decided on 2026-11-24. -->
+    <string name="lesson_label">Aula %1$d</string>
+    <string name="lesson_step_count">%1$d de %2$d</string>
+    <string name="lesson_back">Voltar</string>
+    <string name="lesson_next">Próximo</string>
+    <string name="lesson_complete">Concluir aula</string>
+    <string name="lesson_completed">Aula %1$d concluída!</string>
+    <string name="lesson_parts_intro_title">Conhecendo o violão</string>
+    <string name="lesson_parts_intro_body">Nesta aula você vai conhecer as partes do violão que as próximas aulas citam e aprender a postura básica para tocar.</string>
+    <string name="lesson_parts_head_title">Cabeça e tarraxas</string>
+    <string name="lesson_parts_head_body">A cabeça fica na ponta do violão. Nela estão as tarraxas, as chaves que esticam ou afrouxam as cordas. É nelas que você mexe para afinar.</string>
+    <string name="lesson_parts_neck_title">Braço, trastes e casas</string>
+    <string name="lesson_parts_neck_body">O braço é a parte comprida onde a mão esquerda trabalha. Os trastes são as barrinhas de metal atravessadas no braço. O espaço entre dois trastes é uma casa: é ali que o dedo aperta a corda.</string>
+    <string name="lesson_parts_body_title">Corpo e boca</string>
+    <string name="lesson_parts_body_body">O corpo é a parte grande e oca do violão. A boca é o buraco redondo no meio dele: é por ali que o som sai, e é sobre ela que a mão direita toca as cordas.</string>
+    <string name="lesson_parts_bridge_title">Cavalete e cordas</string>
+    <string name="lesson_parts_bridge_body">O cavalete fica no corpo, abaixo da boca, e prende as cordas. As cordas vão do cavalete até as tarraxas, passando por todo o braço.</string>
+    <string name="lesson_posture_title">Como segurar o violão</string>
+    <string name="lesson_posture_body">Sente-se e apoie o violão na perna direita. A mão esquerda fica no braço, com o polegar atrás dele. A mão direita fica sobre a boca, onde as cordas são tocadas.</string>
+    <string name="lesson_strings_title">As seis cordas</string>
+    <string name="lesson_strings_body">As cordas são numeradas da 1ª, a mais fina (mi agudo), até a 6ª, a mais grossa (mi grave). Da 6ª para a 1ª, as notas são: mi, lá, ré, sol, si, mi. Na aula 3 você vai tocar da 6ª para a 1ª.</string>
+    <string name="lesson_frets_title">Contando as casas</string>
+    <string name="lesson_frets_body">As casas são contadas a partir da cabeça do violão: a casa 1 é a mais perto das tarraxas, depois vem a casa 2, e assim por diante.</string>
+    <string name="lesson_fingers_title">Os números dos dedos</string>
+    <string name="lesson_fingers_body">Os dedos da mão esquerda têm números: 1 é o indicador, 2 é o médio, 3 é o anelar e 4 é o mínimo. O desenho do acorde mostra qual dedo vai em cada corda.</string>
+    <string name="lesson_open_muted_title">O 0 e o X no desenho</string>
+    <string name="lesson_open_muted_body">No desenho do acorde, 0 quer dizer corda solta: toque sem apertar nenhuma casa. X quer dizer que essa corda não deve ser tocada.</string>
+    <string name="lesson_tuning_why_title">Por que afinar</string>
+    <string name="lesson_tuning_why_body">Afinar é ajustar cada corda para soar a nota certa. O Bardo compara cada corda com a nota esperada, com o lá em 440 Hz. Com o violão desafinado, as cordas saem erradas mesmo com o acorde montado certo.</string>
+    <string name="lesson_tuning_how_title">Como afinar</string>
+    <string name="lesson_tuning_how_body">Use um afinador: um aplicativo de afinador no celular ou um afinador de clipe, preso na cabeça do violão. Toque uma corda solta, veja a nota que o afinador mostra e gire a tarraxa até chegar à nota certa da afinação padrão: mi, lá, ré, sol, si, mi.</string>
 </resources>

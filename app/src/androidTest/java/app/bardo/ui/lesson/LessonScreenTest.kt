@@ -1,0 +1,49 @@
+package app.bardo.ui.lesson
+
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import app.bardo.R
+import app.bardo.tutoring.lesson.LessonId
+import app.bardo.ui.theme.BardoTheme
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/** Lesson 1 from the first screen to "Concluir aula", on a real Android screen. */
+@RunWith(AndroidJUnit4::class)
+class LessonScreenTest {
+
+    @get:Rule
+    val rule = createComposeRule()
+
+    private fun text(id: Int, vararg args: Any) =
+        InstrumentationRegistry.getInstrumentation().targetContext.getString(id, *args)
+
+    @Test
+    fun goingThroughLesson1AndCompletingIt() {
+        val completed = mutableListOf<LessonId>()
+        val finished = mutableListOf<LessonId>()
+        val vm = LessonViewModel(LessonId.LESSON_1) { completed += it }
+        rule.setContent { BardoTheme { LessonRoute(LessonId.LESSON_1, onFinished = { finished += it }, vm = vm) } }
+
+        rule.onNodeWithText(text(R.string.lesson_parts_intro_title)).assertIsDisplayed()
+        rule.onNodeWithText(text(R.string.lesson_step_count, 1, 6)).assertIsDisplayed()
+        rule.onNodeWithText(text(R.string.lesson_next)).performScrollTo().performClick()
+        rule.onNodeWithText(text(R.string.lesson_parts_head_title)).assertIsDisplayed()
+        rule.onNodeWithText(text(R.string.lesson_back)).performScrollTo().performClick()
+        rule.onNodeWithText(text(R.string.lesson_parts_intro_title)).assertIsDisplayed()
+
+        repeat(5) { rule.onNodeWithText(text(R.string.lesson_next)).performScrollTo().performClick() }
+        rule.onNodeWithText(text(R.string.lesson_posture_title)).assertIsDisplayed()
+        rule.onNodeWithText(text(R.string.lesson_complete)).performScrollTo().performClick()
+        rule.waitForIdle()
+        assertEquals(listOf(LessonId.LESSON_1), completed)
+        assertEquals(listOf(LessonId.LESSON_1), finished)
+    }
+}

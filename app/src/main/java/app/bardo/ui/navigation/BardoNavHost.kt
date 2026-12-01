@@ -44,6 +44,7 @@ import app.bardo.ui.components.SocialProvider
 import app.bardo.tutoring.lesson.LessonId
 import app.bardo.ui.home.HomeRoute
 import app.bardo.ui.personalization.PersonalizationRoute
+import app.bardo.ui.lesson.LessonRoute
 import app.bardo.ui.practice.Lesson3Route
 import app.bardo.ui.onboarding.OnboardingScreen
 import app.bardo.ui.splash.SplashScreen
@@ -276,13 +277,27 @@ fun BardoNavHost(navController: NavHostController = rememberNavController()) {
                     onLesson = { lesson ->
                         when (lesson) {
                             LessonId.LESSON_3 -> navController.navigate(D.PRACTICE_E_MINOR)
-                            else -> Unit // lessons 1 and 2 have no screen yet
+                            else -> navController.navigate(D.lesson(lesson.number))
                         }
                     },
                 )
             }
 
             composable(D.PRACTICE_E_MINOR) { Lesson3Route() }
+
+            composable(
+                D.LESSON,
+                arguments = listOf(navArgument(D.LESSON_ARG_NUMBER) { type = NavType.IntType }),
+            ) { entry ->
+                val number = entry.arguments?.getInt(D.LESSON_ARG_NUMBER)
+                val lesson = LessonId.entries.firstOrNull { it.number == number && it != LessonId.LESSON_3 }
+                if (lesson != null) {
+                    LessonRoute(lesson, onFinished = {
+                        navController.popBackStack()
+                        showMessage(resources.getString(R.string.lesson_completed, it.number))
+                    })
+                }
+            }
         }
         if (accountCreated) AccountCreatedDialog(onDismiss = { accountCreated = false })
         SnackbarHost(
