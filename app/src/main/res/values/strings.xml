@@ -180,4 +180,24 @@
     <string name="menu_faq">Perguntas frequentes</string>
     <string name="menu_sign_out">Sair</string>
     <string name="menu_item_soon">%1$s chega em breve.</string>
+
+    <!-- Tuner (Figma "Afinador": nodes 481:149, 520:184, 522:202, 522:227) -->
+    <string name="tuner_app_name">Bardo Afinador</string>
+    <string name="tuner_title">Afinador\nVirtual</string>
+    <string name="tuner_play_string">Toque a corda ‘%1$s’</string>
+    <string name="tuner_go_down">Descer a afinação</string>
+    <string name="tuner_go_up">Subir a afinação</string>
+    <string name="tuner_in_tune">Isso mesmo!</string>
+    <string name="tuner_how_to">Como afinar?</string>
+    <string name="tuner_practice">Praticar</string>
+    <string name="tuner_mic_needed">Para afinar, o Bardo precisa ouvir o seu violão.</string>
+    <string name="tuner_soon">%1$s chega em breve.</string>
+    <string name="tuner_string_6">Mi grave</string>
+    <string name="tuner_string_5">Lá</string>
+    <string name="tuner_string_4">Ré</string>
+    <string name="tuner_string_3">Sol</string>
+    <string name="tuner_string_2">Si</string>
+    <string name="tuner_string_1">Mi agudo</string>
+    <string name="tuner_peg_description">%1$dª corda, %2$s</string>
+    <string name="tuner_scale_description">Afinação da corda</string>
 </resources>

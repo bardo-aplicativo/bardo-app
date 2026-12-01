@@ -23,6 +23,10 @@ android {
         // (sb_secret_...) must never be written here, in the repository or in the app.
         buildConfigField("String", "SUPABASE_URL", "\"https://xxbqftyhyehxlmsznakf.supabase.co\"")
         buildConfigField("String", "SUPABASE_PUBLISHABLE_KEY", "\"sb_publishable_LiYS77CKS_xFCIWsYhQTwQ_7dmXpq1W\"")
+
+        // The whole app. The "afinador" build type below turns this on (CLAUDE.md, section 14).
+        buildConfigField("boolean", "TUNER_ONLY", "false")
+        manifestPlaceholders["appLabel"] = "@string/app_name"
     }
 
     buildTypes {
@@ -30,6 +34,16 @@ android {
             optimization {
                 enable = false
             }
+        }
+        // Test APK with only the tuner (CLAUDE.md, section 14): opens straight on the tuner, with no
+        // account screens. Another name and id, so it installs next to the normal test APK.
+        // Built with: ./gradlew assembleAfinador -> app/build/outputs/apk/afinador/app-afinador.apk
+        create("afinador") {
+            initWith(getByName("debug"))
+            applicationIdSuffix = ".afinador"
+            versionNameSuffix = "-afinador"
+            buildConfigField("boolean", "TUNER_ONLY", "true")
+            manifestPlaceholders["appLabel"] = "@string/tuner_app_name"
         }
     }
     compileOptions {

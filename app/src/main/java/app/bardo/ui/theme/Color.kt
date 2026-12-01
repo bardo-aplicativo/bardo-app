@@ -32,3 +32,15 @@ internal val BardoLightGray = Color(0xFFD9D9D9)
 
 /** Not in Figma yet: neutral grey for dividers and placeholders. */
 internal val BardoNeutralGray = Color(0xFF8E8E93)
+
+// Tuner illustration (Figma "Afinador", picture of the guitar head). The drawables keep the colours
+// that never change; these are the ones the app animates when another string is chosen.
+
+/** Figma tuner: strings that are not being tuned. */
+internal val BardoStringCream = Color(0xFFFFEED8)
+
+/** Figma tuner: pegs that are not being tuned. */
+internal val BardoPegYellow = Color(0xFFF6B810)
+
+/** Figma tuner: the needle and the box when the string is tuned ("Isso mesmo!"). */
+internal val BardoTunedOrange = Color(0xFFFE975C)
