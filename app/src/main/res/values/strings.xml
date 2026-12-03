@@ -30,7 +30,7 @@
     <string name="onboarding_2_highlight">E estou aqui para te\nacompanhar na sua jornada.</string>
     <string name="onboarding_3_title">Aqui, nós vamos trabalhar juntinhos.</string>
     <string name="onboarding_3_highlight">Com aulas,\nfeedbacks e muita prática.</string>
-    <string name="onboarding_next">Toque para continuar</string>
+    <string name="onboarding_next">Avançar</string>
 
     <!-- First access (Figma: Primeira vez, Conta 1 and 2) -->
     <string name="sign_up_start_title">Vamos começar,\nminha estrela do rock!</string>

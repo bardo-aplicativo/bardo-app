@@ -3,7 +3,6 @@ package app.bardo.ui.onboarding
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.pager.HorizontalPager
@@ -25,58 +25,68 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import app.bardo.R
+import app.bardo.ui.components.BardoPrimaryButton
 import kotlinx.coroutines.launch
 
 private const val PAGE_COUNT = 3
 
 /**
- * Figma "Onboarding 1 to 3". Swipe sideways or tap anywhere to move on; after the third page comes
- * "Vamos começar". (Figma has no "next" button: the Interface team may want to add one.)
+ * Figma "Onboarding 1 to 3". Only the "Avançar" button, at the bottom right, moves on (decided on
+ * 2026-12-03): swiping sideways and tapping anywhere no longer do. After the third page comes
+ * "Vamos começar". The button is the app's yellow pill ([BardoPrimaryButton]), as wide as its text.
  */
 @Composable
 fun OnboardingScreen(onFinished: () -> Unit) {
     val pagerState = rememberPagerState(pageCount = { PAGE_COUNT })
     val scope = rememberCoroutineScope()
-    HorizontalPager(
-        state = pagerState,
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-            .clickable(role = Role.Button, onClickLabel = stringResource(R.string.onboarding_next)) {
+    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+        HorizontalPager(
+            state = pagerState,
+            userScrollEnabled = false,
+            modifier = Modifier.fillMaxSize(),
+        ) { page ->
+            when (page) {
+                0 -> OnboardingPage(mascot = R.drawable.img_mascot_lute) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(21.dp)) {
+                        Text(
+                            text = stringResource(R.string.onboarding_1_title),
+                            style = MaterialTheme.typography.headlineSmall,
+                            color = MaterialTheme.colorScheme.tertiary,
+                            textAlign = TextAlign.Center,
+                        )
+                        Image(
+                            painter = painterResource(R.drawable.img_logo_color),
+                            contentDescription = stringResource(R.string.logo_description),
+                            modifier = Modifier.widthIn(max = 244.dp).fillMaxWidth(),
+                        )
+                    }
+                }
+                1 -> OnboardingPage(mascot = R.drawable.img_mascot_lute) {
+                    TwoToneText(stringResource(R.string.onboarding_2_title) + "\n", stringResource(R.string.onboarding_2_highlight))
+                }
+                else -> OnboardingPage(mascot = R.drawable.img_mascot_open_arms) {
+                    TwoToneText(stringResource(R.string.onboarding_3_title) + " ", stringResource(R.string.onboarding_3_highlight))
+                }
+            }
+        }
+        BardoPrimaryButton(
+            text = stringResource(R.string.onboarding_next),
+            onClick = {
                 val next = pagerState.currentPage + 1
                 if (next < PAGE_COUNT) scope.launch { pagerState.animateScrollToPage(next) } else onFinished()
             },
-    ) { page ->
-        when (page) {
-            0 -> OnboardingPage(mascot = R.drawable.img_mascot_lute) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(21.dp)) {
-                    Text(
-                        text = stringResource(R.string.onboarding_1_title),
-                        style = MaterialTheme.typography.headlineSmall,
-                        color = MaterialTheme.colorScheme.tertiary,
-                        textAlign = TextAlign.Center,
-                    )
-                    Image(
-                        painter = painterResource(R.drawable.img_logo_color),
-                        contentDescription = stringResource(R.string.logo_description),
-                        modifier = Modifier.widthIn(max = 244.dp).fillMaxWidth(),
-                    )
-                }
-            }
-            1 -> OnboardingPage(mascot = R.drawable.img_mascot_lute) {
-                TwoToneText(stringResource(R.string.onboarding_2_title) + "\n", stringResource(R.string.onboarding_2_highlight))
-            }
-            else -> OnboardingPage(mascot = R.drawable.img_mascot_open_arms) {
-                TwoToneText(stringResource(R.string.onboarding_3_title) + " ", stringResource(R.string.onboarding_3_highlight))
-            }
-        }
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .windowInsetsPadding(WindowInsets.safeDrawing)
+                .padding(end = 24.dp, bottom = 32.dp)
+                .width(160.dp),
+        )
     }
 }
 
