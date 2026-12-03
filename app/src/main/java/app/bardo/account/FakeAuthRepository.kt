@@ -82,6 +82,9 @@ class FakeAuthRepository(
         return result
     }
 
+    /** The session lives in memory, so it is the account signed in on this object. */
+    override suspend fun savedSessionEmail(): String? = signedInEmail
+
     override suspend fun signOut() {
         delay(delayMillis)
         signedInEmail = null

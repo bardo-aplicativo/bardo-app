@@ -123,4 +123,13 @@ class FakeAuthRepositoryTest {
         assertEquals(AuthResult.Success(), repository.resendSignUpCode("aluno@bardo.app"))
         assertEquals(1, repository.codesResent)
     }
+
+    @Test
+    fun `the saved session is the account signed in, until Sair`() = runBlocking {
+        assertNull(repository.savedSessionEmail())
+        repository.signIn("bardopombo@gmail.com", "violao")
+        assertEquals("bardopombo@gmail.com", repository.savedSessionEmail())
+        repository.signOut()
+        assertNull(repository.savedSessionEmail())
+    }
 }

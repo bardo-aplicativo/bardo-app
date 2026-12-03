@@ -5,9 +5,11 @@ import io.github.jan.supabase.auth.OtpType
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.exception.AuthRestException
 import io.github.jan.supabase.auth.providers.builtin.Email
+import io.github.jan.supabase.auth.status.SessionStatus
 import io.github.jan.supabase.postgrest.exception.PostgrestRestException
 import io.github.jan.supabase.postgrest.postgrest
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
@@ -24,6 +26,8 @@ import kotlinx.serialization.json.put
  *   everyone else (CLAUDE.md, section 12).
  * - "Redefinir senha" works with a code: Supabase e-mails it, [resetPassword] checks it, saves the
  *   new password and signs out, so the user signs in again with it.
+ * - The session stays saved on the phone until "Sair": [savedSessionEmail] lets the app open straight
+ *   on the home screen.
  * - Sign-up works with "Confirm email" ON or OFF on Supabase. ON: the server e-mails a code and
  *   [signUp] answers needsEmailConfirmation; [confirmSignUp] checks it. OFF: the account is ready at
  *   once (docs/supabase-configuracao.md).
@@ -124,6 +128,22 @@ class SupabaseAuthRepository(private val supabase: SupabaseClient) : AuthReposit
         }
     }
 
+    override suspend fun savedSessionEmail(): String? = try {
+        // supabase-kt saves the session on the phone and loads it in the background when the app opens.
+        withTimeoutOrNull(SESSION_LOAD_TIMEOUT_MILLIS) { supabase.auth.awaitInitialization() }
+        when (supabase.auth.sessionStatus.value) {
+            is SessionStatus.Authenticated -> supabase.auth.currentUserOrNull()?.email
+            // Offline with an old access token: the session is still saved and is renewed once the
+            // internet is back, so the student is still signed in.
+            is SessionStatus.RefreshFailure -> supabase.auth.sessionManager.loadSession()?.user?.email
+            else -> null
+        }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        null
+    }
+
     override suspend fun sendPasswordReset(email: String): AuthResult {
         CredentialRules.checkEmail(email)?.let { return AuthResult.Failure(AuthFailure.INVALID_EMAIL) }
         return call {
@@ -165,5 +185,8 @@ class SupabaseAuthRepository(private val supabase: SupabaseClient) : AuthReposit
 
         /** Database function: is this user name still free? */
         const val USERNAME_AVAILABLE = "username_available"
+
+        /** The splash does not wait longer than this for the saved session; after it, nobody is signed in. */
+        const val SESSION_LOAD_TIMEOUT_MILLIS = 3000L
     }
 }
