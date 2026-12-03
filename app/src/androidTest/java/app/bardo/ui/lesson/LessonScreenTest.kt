@@ -2,7 +2,10 @@ package app.bardo.ui.lesson
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -30,7 +33,7 @@ class LessonScreenTest {
         val completed = mutableListOf<LessonId>()
         val finished = mutableListOf<LessonId>()
         val vm = LessonViewModel(LessonId.LESSON_1) { completed += it }
-        rule.setContent { BardoTheme { LessonRoute(LessonId.LESSON_1, onFinished = { finished += it }, vm = vm) } }
+        rule.setContent { BardoTheme { LessonRoute(LessonId.LESSON_1, onFinished = { finished += it }, lockLandscape = false, vm = vm) } }
 
         rule.onNodeWithText(text(R.string.lesson_parts_intro_title)).assertIsDisplayed()
         rule.onNodeWithText(text(R.string.lesson_step_count, 1, 6)).assertIsDisplayed()
@@ -45,5 +48,21 @@ class LessonScreenTest {
         rule.waitForIdle()
         assertEquals(listOf(LessonId.LESSON_1), completed)
         assertEquals(listOf(LessonId.LESSON_1), finished)
+    }
+
+    @Test
+    fun lyingDownThePictureAndTheTextSitSideBySide() {
+        val state = app.bardo.ui.lesson.LessonUiState(LessonId.LESSON_2, app.bardo.tutoring.lesson.LessonCatalog.steps(LessonId.LESSON_2))
+        rule.setContent {
+            BardoTheme {
+                androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.size(width = 310.dp, height = 170.dp)) {
+                    LessonScreen(state = state, onBack = {}, onNext = {}, onComplete = {})
+                }
+            }
+        }
+        // Small on purpose: the CI emulator screen is only about 320 dp wide.
+        rule.onNodeWithTag(app.bardo.ui.components.TWO_PANES_TAG).assertExists()
+        rule.onNodeWithText(text(R.string.lesson_strings_title)).performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText(text(R.string.lesson_next)).performScrollTo().assertIsDisplayed()
     }
 }

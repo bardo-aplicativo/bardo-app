@@ -360,6 +360,16 @@ Decidido em 2026-11-22.
 
 Implementado em 2026-12-01. Os passos de cada aula estão em `app.bardo.tutoring.lesson.LessonCatalog` (`LessonStep`), os textos em `strings.xml` e as figuras em `app.bardo.ui.lesson.LessonStepContent`. **As figuras são provisórias** (desenhos que já estavam no app) até a equipe de Interface entregar as ilustrações das aulas. A tela (`LessonScreen`) também é provisória, só com o tema.
 
+### Orientação da tela nas aulas
+
+Decidido em 2026-12-03.
+
+| Aspecto | Decisão |
+|---|---|
+| Aulas | As telas das aulas (aula 1, aula 2 e a aula 3, com a conferência da afinação e o Mi menor) **abrem já deitadas** (paisagem, para qualquer um dos dois lados), mesmo com o celular em pé (`LockToLandscape`). Ao sair da aula, o app volta a ficar em pé. |
+| Layout deitado | Duas colunas (`AdaptivePanes`): nas aulas 1 e 2, a figura à esquerda e o texto e os botões à direita; na aula 3, a lista das 6 cordas à esquerda e a corda da vez, os avisos e os botões à direita. |
+| Resto do app | Continua **só em pé** (login, questionário, Home, menu e afinador), como desenhado no Figma. O `AndroidManifest.xml` continua com `screenOrientation="portrait"`: a paisagem das aulas é pedida pela própria tela, sem mexer na zona protegida. |
+
 ### Aulas 1 e 2: só progresso, fora do modelo de maestria
 
 Decidido em 2026-11-22.

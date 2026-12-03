@@ -41,6 +41,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.bardo.R
+import app.bardo.ui.components.AdaptivePanes
 import app.bardo.tutoring.practice.TuningCheckState
 import app.bardo.tutoring.practice.TuningCheckState.Phase
 import app.bardo.tutoring.practice.TuningCheckString
@@ -104,52 +105,49 @@ fun TuningCheckScreen(
     onRetryMic: () -> Unit = {},
 ) {
     Surface(Modifier.fillMaxSize()) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .safeDrawingPadding()
-                .verticalScroll(rememberScrollState())
-                .padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            Text(stringResource(R.string.tuning_check_title), style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.tertiary)
-            Text(stringResource(R.string.tuning_check_instructions), style = MaterialTheme.typography.bodyLarge)
+        AdaptivePanes(
+            modifier = Modifier.fillMaxSize().safeDrawingPadding().padding(20.dp),
+            start = {
+                Text(stringResource(R.string.tuning_check_title), style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.tertiary)
+                Text(stringResource(R.string.tuning_check_instructions), style = MaterialTheme.typography.bodyLarge)
 
-            if (!hasMic) {
-                Text(stringResource(if (micDenied) R.string.practice_mic_denied else R.string.practice_mic_needed), style = MaterialTheme.typography.bodyLarge)
-                Button(onClick = onAllowMic, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.practice_mic_allow)) }
-            }
-
-            state.strings.forEachIndexed { i, string -> TuningRow(string, isCurrent = i == state.currentIndex) }
-
-            state.micError?.let { MicrophoneErrorMessage(it, onAllowMic, onRetryMic) }
-
-            val current = state.current
-            if (hasMic && state.micError == null && current != null && (state.phase == Phase.LISTENING || state.phase == Phase.IDLE)) {
-                Text(stringResource(R.string.tuning_check_play_now, current.stringNumber), style = MaterialTheme.typography.headlineSmall)
-                if (state.noClearNote) {
-                    Text(stringResource(R.string.tuning_check_no_clear_note), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.error)
+                if (!hasMic) {
+                    Text(stringResource(if (micDenied) R.string.practice_mic_denied else R.string.practice_mic_needed), style = MaterialTheme.typography.bodyLarge)
+                    Button(onClick = onAllowMic, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.practice_mic_allow)) }
                 }
-                Text(stringResource(R.string.practice_listening), style = MaterialTheme.typography.bodyLarge)
-                val volume = stringResource(R.string.practice_volume)
-                LinearProgressIndicator(
-                    progress = { (((state.levelDb ?: -60.0) + 60.0) / 60.0).coerceIn(0.0, 1.0).toFloat() },
-                    modifier = Modifier.fillMaxWidth().semantics { contentDescription = volume },
-                )
-            }
 
-            when (state.phase) {
-                Phase.NEEDS_TUNING -> {
-                    Text(stringResource(R.string.tuning_check_needs_tuning), style = MaterialTheme.typography.bodyLarge)
-                    Button(onClick = onCheckAgain, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.tuning_check_again)) }
+                state.strings.forEachIndexed { i, string -> TuningRow(string, isCurrent = i == state.currentIndex) }
+            },
+            end = {
+                state.micError?.let { MicrophoneErrorMessage(it, onAllowMic, onRetryMic) }
+
+                val current = state.current
+                if (hasMic && state.micError == null && current != null && (state.phase == Phase.LISTENING || state.phase == Phase.IDLE)) {
+                    Text(stringResource(R.string.tuning_check_play_now, current.stringNumber), style = MaterialTheme.typography.headlineSmall)
+                    if (state.noClearNote) {
+                        Text(stringResource(R.string.tuning_check_no_clear_note), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.error)
+                    }
+                    Text(stringResource(R.string.practice_listening), style = MaterialTheme.typography.bodyLarge)
+                    val volume = stringResource(R.string.practice_volume)
+                    LinearProgressIndicator(
+                        progress = { (((state.levelDb ?: -60.0) + 60.0) / 60.0).coerceIn(0.0, 1.0).toFloat() },
+                        modifier = Modifier.fillMaxWidth().semantics { contentDescription = volume },
+                    )
                 }
-                Phase.PASSED -> {
-                    Text(stringResource(R.string.tuning_check_passed), style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.primary)
-                    Button(onClick = onContinue, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.tuning_check_continue)) }
+
+                when (state.phase) {
+                    Phase.NEEDS_TUNING -> {
+                        Text(stringResource(R.string.tuning_check_needs_tuning), style = MaterialTheme.typography.bodyLarge)
+                        Button(onClick = onCheckAgain, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.tuning_check_again)) }
+                    }
+                    Phase.PASSED -> {
+                        Text(stringResource(R.string.tuning_check_passed), style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.primary)
+                        Button(onClick = onContinue, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.tuning_check_continue)) }
+                    }
+                    else -> Unit
                 }
-                else -> Unit
-            }
-        }
+            },
+        )
     }
 }
 
