@@ -19,4 +19,6 @@ data class SignUpUiState(
     val unavailable: Boolean = false,
     /** One-shot signal: account created; the screen moves on and then calls [SignUpViewModel.onSignedUpHandled]. */
     val signedUpAccount: UserAccount? = null,
+    /** With [signedUpAccount]: the server e-mailed a code to confirm the e-mail ("Confirme seu e-mail"). */
+    val needsEmailConfirmation: Boolean = false,
 )

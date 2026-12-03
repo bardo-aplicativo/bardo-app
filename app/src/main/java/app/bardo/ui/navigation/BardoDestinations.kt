@@ -17,6 +17,9 @@ object BardoDestinations {
     const val FORGOT_PASSWORD_SENT = "auth/forgot/sent"
     const val RESET_PASSWORD = "auth/forgot/reset"
 
+    /** "Confirme seu e-mail": the code e-mailed after "Criar conta" (when Supabase asks for it). */
+    const val CONFIRM_EMAIL = "auth/confirm-email"
+
     /** "Bem vindo de volta, <nome>!" shown for a moment right after signing in. */
     const val SIGNED_IN_ARG_NAME = "name"
     const val SIGNED_IN = "signed-in/{$SIGNED_IN_ARG_NAME}"

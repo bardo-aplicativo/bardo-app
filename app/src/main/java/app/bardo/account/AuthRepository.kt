@@ -6,8 +6,20 @@ package app.bardo.account
  */
 interface AuthRepository {
 
-    /** "Criar conta" on "Criando a sua conta". */
+    /**
+     * "Criar conta" on "Criando a sua conta". When the server asks for e-mail confirmation, the
+     * result says [AuthResult.Success.needsEmailConfirmation] and a code is on its way.
+     */
     suspend fun signUp(username: String, email: String, password: String): AuthResult
+
+    /**
+     * "Confirmar" on "Confirme seu e-mail": checks the [code] e-mailed after sign-up. Leaves the user
+     * signed out: next, they sign in on Entrar 2, like everyone else.
+     */
+    suspend fun confirmSignUp(email: String, code: String): AuthResult
+
+    /** "Reenviar código" on "Confirme seu e-mail". The server allows about one per minute. */
+    suspend fun resendSignUpCode(email: String): AuthResult
 
     suspend fun signIn(email: String, password: String): AuthResult
 

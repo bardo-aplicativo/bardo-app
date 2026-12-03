@@ -59,6 +59,13 @@
     <string name="reset_enter_code">Digitar o código</string>
     <string name="reset_code_label">Código do e-mail</string>
     <string name="reset_code_placeholder">000000</string>
+    <string name="confirm_email_title">Confirme seu e-mail</string>
+    <string name="confirm_email_body">Enviamos um código de %1$d números para %2$s. Digite o código para terminar o seu cadastro.</string>
+    <string name="confirm_email_code_wrong">Código errado ou vencido. Toque em “Reenviar código” para receber outro.</string>
+    <string name="confirm_email_resend">Reenviar código</string>
+    <string name="confirm_email_resend_wait">Reenviar código em %1$d s</string>
+    <string name="confirm_email_resent">Enviamos um novo código. Confira também a caixa de spam.</string>
+    <string name="confirm_email_needed">Falta confirmar o seu e-mail. Use o código que enviamos ou peça um novo.</string>
     <string name="reset_password_title">Redefinindo sua senha</string>
     <string name="new_password_label">Nova senha</string>
     <string name="confirm_password_label">Confirme a senha</string>
