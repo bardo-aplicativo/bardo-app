@@ -15,7 +15,10 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** Lying down the lesson screens use two columns; standing, one. */
+/**
+ * Lying down the lesson screens use two columns; standing, one. The areas are small on purpose:
+ * the CI emulator screen is only about 320 dp wide, and a bigger box would be cut to it.
+ */
 @RunWith(AndroidJUnit4::class)
 class AdaptivePanesTest {
 
@@ -32,7 +35,7 @@ class AdaptivePanesTest {
 
     @Test
     fun lyingDownShowsTwoColumns() {
-        show(width = 700, height = 360)
+        show(width = 300, height = 160)
         rule.onNodeWithTag(TWO_PANES_TAG).assertIsDisplayed()
         rule.onNodeWithText("esquerda").assertIsDisplayed()
         rule.onNodeWithText("direita").assertIsDisplayed()
@@ -40,7 +43,7 @@ class AdaptivePanesTest {
 
     @Test
     fun standingShowsOneColumn() {
-        show(width = 360, height = 700)
+        show(width = 160, height = 300)
         rule.onNodeWithTag(TWO_PANES_TAG).assertDoesNotExist()
         rule.onNodeWithText("esquerda").assertIsDisplayed()
         rule.onNodeWithText("direita").assertIsDisplayed()

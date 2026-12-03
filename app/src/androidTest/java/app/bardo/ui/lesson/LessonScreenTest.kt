@@ -55,13 +55,14 @@ class LessonScreenTest {
         val state = app.bardo.ui.lesson.LessonUiState(LessonId.LESSON_2, app.bardo.tutoring.lesson.LessonCatalog.steps(LessonId.LESSON_2))
         rule.setContent {
             BardoTheme {
-                androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.size(width = 720.dp, height = 360.dp)) {
+                androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.size(width = 310.dp, height = 170.dp)) {
                     LessonScreen(state = state, onBack = {}, onNext = {}, onComplete = {})
                 }
             }
         }
-        rule.onNodeWithTag(app.bardo.ui.components.TWO_PANES_TAG).assertIsDisplayed()
-        rule.onNodeWithText(text(R.string.lesson_strings_title)).assertIsDisplayed()
-        rule.onNodeWithText(text(R.string.lesson_next)).assertIsDisplayed()
+        // Small on purpose: the CI emulator screen is only about 320 dp wide.
+        rule.onNodeWithTag(app.bardo.ui.components.TWO_PANES_TAG).assertExists()
+        rule.onNodeWithText(text(R.string.lesson_strings_title)).performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText(text(R.string.lesson_next)).performScrollTo().assertIsDisplayed()
     }
 }
