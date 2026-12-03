@@ -43,6 +43,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.bardo.R
+import app.bardo.ui.components.AdaptivePanes
 import app.bardo.tutoring.practice.ChordPracticeState
 import app.bardo.tutoring.practice.ChordPracticeState.Phase
 import app.bardo.tutoring.practice.PracticeStringState
@@ -111,33 +112,30 @@ fun ChordPracticeScreen(
     onRetryMic: () -> Unit = {},
 ) {
     Surface(Modifier.fillMaxSize()) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .safeDrawingPadding()
-                .verticalScroll(rememberScrollState())
-                .padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            Text(stringResource(R.string.practice_title, state.chordSymbol), style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.tertiary)
-            Text(stringResource(R.string.practice_instructions), style = MaterialTheme.typography.bodyLarge)
+        AdaptivePanes(
+            modifier = Modifier.fillMaxSize().safeDrawingPadding().padding(20.dp),
+            start = {
+                Text(stringResource(R.string.practice_title, state.chordSymbol), style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.tertiary)
+                Text(stringResource(R.string.practice_instructions), style = MaterialTheme.typography.bodyLarge)
 
-            if (!hasMic) {
-                Text(stringResource(if (micDenied) R.string.practice_mic_denied else R.string.practice_mic_needed), style = MaterialTheme.typography.bodyLarge)
-                Button(onClick = onAllowMic, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.practice_mic_allow)) }
-            }
+                if (!hasMic) {
+                    Text(stringResource(if (micDenied) R.string.practice_mic_denied else R.string.practice_mic_needed), style = MaterialTheme.typography.bodyLarge)
+                    Button(onClick = onAllowMic, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.practice_mic_allow)) }
+                }
 
-            state.strings.forEachIndexed { i, string ->
-                StringRow(string, isCurrent = i == state.currentIndex)
-            }
+                state.strings.forEachIndexed { i, string ->
+                    StringRow(string, isCurrent = i == state.currentIndex)
+                }
+            },
+            end = {
+                state.micError?.let { MicrophoneErrorMessage(it, onAllowMic, onRetryMic) }
 
-            state.micError?.let { MicrophoneErrorMessage(it, onAllowMic, onRetryMic) }
+                val current = state.current
+                if (hasMic && state.micError == null && current != null) CurrentString(state, current, onNext, onRepeat, onSkip)
 
-            val current = state.current
-            if (hasMic && state.micError == null && current != null) CurrentString(state, current, onNext, onRepeat, onSkip)
-
-            state.summary?.let { Summary(it, onTryAgain) }
-        }
+                state.summary?.let { Summary(it, onTryAgain) }
+            },
+        )
     }
 }
 

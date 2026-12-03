@@ -31,20 +31,26 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.bardo.R
 import app.bardo.tutoring.lesson.LessonId
+import app.bardo.ui.components.AdaptivePanes
+import app.bardo.ui.components.LockToLandscape
 
 /**
  * Lessons 1 and 2 (CLAUDE.md, section 11): screens with a picture and a short text, "Voltar" and
  * "Próximo", and "Concluir aula" on the last one. PROVISIONAL look with theme tokens only, until the
  * lesson screens arrive from Figma. The phone's Back goes to the previous screen, then leaves.
+ * The lesson opens in landscape: picture on the left, text and buttons on the right.
  *
  * @param onFinished after "Concluir aula" was saved.
+ * @param lockLandscape false only in screen tests, where turning the phone would rebuild the test screen.
  */
 @Composable
 fun LessonRoute(
     lesson: LessonId,
     onFinished: (LessonId) -> Unit,
+    lockLandscape: Boolean = true,
     vm: LessonViewModel = viewModel(key = "lesson-${lesson.number}", factory = LessonViewModel.factory(lesson)),
 ) {
+    if (lockLandscape) LockToLandscape() // the lesson screens open lying down (decided on 2026-12-03)
     val state by vm.state.collectAsState()
     LaunchedEffect(state.completed) { if (state.completed) onFinished(state.lesson) }
     BackHandler(enabled = !state.isFirst) { vm.back() }
@@ -56,46 +62,44 @@ fun LessonRoute(
 fun LessonScreen(state: LessonUiState, onBack: () -> Unit, onNext: () -> Unit, onComplete: () -> Unit) {
     val content = state.step.content
     Surface(Modifier.fillMaxSize()) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .safeDrawingPadding()
-                .verticalScroll(rememberScrollState())
-                .padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            Row(Modifier.fillMaxWidth()) {
-                Text(
-                    stringResource(R.string.lesson_label, state.lesson.number),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.weight(1f),
-                )
-                Text(
-                    stringResource(R.string.lesson_step_count, state.index + 1, state.steps.size),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            Text(stringResource(content.title), style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.tertiary)
-            Image(
-                painter = painterResource(content.picture),
-                contentDescription = null,
-                contentScale = ContentScale.Fit,
-                modifier = Modifier.fillMaxWidth().height(220.dp).align(Alignment.CenterHorizontally),
-            )
-            Text(stringResource(content.body), style = MaterialTheme.typography.bodyLarge)
-            Spacer(Modifier.height(8.dp))
-            if (state.isLast) {
-                Button(onClick = onComplete, enabled = !state.completing, modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.lesson_complete))
+        AdaptivePanes(
+            modifier = Modifier.fillMaxSize().safeDrawingPadding().padding(20.dp),
+            start = {
+                Row(Modifier.fillMaxWidth()) {
+                    Text(
+                        stringResource(R.string.lesson_label, state.lesson.number),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Text(
+                        stringResource(R.string.lesson_step_count, state.index + 1, state.steps.size),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
-            } else {
-                Button(onClick = onNext, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.lesson_next)) }
-            }
-            if (!state.isFirst) {
-                OutlinedButton(onClick = onBack, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.lesson_back)) }
-            }
-        }
+                Text(stringResource(content.title), style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.tertiary)
+                Image(
+                    painter = painterResource(content.picture),
+                    contentDescription = null,
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.fillMaxWidth().height(220.dp).align(Alignment.CenterHorizontally),
+                )
+            },
+            end = {
+                Text(stringResource(content.body), style = MaterialTheme.typography.bodyLarge)
+                Spacer(Modifier.height(8.dp))
+                if (state.isLast) {
+                    Button(onClick = onComplete, enabled = !state.completing, modifier = Modifier.fillMaxWidth()) {
+                        Text(stringResource(R.string.lesson_complete))
+                    }
+                } else {
+                    Button(onClick = onNext, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.lesson_next)) }
+                }
+                if (!state.isFirst) {
+                    OutlinedButton(onClick = onBack, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.lesson_back)) }
+                }
+            },
+        )
     }
 }
