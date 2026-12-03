@@ -96,4 +96,31 @@ class FakeAuthRepositoryTest {
         repository.signIn("aluno@bardo.app", "errada1")
         assertNull(repository.signedInEmail)
     }
+
+    @Test
+    fun `with e-mail confirmation, a new account needs the code before signing in`() = runBlocking {
+        val confirming = FakeAuthRepository(delayMillis = 0, requireEmailConfirmation = true)
+        val created = confirming.signUp("bardo_o_pombo67", "aluno@bardo.app", "violao1") as AuthResult.Success
+        assertEquals(true, created.needsEmailConfirmation)
+        assertEquals(AuthResult.Failure(AuthFailure.EMAIL_NOT_CONFIRMED), confirming.signIn("aluno@bardo.app", "violao1"))
+
+        assertEquals(AuthResult.Failure(AuthFailure.INVALID_CODE), confirming.confirmSignUp("aluno@bardo.app", FakeAuthRepository.WRONG_CODE))
+        assertEquals(AuthResult.Success(), confirming.confirmSignUp("aluno@bardo.app", "123456"))
+        assertEquals(
+            AuthResult.Success(UserAccount("bardo_o_pombo67", "aluno@bardo.app")),
+            confirming.signIn("aluno@bardo.app", "violao1"),
+        )
+    }
+
+    @Test
+    fun `without e-mail confirmation, sign-up works as before`() = runBlocking {
+        val created = repository.signUp("bardo_o_pombo67", "aluno@bardo.app", "violao1") as AuthResult.Success
+        assertEquals(false, created.needsEmailConfirmation)
+    }
+
+    @Test
+    fun `resending the code is counted`() = runBlocking {
+        assertEquals(AuthResult.Success(), repository.resendSignUpCode("aluno@bardo.app"))
+        assertEquals(1, repository.codesResent)
+    }
 }

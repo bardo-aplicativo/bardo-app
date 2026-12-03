@@ -31,6 +31,8 @@ import androidx.navigation.compose.navigation
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import app.bardo.R
+import app.bardo.ui.auth.ConfirmEmailScreen
+import app.bardo.ui.auth.ConfirmEmailViewModel
 import app.bardo.ui.auth.ForgotPasswordScreen
 import app.bardo.ui.auth.ForgotPasswordViewModel
 import app.bardo.ui.auth.LoginScreen
@@ -112,9 +114,17 @@ fun BardoNavHost(navController: NavHostController = rememberNavController()) {
                     val vm: SignUpViewModel = authViewModel(navController, entry, SignUpViewModel.Factory)
                     val state by vm.state.collectAsState()
                     val loginVm: LoginViewModel = authViewModel(navController, entry, LoginViewModel.Factory)
+                    val confirmVm: ConfirmEmailViewModel = authViewModel(navController, entry, ConfirmEmailViewModel.Factory)
                     LaunchedEffect(state.signedUpAccount) {
                         val account = state.signedUpAccount ?: return@LaunchedEffect
+                        val needsConfirmation = state.needsEmailConfirmation
                         vm.onSignedUpHandled()
+                        if (needsConfirmation) {
+                            // The server e-mailed a code: "Confirme seu e-mail" first (decided on 2026-12-03).
+                            confirmVm.start(account.email, codeJustSent = true)
+                            navController.navigate(D.CONFIRM_EMAIL)
+                            return@LaunchedEffect
+                        }
                         // The new account signs in on Entrar 2, like everyone else; the questionnaire
                         // comes after that sign-in.
                         loginVm.onSignedUp(account.email)
@@ -148,11 +158,58 @@ fun BardoNavHost(navController: NavHostController = rememberNavController()) {
                         onCreateAccount = { navController.navigate(D.SIGN_UP) },
                     )
                 }
+                composable(D.CONFIRM_EMAIL) { entry ->
+                    val vm: ConfirmEmailViewModel = authViewModel(navController, entry, ConfirmEmailViewModel.Factory)
+                    val loginVm: LoginViewModel = authViewModel(navController, entry, LoginViewModel.Factory)
+                    val state by vm.state.collectAsState()
+                    LaunchedEffect(state.confirmed) {
+                        if (!state.confirmed) return@LaunchedEffect
+                        val email = state.email
+                        vm.onConfirmedHandled()
+                        // Like the sign-up without confirmation: Entrar 2 with the e-mail and "Conta criada".
+                        loginVm.onSignedUp(email)
+                        navController.popBackStack(D.CONFIRM_EMAIL, inclusive = true)
+                        if (navController.currentDestination?.route != D.LOGIN) {
+                            navController.navigate(D.LOGIN) {
+                                popUpTo(D.SIGN_UP) { inclusive = true }
+                                launchSingleTop = true
+                            }
+                        }
+                        accountCreated = true
+                    }
+                    LaunchedEffect(state.resent) {
+                        if (state.resent) {
+                            vm.onResentHandled()
+                            showMessage(resources.getString(R.string.confirm_email_resent))
+                        }
+                    }
+                    LaunchedEffect(state.unavailable) {
+                        if (state.unavailable) {
+                            vm.onUnavailableHandled()
+                            showMessage(resources.getString(R.string.error_service_unavailable))
+                        }
+                    }
+                    ConfirmEmailScreen(
+                        state = state,
+                        onCodeChange = vm::onCodeChange,
+                        onConfirm = vm::confirm,
+                        onResend = vm::resend,
+                        onBack = { navController.popBackStack() },
+                    )
+                }
                 composable(D.LOGIN) { entry ->
                     val vm: LoginViewModel = authViewModel(navController, entry, LoginViewModel.Factory)
                     val forgotVm: ForgotPasswordViewModel = authViewModel(navController, entry, ForgotPasswordViewModel.Factory)
+                    val confirmVm: ConfirmEmailViewModel = authViewModel(navController, entry, ConfirmEmailViewModel.Factory)
                     val state by vm.state.collectAsState()
                     val fallbackName = stringResource(R.string.default_user_name)
+                    LaunchedEffect(state.emailNotConfirmed) {
+                        val email = state.emailNotConfirmed ?: return@LaunchedEffect
+                        vm.onEmailNotConfirmedHandled()
+                        confirmVm.start(email, codeJustSent = false)
+                        navController.navigate(D.CONFIRM_EMAIL)
+                        showMessage(resources.getString(R.string.confirm_email_needed))
+                    }
                     LaunchedEffect(state.signedInAccount) {
                         val account = state.signedInAccount ?: return@LaunchedEffect
                         val firstTime = state.firstTime

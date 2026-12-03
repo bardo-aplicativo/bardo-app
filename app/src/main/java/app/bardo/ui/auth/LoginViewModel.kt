@@ -59,6 +59,7 @@ class LoginViewModel(
                         AuthFailure.WRONG_PASSWORD -> it.copy(isLoading = false, wrongPassword = true)
                         AuthFailure.INVALID_PASSWORD -> it.copy(isLoading = false, passwordProblem = PasswordProblem.TOO_SHORT)
                         AuthFailure.UNAVAILABLE -> it.copy(isLoading = false, unavailable = true)
+                        AuthFailure.EMAIL_NOT_CONFIRMED -> it.copy(isLoading = false, emailNotConfirmed = current.email.trim())
                         else -> it.copy(isLoading = false, emailProblem = EmailProblem.INVALID)
                     }
                 }
@@ -67,6 +68,8 @@ class LoginViewModel(
     }
 
     fun onUnavailableHandled() = _state.update { it.copy(unavailable = false) }
+
+    fun onEmailNotConfirmedHandled() = _state.update { it.copy(emailNotConfirmed = null, password = "") }
 
     fun onSignedInHandled() = _state.update { it.copy(password = "", signedInAccount = null, firstTime = false) }
 

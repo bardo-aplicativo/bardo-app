@@ -15,13 +15,22 @@ import kotlinx.coroutines.delay
  * - no e-mail is actually sent: any code of [CredentialRules.RESET_CODE_LENGTH] digits works, except
  *   [WRONG_CODE], which imitates a wrong or expired code;
  * - accounts live only in memory, so they disappear with the object;
- * - [signedInEmail] tells which account is signed in, so tests can check "Sair".
+ * - [signedInEmail] tells which account is signed in, so tests can check "Sair";
+ * - with [requireEmailConfirmation], a new account must be confirmed with a code (any code but
+ *   [WRONG_CODE]) before it signs in; until then sign-in answers [AuthFailure.EMAIL_NOT_CONFIRMED].
  *
  * Every call waits [delayMillis] to imitate the network, so the loading state shows on screen.
  */
-class FakeAuthRepository(private val delayMillis: Long = 800) : AuthRepository {
+class FakeAuthRepository(
+    private val delayMillis: Long = 800,
+    private val requireEmailConfirmation: Boolean = false,
+) : AuthRepository {
 
-    private class StoredAccount(val username: String, var password: String)
+    private class StoredAccount(val username: String, var password: String, var confirmed: Boolean = true)
+
+    /** How many times a code was resent, so tests can check "Reenviar código". */
+    var codesResent: Int = 0
+        private set
 
     private val accounts = mutableMapOf<String, StoredAccount>()
 
@@ -38,8 +47,24 @@ class FakeAuthRepository(private val delayMillis: Long = 800) : AuthRepository {
         if (accounts.values.any { it.username.equals(username.trim(), ignoreCase = true) }) {
             return AuthResult.Failure(AuthFailure.USERNAME_TAKEN)
         }
-        accounts[key(email)] = StoredAccount(username.trim(), password)
-        return AuthResult.Success(UserAccount(username.trim(), email.trim()))
+        accounts[key(email)] = StoredAccount(username.trim(), password, confirmed = !requireEmailConfirmation)
+        return AuthResult.Success(UserAccount(username.trim(), email.trim()), needsEmailConfirmation = requireEmailConfirmation)
+    }
+
+    override suspend fun confirmSignUp(email: String, code: String): AuthResult {
+        delay(delayMillis)
+        if (CredentialRules.checkResetCode(code) != null || code.trim() == WRONG_CODE) {
+            return AuthResult.Failure(AuthFailure.INVALID_CODE)
+        }
+        accounts[key(email)]?.confirmed = true
+        return AuthResult.Success()
+    }
+
+    override suspend fun resendSignUpCode(email: String): AuthResult {
+        delay(delayMillis)
+        if (CredentialRules.checkEmail(email) != null) return AuthResult.Failure(AuthFailure.INVALID_EMAIL)
+        codesResent++
+        return AuthResult.Success()
     }
 
     override suspend fun signIn(email: String, password: String): AuthResult {
@@ -49,6 +74,7 @@ class FakeAuthRepository(private val delayMillis: Long = 800) : AuthRepository {
         val stored = accounts[key(email)]
         val result = when {
             stored == null -> AuthResult.Success(UserAccount(nameFrom(email), email.trim()))
+            !stored.confirmed -> AuthResult.Failure(AuthFailure.EMAIL_NOT_CONFIRMED)
             stored.password == password -> AuthResult.Success(UserAccount(stored.username, email.trim()))
             else -> AuthResult.Failure(AuthFailure.WRONG_PASSWORD)
         }

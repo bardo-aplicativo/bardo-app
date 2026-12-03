@@ -9,15 +9,23 @@ Mexer nestas configurações é zona protegida (Integração): avise no canal an
 
 - Criar conta, entrar e sair, **desde que** o passo 1 abaixo esteja feito.
 
-## 1. Desligar a confirmação de e-mail no cadastro (obrigatório)
+## 1. Confirmação do e-mail no cadastro: desligada até o passo 3 estar pronto
 
-Sem isso, toda conta nova fica esperando um e-mail de confirmação que, pelo serviço de e-mail padrão do
-Supabase, não chega para quem não é da equipe (ver passo 3). O aluno não conseguiria entrar.
+O app funciona dos dois jeitos (decidido em 2026-12-03):
+
+- **Confirm email desligado:** a conta funciona assim que é criada, e o aluno vai direto para o login.
+- **Confirm email ligado:** depois de "Criar conta", o app abre **"Confirme seu e-mail"** e pede o código
+  de 6 números que o Supabase mandou. Com o código certo, o aluno vai para o login.
+
+**Não ligue antes do passo 3.** Pelo serviço de e-mail padrão do Supabase, o código não chega para quem
+não é da equipe, e o aluno ficaria preso no cadastro. Enquanto isso, deixe desligado:
 
 1. No painel, abra **Authentication** (ícone de pessoas, na barra da esquerda).
 2. Clique em **Sign In / Providers** e depois em **Email**.
 3. Desligue **Confirm email**.
 4. Clique em **Save**.
+
+Para **ligar**, siga o passo 5, no fim deste arquivo.
 
 ## 2. Deixar o código com 6 números (obrigatório)
 
@@ -77,6 +85,31 @@ Se a Brevo pedir para ativar o envio de e-mails transacionais da conta nova, sig
 
 **Bônus:** a mesma conta da Brevo pode virar o servidor de e-mail do login (passo 3), o que faz chegar
 o e-mail de redefinir senha. Isso é outra mudança e ainda não foi feita.
+
+## 5. Ligar a confirmação do e-mail no cadastro (depois do passo 3)
+
+Faça **nesta ordem**. Se ligar a confirmação antes de o e-mail chegar, ninguém consegue criar conta.
+
+1. **Servidor de e-mail (SMTP) com a Brevo.** Com a conta da Brevo do passo 4:
+   1. Na Brevo, abra **SMTP & API → SMTP** e anote o **servidor** (normalmente `smtp-relay.brevo.com`),
+      a **porta** (`587`), o **login** e a **chave SMTP** (gere uma nova, se precisar). A chave SMTP é
+      secreta: não cole no chat, no GitHub nem no app.
+   2. No Supabase, abra **Authentication → Emails → SMTP Settings** e ligue **Enable Custom SMTP**.
+   3. Preencha com os dados da Brevo. Em **Sender email**, use o e-mail de remetente verificado na Brevo
+      (o mesmo do passo 4); em **Sender name**, `Bardo`.
+   4. Clique em **Save**.
+2. **Modelo do e-mail com o código.** Em **Authentication → Emails → Templates → Confirm signup**, troque
+   o texto para mostrar o código com `{{ .Token }}`. Por exemplo:
+   `<h2>Confirme seu e-mail no Bardo</h2><p>Seu código é: <strong>{{ .Token }}</strong></p><p>Digite esse código no app para terminar o cadastro.</p>`
+   Salve. Aproveite e faça o mesmo em **Reset Password** (passo 3).
+3. **Teste com um e-mail seu** antes de ligar para todo mundo: com a confirmação ainda desligada, peça
+   "Esqueci a senha" no app e veja se o código chega. Se chegar, o SMTP está certo.
+4. **Ligue a confirmação:** **Authentication → Sign In / Providers → Email**, ligue **Confirm email** e
+   clique em **Save**. Confira que **Email OTP Length** continua **6** (passo 2).
+5. **Teste no app:** crie uma conta nova, digite o código que chegar e entre pelo login.
+
+**Para desligar de novo** (se algo der errado): desligue **Confirm email**. O app volta sozinho ao
+cadastro sem código, sem precisar de versão nova.
 
 ## Chaves
 
