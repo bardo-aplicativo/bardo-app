@@ -52,6 +52,7 @@ import app.bardo.ui.practice.Lesson3Route
 import app.bardo.ui.tuner.TunerRoute
 import app.bardo.ui.onboarding.OnboardingScreen
 import app.bardo.ui.splash.SplashScreen
+import app.bardo.ui.splash.StartDestination
 import app.bardo.ui.splash.StartViewModel
 import app.bardo.ui.navigation.BardoDestinations as D
 import kotlinx.coroutines.delay
@@ -66,7 +67,8 @@ private const val SIGNED_IN_SPLASH_MILLIS = 2000L
  * First time:   Splash -> Onboarding 1-3 -> Vamos começar -> Criando a sua conta -> Entrar 2
  *               -> Personalizando o Bardo (intro, 5 questions, reminder) -> home
  *               (after any sign-in, the questionnaire comes if this account has not answered it on this phone)
- * Came back:    Splash -> Entrar 1 -> Entrar 2 -> Bem vindo de volta -> home
+ * Signed in:    Splash -> home (the session stays saved until "Sair"; no welcome screen)
+ * Came back:    Splash -> Entrar 1 -> Entrar 2 -> Bem vindo de volta -> home (after "Sair")
  * Forgot:       Entrar 2 -> Esqueci a senha 1 -> 2 -> 3 -> back to Entrar 2
  * Sair:         home menu -> Entrar 1 ("Bem vindo de volta", the account is still known)
  */
@@ -95,9 +97,20 @@ fun BardoNavHost(navController: NavHostController = rememberNavController()) {
         NavHost(navController = navController, startDestination = D.SPLASH) {
             composable(D.SPLASH) {
                 val start: StartViewModel = viewModel(factory = StartViewModel.Factory)
-                SplashScreen(onFinished = {
-                    goTo(if (start.knownAccount != null) D.WELCOME_BACK else D.ONBOARDING)
-                })
+                val destination by start.destination.collectAsState()
+                var splashDone by remember { mutableStateOf(false) }
+                LaunchedEffect(splashDone, destination) {
+                    if (!splashDone) return@LaunchedEffect
+                    when (destination) {
+                        null -> Unit // the saved session is still loading
+                        StartDestination.ONBOARDING -> goTo(D.ONBOARDING)
+                        StartDestination.WELCOME_BACK -> goTo(D.WELCOME_BACK)
+                        StartDestination.PERSONALIZATION -> goTo(D.PERSONALIZATION)
+                        // Still signed in: no welcome screen, only the first time (decided on 2026-12-03).
+                        StartDestination.HOME -> goTo(D.HOME)
+                    }
+                }
+                SplashScreen(onFinished = { splashDone = true })
             }
             composable(D.ONBOARDING) {
                 OnboardingScreen(onFinished = { goTo(D.SIGN_UP_START) })

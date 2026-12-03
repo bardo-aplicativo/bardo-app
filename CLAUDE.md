@@ -411,6 +411,7 @@ Implementado em 2026-12-01, a partir do Figma ("home", nó 656:618, e "Menu hamb
 | Aspecto | Como está |
 |---|---|
 | Quando aparece | Depois do questionário (primeira vez neste celular) ou depois de "Bem vindo de volta". Tomou o lugar da tela de teste do TarsosDSP, que saiu do app (seção 4). |
+| Ao abrir o app | Decidido em 2026-12-03: as telas de boas-vindas só aparecem na primeira vez. Quem já entrou neste celular e não tocou em "Sair" vai **do splash direto para a Home**, sem pedir a senha e sem "Bem vindo de volta" (`StartDestination`). A sessão fica salva no celular pelo supabase-kt e vale também sem internet (`AuthRepository.savedSessionEmail`). Depois de "Sair", o app volta a abrir em "Bem vindo de volta". |
 | "Olá, <nome>!" | O nome de usuário da conta que entrou, guardado no celular pelo login (`KnownAccountStore`). |
 | Cards | Decidido em 2026-12-01: **iguais ao Figma**, 7 cards em 3 módulos (`app.bardo.ui.home.HomeCatalog`). Os números ("1/3") e as estrelas não vêm do progresso do aluno. Quando as aulas existirem, os cards devem vir da Tutoria por um ViewModel. |
 | Cards que abrem algo | Decidido em 2026-12-01: **"Afinando o violão"** abre o **afinador** (seção 14), **"Partes do violão"** abre a **aula 1**, **"Cordas, casas e dedos"** abre a **aula 2** e **"Acordes menores"** (Módulo 2) abre a **aula 3** (Mi menor). Os outros cards continuam só desenho. |

@@ -23,6 +23,13 @@ interface AuthRepository {
 
     suspend fun signIn(email: String, password: String): AuthResult
 
+    /**
+     * The e-mail of the account whose session is saved on this phone, or null if nobody is signed in.
+     * The app asks it on the splash: whoever already signed in goes straight to the home screen,
+     * without signing in again (decided on 2026-12-03). Works offline. Never fails: any problem is null.
+     */
+    suspend fun savedSessionEmail(): String?
+
     /** Sends the "redefinir senha" e-mail, with a code of [CredentialRules.RESET_CODE_LENGTH] digits. */
     suspend fun sendPasswordReset(email: String): AuthResult
 
