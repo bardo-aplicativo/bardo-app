@@ -50,11 +50,11 @@ fun HomeMenu(
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             MenuRow(R.string.menu_my_account, icon = R.drawable.ic_profile, iconWidth = 30.dp, iconHeight = 35.dp) { onItem(HomeMenuItem.MY_ACCOUNT) }
             MenuLine()
-            MenuRow(R.string.menu_tuner) { onItem(HomeMenuItem.TUNER) }
+            MenuRow(R.string.menu_tuner, icon = R.drawable.ic_tuner, iconWidth = 30.dp, iconHeight = 20.dp) { onItem(HomeMenuItem.TUNER) }
             MenuLine()
-            MenuRow(R.string.menu_library) { onItem(HomeMenuItem.LIBRARY) }
+            MenuRow(R.string.menu_library, icon = R.drawable.ic_library, iconWidth = 30.dp, iconHeight = 20.dp) { onItem(HomeMenuItem.LIBRARY) }
             MenuLine()
-            MenuRow(R.string.menu_faq) { onItem(HomeMenuItem.FAQ) }
+            MenuRow(R.string.menu_faq, icon = R.drawable.ic_faq, iconWidth = 30.dp, iconHeight = 20.dp) { onItem(HomeMenuItem.FAQ) }
             MenuLine()
             MenuRow(R.string.menu_sign_out, icon = R.drawable.ic_logout, iconWidth = 36.dp, iconHeight = 34.dp, enabled = !signingOut, onClick = onSignOut)
         }
