@@ -439,14 +439,14 @@ Implementado em 2026-12-01, a partir do Figma ("home", nó 656:618, e "Menu hamb
 
 ---
 
-## 14. Afinador (APK de teste "Bardo Afinador")
+## 14. Afinador
 
 Implementado em 2026-12-01, a partir do Figma ("Corda Ré selecionada", "Afinação acima", "Afinação abaixo" e "Corda afinada"; nós 481:149, 520:184, 522:202 e 522:227).
 
 | Aspecto | Como está |
 |---|---|
-| Onde roda | Revisto em 2026-12-01, a pedido da equipe: **dentro do app completo**, aberto pelo card **"Afinando o violão"** (Módulo 1) e pelo item **"Afinador"** do menu; a seta de voltar leva de volta à Home. Continua também o APK de teste separado "Bardo Afinador" (`bardo-afinador-teste-N.apk` no Releases, ao lado do app completo), que abre direto no afinador, sem contas. |
-| Como o APK é montado | Tipo de build `afinador` em `app/build.gradle.kts`: liga `BuildConfig.TUNER_ONLY`, troca o nome para "Bardo Afinador" (`${appLabel}` no `AndroidManifest.xml`) e o identificador para `app.bardo.afinador`, para ficar instalado ao lado do app completo. O CI monta os dois (`assembleDebug assembleAfinador`). |
+| Onde roda | Revisto em 2026-12-01, a pedido da equipe: **dentro do app completo**, aberto pelo card **"Afinando o violão"** (Módulo 1) e pelo item **"Afinador"** do menu; a seta de voltar leva de volta à Home. |
+| APK separado | O APK de teste "Bardo Afinador", que abria direto no afinador, **saiu em 2026-12-04**, a pedido da equipe: o Releases volta a ter só o app completo. A última versão com ele é a teste-30. |
 | Camadas | A lógica fica no Domínio (`app.bardo.domain.tuning`: `Tuner`, `TunerFilter`, `StringTuning`) e só usa a interface `PitchDetector`, sem mexer em `domain.audio`. A tela é `app.bardo.ui.tuner`. O afinador não grava nada: não entra no BKT nem no histórico de tentativas. |
 | Estados | Sem nota: "Toque a corda ‘Ré’". Acima: "Descer a afinação". Abaixo: "Subir a afinação". Na nota: "Isso mesmo!" e aparece o botão "Praticar". |
 | Tempo de resposta | Decidido em 2026-12-01: cerca de **1 segundo**. Depois de um silêncio, a resposta só aparece quando a nota soou por 1 s; a agulha mostra a mediana do último segundo; quando o som acaba, a última resposta fica 1,5 s (`TunerFilter`). |

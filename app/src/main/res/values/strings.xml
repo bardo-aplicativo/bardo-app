@@ -206,7 +206,6 @@
     <string name="menu_item_soon">%1$s chega em breve.</string>
 
     <!-- Tuner (Figma "Afinador": nodes 481:149, 520:184, 522:202, 522:227) -->
-    <string name="tuner_app_name">Bardo Afinador</string>
     <string name="tuner_title">Afinador\nVirtual</string>
     <string name="tuner_play_string">Toque a corda ‘%1$s’</string>
     <string name="tuner_go_down">Descer a afinação</string>
