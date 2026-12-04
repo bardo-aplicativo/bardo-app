@@ -6,6 +6,9 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import app.bardo.account.AccountServices
+import app.bardo.account.AuthResult
+import app.bardo.tutoring.ForgetStudentUseCase
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -16,8 +19,14 @@ import kotlinx.coroutines.launch
  * The Home: the name in "Olá, <nome>!", the hamburger menu and "Sair".
  *
  * @param signOut ends the session ([app.bardo.account.AuthRepository.signOut]).
+ * @param deleteAccount TEMPORARY "Excluir conta": deletes the account on the server and makes the
+ *   phone forget it; true when it worked.
  */
-class HomeViewModel(userName: String?, private val signOut: suspend () -> Unit) : ViewModel() {
+class HomeViewModel(
+    userName: String?,
+    private val signOut: suspend () -> Unit,
+    private val deleteAccount: suspend () -> Boolean = { false },
+) : ViewModel() {
 
     private val _state = MutableStateFlow(HomeUiState(userName = userName))
     val state: StateFlow<HomeUiState> = _state.asStateFlow()
@@ -41,6 +50,29 @@ class HomeViewModel(userName: String?, private val signOut: suspend () -> Unit) 
 
     fun onSignedOutHandled() = _state.update { it.copy(signedOut = false) }
 
+    fun askDelete() = _state.update { it.askDelete() }
+
+    fun cancelDelete() = _state.update { it.cancelDelete() }
+
+    fun confirmDelete() {
+        if (_state.value.deleting) return
+        _state.update { it.startDelete() }
+        viewModelScope.launch {
+            val deleted = try {
+                deleteAccount.invoke()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                false
+            }
+            _state.update { it.finishDelete(deleted) }
+        }
+    }
+
+    fun onAccountDeletedHandled() = _state.update { it.copy(accountDeleted = false) }
+
+    fun onDeleteFailedHandled() = _state.update { it.copy(deleteFailed = false) }
+
     companion object {
         val Factory = viewModelFactory {
             initializer {
@@ -48,7 +80,21 @@ class HomeViewModel(userName: String?, private val signOut: suspend () -> Unit) 
                 // The account that signed in: the login saved its name on this phone.
                 val name = AccountServices.knownAccountStore(app).load()?.username?.takeIf { it.isNotBlank() }
                 val repository = AccountServices.authRepository
-                HomeViewModel(name) { repository.signOut() }
+                val known = AccountServices.knownAccountStore(app)
+                HomeViewModel(
+                    userName = name,
+                    signOut = { repository.signOut() },
+                    deleteAccount = {
+                        val email = known.load()?.email
+                        val deleted = repository.deleteAccount() is AuthResult.Success
+                        if (deleted) {
+                            // The phone forgets the account too: the app opens as on a new phone.
+                            email?.let { ForgetStudentUseCase.forAccount(app, it)() }
+                            known.clear()
+                        }
+                        deleted
+                    },
+                )
             }
         }
     }

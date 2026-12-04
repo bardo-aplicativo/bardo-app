@@ -37,4 +37,5 @@ internal fun ResetCodeProblem.message(): String = when (this) {
     ResetCodeProblem.EMPTY -> stringResource(R.string.error_code_empty)
     ResetCodeProblem.INVALID_FORMAT -> stringResource(R.string.error_code_format, CredentialRules.RESET_CODE_LENGTH)
     ResetCodeProblem.WRONG -> stringResource(R.string.error_code_wrong)
+    ResetCodeProblem.EXPIRED -> stringResource(R.string.confirm_email_code_expired)
 }

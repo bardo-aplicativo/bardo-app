@@ -6,6 +6,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -41,22 +42,53 @@ class ConfirmEmailScreenTest {
         }
     }
 
+    private fun codeField() =
+        rule.onNodeWithContentDescription(text(R.string.confirm_email_code_description, CredentialRules.RESET_CODE_LENGTH))
+
     @Test
     fun aWrongCodeIsShownAndTheRightOneConfirms() {
         val vm = ConfirmEmailViewModel(repository, resendWaitSeconds = 1)
         rule.runOnIdle { vm.start("aluno@bardo.app", codeJustSent = true) }
         show(vm)
+        rule.onNodeWithText(text(R.string.confirm_email_headline)).assertIsDisplayed()
         rule.onNodeWithText(text(R.string.confirm_email_body, CredentialRules.RESET_CODE_LENGTH, "aluno@bardo.app")).assertIsDisplayed()
 
-        rule.onNodeWithText(text(R.string.reset_code_placeholder)).performTextInput(FakeAuthRepository.WRONG_CODE)
-        rule.onNodeWithText(text(R.string.confirm)).performScrollTo().performClick()
+        // The 6th digit sends the code at once: no need to tap "Confirmar".
+        codeField().performTextInput(FakeAuthRepository.WRONG_CODE)
         rule.waitUntil(5_000) { vm.state.value.codeProblem != null }
         rule.onNodeWithText(text(R.string.confirm_email_code_wrong)).performScrollTo().assertIsDisplayed()
 
         rule.runOnIdle { vm.onCodeChange("123456") }
-        rule.onNodeWithText(text(R.string.confirm)).performScrollTo().performClick()
         rule.waitUntil(5_000) { vm.state.value.confirmed }
         assertTrue(vm.state.value.confirmed)
+    }
+
+    @Test
+    fun anExpiredCodeAsksForANewOne() {
+        val vm = ConfirmEmailViewModel(repository, resendWaitSeconds = 1)
+        rule.runOnIdle { vm.start("aluno@bardo.app", codeJustSent = true) }
+        show(vm)
+        codeField().performTextInput(FakeAuthRepository.EXPIRED_CODE)
+        rule.waitUntil(5_000) { vm.state.value.codeProblem != null }
+        rule.onNodeWithText(text(R.string.confirm_email_code_expired)).performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun theBoxesTakeOnlyDigits() {
+        val vm = ConfirmEmailViewModel(repository, resendWaitSeconds = 1)
+        rule.runOnIdle { vm.start("aluno@bardo.app", codeJustSent = true) }
+        show(vm)
+        codeField().performTextInput("12a3")
+        rule.runOnIdle { assertEquals("123", vm.state.value.code) }
+    }
+
+    @Test
+    fun cadastroConfirmadoGoesToTheLogin() {
+        var wentToLogin = false
+        rule.setContent { BardoTheme { SignUpConfirmedScreen(onGoToLogin = { wentToLogin = true }) } }
+        rule.onNodeWithText(text(R.string.sign_up_confirmed_title)).assertIsDisplayed()
+        rule.onNodeWithText(text(R.string.sign_up_confirmed_go_to_login)).performScrollTo().performClick()
+        assertTrue(wentToLogin)
     }
 
     @Test

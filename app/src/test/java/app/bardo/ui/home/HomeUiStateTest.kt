@@ -43,4 +43,29 @@ class HomeUiStateTest {
         val running = HomeUiState(menuOpen = true).startSignOut()
         assertSame(running, running.startSignOut())
     }
+
+    @Test
+    fun `Excluir conta closes the menu and asks first`() {
+        val asking = HomeUiState(menuOpen = true).askDelete()
+        assertFalse(asking.menuOpen)
+        assertTrue(asking.confirmingDelete)
+        assertFalse(asking.cancelDelete().confirmingDelete)
+    }
+
+    @Test
+    fun `deleting runs once and then signals the way out`() {
+        val running = HomeUiState().askDelete().startDelete()
+        assertTrue(running.deleting)
+        assertFalse(running.confirmingDelete)
+        assertSame(running, running.startDelete())
+        assertTrue(running.finishDelete(deleted = true).accountDeleted)
+    }
+
+    @Test
+    fun `a failed deletion keeps the student on the Home with a message`() {
+        val failed = HomeUiState().askDelete().startDelete().finishDelete(deleted = false)
+        assertFalse(failed.accountDeleted)
+        assertTrue(failed.deleteFailed)
+        assertFalse(failed.deleting)
+    }
 }

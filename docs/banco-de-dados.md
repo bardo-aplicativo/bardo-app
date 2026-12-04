@@ -27,17 +27,33 @@ com login de e-mail e senha incluído.
 | `chord_attempts` | tentativa de acorde | Uma passada completa pelas cordas, até o resumo. Guarda se acertou ou errou: é a observação que o BKT recebe (CLAUDE.md, seção 5). "Refazer só as erradas" e a prática livre **não** viram linha aqui. |
 | `string_results` | corda de uma tentativa | Como foi cada corda: certa ou errada na primeira vez, tipo de erro, frequência ouvida e esperada, se repetiu ou pulou. Serve para as dicas da Tutoria e para ajustar o BKT com dados reais. |
 | `chord_mastery` | aluno + acorde | O número P(L) do BKT, para o progresso acompanhar a conta em outro celular. A fórmula e os parâmetros continuam só no app. |
+| `email_confirmations` | conta | O código de 6 números do cadastro (desde 2026-12-04). Guarda só a "impressão digital" do código (sha256), quando vence (15 minutos), quantas tentativas erradas (até 5), quando foi mandado e se o e-mail já foi confirmado. Ninguém lê essa tabela pela internet: só as funções do banco mexem nela. |
 
 Cada aluno lê e grava **só as próprias linhas**. Quem não entrou na conta não lê nada.
 
 E-mail e senha **não** ficam nessas tabelas: ficam na tabela de contas do próprio Supabase
 (`auth.users`), que guarda a senha embaralhada, sem como voltar ao texto original.
 
-### E-mail de boas-vindas
+### Código de confirmação e e-mail de boas-vindas
 
-Quando a linha de `profiles` é criada, o banco pede à Brevo o e-mail "Sua conta no Bardo foi criada"
-(migração `20261201010000`). O pedido sai depois que o cadastro é salvo e nunca impede a conta de ser
-criada. Configuração: `docs/supabase-configuracao.md`, seção 4.
+Migração `20261204120000` (decidido em 2026-12-04):
+
+1. Quando a linha de `profiles` é criada, o banco cria um código de 6 números para a conta, guarda a
+   impressão digital dele em `email_confirmations` e pede à Brevo o e-mail "Seu código do Bardo: 123456".
+2. O app manda o que o aluno digitou para `confirm_email_code`. Certo: a conta fica confirmada e sai o
+   e-mail "Sua conta no Bardo foi criada". Errado: gasta uma tentativa. Com 15 minutos ou 5 erros, o
+   código vence e o aluno pede outro.
+3. `resend_email_code` manda um código novo: no máximo 1 por minuto e 10 por dia por conta. Para um
+   e-mail sem conta, responde como se tivesse mandado, sem mandar nada (ninguém descobre quais e-mails
+   têm conta).
+4. Ao entrar, o app pergunta `check_my_email_confirmation`. Conta sem confirmar não entra: vai para a
+   tela do código, e o banco manda um código novo se o antigo venceu.
+5. As contas que já existiam em 2026-12-04 contam como confirmadas.
+6. **Temporário:** `delete_my_account` apaga a conta de quem está conectado e, junto, o perfil, o
+   progresso e o código (botão "Excluir conta (teste)" no menu).
+
+Os e-mails nunca impedem a conta de ser criada: se a Brevo falhar, o aluno toca em "Reenviar código".
+Configuração da Brevo: `docs/supabase-configuracao.md`, seção 4.
 
 ### "Esse nome de usuário já está em uso"
 

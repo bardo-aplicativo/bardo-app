@@ -7,4 +7,7 @@ package app.bardo.account
 interface KnownAccountStore {
     fun load(): UserAccount?
     fun save(account: UserAccount)
+
+    /** Forgets the account: after "Excluir conta" the app opens as on a new phone. */
+    fun clear()
 }

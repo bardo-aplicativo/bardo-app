@@ -13,6 +13,10 @@ enum class AuthFailure {
     INVALID_CODE,
     /** The account exists but its e-mail was not confirmed with the code yet. */
     EMAIL_NOT_CONFIRMED,
+    /** The sign-up code ran out (15 minutes or 5 wrong tries): ask for a new one with "Reenviar código". */
+    CODE_EXPIRED,
+    /** Too many sign-up codes today (10 per account): try again tomorrow. */
+    TOO_MANY_CODES,
     /** No internet, the server did not answer or refused for another reason (e.g. too many tries). */
     UNAVAILABLE,
 }

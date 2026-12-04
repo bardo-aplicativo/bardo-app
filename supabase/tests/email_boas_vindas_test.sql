@@ -1,5 +1,7 @@
--- TEST ONLY. Checks the welcome e-mail (migration 20261201010000) with the fake pg_net and Vault
--- from auth_stub.sql: nothing is really sent. Run with run_tests.sh.
+-- TEST ONLY. Checks the e-mail that goes out at sign-up, with the fake pg_net and Vault from
+-- auth_stub.sql: nothing is really sent. Run with run_tests.sh.
+-- Since 2026-12-04 (migration 20261204120000) the sign-up e-mail carries the confirmation code; the
+-- "Sua conta no Bardo foi criada" e-mail goes out when the code is confirmed (confirmacao_email_test.sql).
 \set ON_ERROR_STOP 1
 
 -- Before the team adds the Brevo secrets: accounts are created and no e-mail is queued.
@@ -11,7 +13,7 @@ do $$ begin
   assert (select count(*) from net.sent) = 0, 'no e-mail without the secrets';
 end $$;
 
--- With the secrets: one e-mail to the new account, with its name, from the verified sender.
+-- With the secrets: one e-mail to the new account, with its name and its code, from the verified sender.
 insert into vault.decrypted_secrets values ('brevo_api_key', 'chave-de-teste'), ('welcome_sender_email', 'remetente@teste.app');
 insert into auth.users (id, email, raw_user_meta_data)
   values ('99999999-9999-9999-9999-999999999999', 'nova.aluna@bardo.app', '{"username": "nova_aluna"}');
@@ -25,7 +27,7 @@ begin
   assert call.headers ->> 'api-key' = 'chave-de-teste', 'with the key from the Vault';
   assert call.body #>> '{to,0,email}' = 'nova.aluna@bardo.app', 'to the new account';
   assert call.body #>> '{sender,email}' = 'remetente@teste.app', 'from the verified sender';
-  assert call.body ->> 'subject' = 'Sua conta no Bardo foi criada', 'subject';
+  assert call.body ->> 'subject' ~ '^Seu código do Bardo: [0-9]{6}$', 'subject with the 6-digit code';
   assert position('Olá, nova_aluna!' in call.body ->> 'htmlContent') > 0, 'greets by user name';
 end $$;
 
@@ -43,7 +45,8 @@ drop function net.http_post(text, jsonb, jsonb, jsonb, int);
 alter function net.http_post_ok(text, jsonb, jsonb, jsonb, int) rename to http_post;
 
 do $$ begin
-  assert not has_function_privilege('anon', 'public.send_welcome_email()', 'execute'), 'visitors cannot call the e-mail function';
+  assert not has_function_privilege('anon', 'public.brevo_send(text, text, text, text, text)', 'execute'), 'visitors cannot send e-mails';
+  assert not exists (select 1 from pg_proc where proname = 'send_welcome_email'), 'old welcome trigger function removed';
 end $$;
 delete from vault.decrypted_secrets;
 \echo 'email_boas_vindas_test.sql: OK'

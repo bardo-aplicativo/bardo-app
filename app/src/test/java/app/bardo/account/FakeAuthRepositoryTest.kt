@@ -132,4 +132,31 @@ class FakeAuthRepositoryTest {
         repository.signOut()
         assertNull(repository.savedSessionEmail())
     }
+
+    @Test
+    fun `an expired sign-up code is told apart from a wrong one`() = runBlocking {
+        val withCode = FakeAuthRepository(delayMillis = 0, requireEmailConfirmation = true)
+        withCode.signUp("aluna_nova", "nova@bardo.app", "violao1")
+        assertEquals(AuthResult.Failure(AuthFailure.CODE_EXPIRED), withCode.confirmSignUp("nova@bardo.app", FakeAuthRepository.EXPIRED_CODE))
+        assertEquals(AuthResult.Failure(AuthFailure.INVALID_CODE), withCode.confirmSignUp("nova@bardo.app", FakeAuthRepository.WRONG_CODE))
+        assertEquals(AuthResult.Failure(AuthFailure.EMAIL_NOT_CONFIRMED), withCode.signIn("nova@bardo.app", "violao1"))
+        assertEquals(AuthResult.Success(), withCode.confirmSignUp("nova@bardo.app", "123456"))
+        assertEquals("aluna_nova", (withCode.signIn("nova@bardo.app", "violao1") as AuthResult.Success).account?.username)
+    }
+
+    @Test
+    fun `deleting the account frees the e-mail and the user name`() = runBlocking {
+        repository.signUp("bardo_o_pombo67", "aluno@bardo.app", "violao1")
+        repository.signIn("aluno@bardo.app", "violao1")
+
+        assertEquals(AuthResult.Success(), repository.deleteAccount())
+
+        assertNull(repository.signedInEmail)
+        assertEquals("bardo_o_pombo67", (repository.signUp("bardo_o_pombo67", "aluno@bardo.app", "outra12") as AuthResult.Success).account?.username)
+    }
+
+    @Test
+    fun `nobody signed in cannot delete an account`() = runBlocking {
+        assertEquals(AuthResult.Failure(AuthFailure.UNAVAILABLE), repository.deleteAccount())
+    }
 }

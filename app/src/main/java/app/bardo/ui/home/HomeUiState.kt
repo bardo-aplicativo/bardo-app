@@ -8,12 +8,20 @@ package app.bardo.ui.home
  * @property menuOpen true while the hamburger menu is on screen.
  * @property signingOut true while "Sair" talks to the server: a second tap does nothing.
  * @property signedOut one-time signal: the account was signed out, go to "Bem vindo de volta".
+ * @property confirmingDelete the TEMPORARY "Excluir conta" asks "Tem certeza?".
+ * @property deleting true while the account is being deleted: a second tap does nothing.
+ * @property accountDeleted one-time signal: the account is gone, go back to the start of sign-up.
+ * @property deleteFailed one-time signal: the server could not delete it (no internet?).
  */
 data class HomeUiState(
     val userName: String? = null,
     val menuOpen: Boolean = false,
     val signingOut: Boolean = false,
     val signedOut: Boolean = false,
+    val confirmingDelete: Boolean = false,
+    val deleting: Boolean = false,
+    val accountDeleted: Boolean = false,
+    val deleteFailed: Boolean = false,
 ) {
     /** The three lines: open the menu if it is closed, close it if it is open. */
     fun toggleMenu() = copy(menuOpen = !menuOpen)
@@ -26,4 +34,14 @@ data class HomeUiState(
 
     /** The session ended: the menu closes and the app leaves the Home. */
     fun finishSignOut() = copy(signingOut = false, signedOut = true, menuOpen = false)
+
+    /** TEMPORARY "Excluir conta": the menu closes and "Tem certeza?" opens. */
+    fun askDelete() = copy(menuOpen = false, confirmingDelete = true)
+
+    fun cancelDelete() = copy(confirmingDelete = false)
+
+    /** "Excluir" in "Tem certeza?". Returns the same state if a deletion is already running. */
+    fun startDelete() = if (deleting) this else copy(confirmingDelete = false, deleting = true)
+
+    fun finishDelete(deleted: Boolean) = copy(deleting = false, accountDeleted = deleted, deleteFailed = !deleted)
 }

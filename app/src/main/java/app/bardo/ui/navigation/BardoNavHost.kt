@@ -11,6 +11,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import app.bardo.ui.auth.AccountCreatedDialog
+import app.bardo.ui.auth.SignUpConfirmedScreen
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
@@ -177,18 +178,18 @@ fun BardoNavHost(navController: NavHostController = rememberNavController()) {
                     val state by vm.state.collectAsState()
                     LaunchedEffect(state.confirmed) {
                         if (!state.confirmed) return@LaunchedEffect
-                        val email = state.email
                         vm.onConfirmedHandled()
-                        // Like the sign-up without confirmation: Entrar 2 with the e-mail and "Conta criada".
-                        loginVm.onSignedUp(email)
+                        // "Cadastro confirmado!" (decided on 2026-12-04); its button goes to Entrar 2.
+                        // The code screen and the sign-up form are done: Back must not return to them.
                         navController.popBackStack(D.CONFIRM_EMAIL, inclusive = true)
-                        if (navController.currentDestination?.route != D.LOGIN) {
-                            navController.navigate(D.LOGIN) {
-                                popUpTo(D.SIGN_UP) { inclusive = true }
-                                launchSingleTop = true
-                            }
+                        navController.popBackStack(D.SIGN_UP, inclusive = true)
+                        navController.navigate(D.SIGN_UP_CONFIRMED) { launchSingleTop = true }
+                    }
+                    LaunchedEffect(state.resendLimit) {
+                        if (state.resendLimit) {
+                            vm.onResendLimitHandled()
+                            showMessage(resources.getString(R.string.confirm_email_too_many))
                         }
-                        accountCreated = true
                     }
                     LaunchedEffect(state.resent) {
                         if (state.resent) {
@@ -210,6 +211,20 @@ fun BardoNavHost(navController: NavHostController = rememberNavController()) {
                         onBack = { navController.popBackStack() },
                     )
                 }
+                composable(D.SIGN_UP_CONFIRMED) { entry ->
+                    val confirmVm: ConfirmEmailViewModel = authViewModel(navController, entry, ConfirmEmailViewModel.Factory)
+                    val loginVm: LoginViewModel = authViewModel(navController, entry, LoginViewModel.Factory)
+                    SignUpConfirmedScreen(
+                        onGoToLogin = {
+                            // Entrar 2 with the e-mail already filled in, like after any sign-up.
+                            loginVm.onSignedUp(confirmVm.state.value.email)
+                            navController.navigate(D.LOGIN) {
+                                popUpTo(D.SIGN_UP_CONFIRMED) { inclusive = true }
+                                launchSingleTop = true
+                            }
+                        },
+                    )
+                }
                 composable(D.LOGIN) { entry ->
                     val vm: LoginViewModel = authViewModel(navController, entry, LoginViewModel.Factory)
                     val forgotVm: ForgotPasswordViewModel = authViewModel(navController, entry, ForgotPasswordViewModel.Factory)
@@ -219,7 +234,8 @@ fun BardoNavHost(navController: NavHostController = rememberNavController()) {
                     LaunchedEffect(state.emailNotConfirmed) {
                         val email = state.emailNotConfirmed ?: return@LaunchedEffect
                         vm.onEmailNotConfirmedHandled()
-                        confirmVm.start(email, codeJustSent = false)
+                        // The sign-in sent a fresh code if the old one ran out, so "Reenviar" waits a minute.
+                        confirmVm.start(email, codeJustSent = true)
                         navController.navigate(D.CONFIRM_EMAIL)
                         showMessage(resources.getString(R.string.confirm_email_needed))
                     }
@@ -351,6 +367,11 @@ fun BardoNavHost(navController: NavHostController = rememberNavController()) {
                     },
                     onTuner = { navController.navigate(D.TUNER) },
                     onSignedOut = { goTo(D.WELCOME_BACK) },
+                    onAccountDeleted = {
+                        showMessage(resources.getString(R.string.delete_account_done))
+                        goTo(D.SIGN_UP_START)
+                    },
+                    onDeleteFailed = { showMessage(resources.getString(R.string.delete_account_failed)) },
                     onLesson = { lesson ->
                         when (lesson) {
                             LessonId.LESSON_3 -> navController.navigate(D.PRACTICE_E_MINOR)

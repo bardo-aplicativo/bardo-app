@@ -38,6 +38,8 @@ fun HomeMenu(
     onItem: (HomeMenuItem) -> Unit,
     onSignOut: () -> Unit,
     modifier: Modifier = Modifier,
+    deleting: Boolean = false,
+    onDeleteAccount: () -> Unit = {},
 ) {
     Column(
         modifier = modifier
@@ -57,6 +59,9 @@ fun HomeMenu(
             MenuRow(R.string.menu_faq, icon = R.drawable.ic_faq, iconWidth = 30.dp, iconHeight = 20.dp) { onItem(HomeMenuItem.FAQ) }
             MenuLine()
             MenuRow(R.string.menu_sign_out, icon = R.drawable.ic_logout, iconWidth = 36.dp, iconHeight = 34.dp, enabled = !signingOut, onClick = onSignOut)
+            // TEMPORARY (decided on 2026-12-04): lets the team test the sign-up code with the same e-mail.
+            MenuLine()
+            MenuRow(R.string.menu_delete_account, enabled = !deleting, onClick = onDeleteAccount)
         }
     }
 }

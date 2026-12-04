@@ -16,6 +16,8 @@ import app.bardo.tutoring.lesson.LessonId
  * @param onSignedOut after "Sair": the app goes to "Bem vindo de volta".
  * @param onLesson a card with a lesson was tapped.
  * @param onTuner the "Afinando o violão" card was tapped.
+ * @param onAccountDeleted after the TEMPORARY "Excluir conta": back to the start of sign-up.
+ * @param onDeleteFailed the account could not be deleted (no internet?).
  */
 @Composable
 fun HomeRoute(
@@ -23,6 +25,8 @@ fun HomeRoute(
     onSignedOut: () -> Unit,
     onLesson: (LessonId) -> Unit,
     onTuner: () -> Unit,
+    onAccountDeleted: () -> Unit = {},
+    onDeleteFailed: () -> Unit = {},
     vm: HomeViewModel = viewModel(factory = HomeViewModel.Factory),
 ) {
     val state by vm.state.collectAsState()
@@ -32,7 +36,22 @@ fun HomeRoute(
             onSignedOut()
         }
     }
+    LaunchedEffect(state.accountDeleted) {
+        if (state.accountDeleted) {
+            vm.onAccountDeletedHandled()
+            onAccountDeleted()
+        }
+    }
+    LaunchedEffect(state.deleteFailed) {
+        if (state.deleteFailed) {
+            vm.onDeleteFailedHandled()
+            onDeleteFailed()
+        }
+    }
     BackHandler(enabled = state.menuOpen) { vm.closeMenu() }
+    if (state.confirmingDelete) {
+        DeleteAccountDialog(onConfirm = vm::confirmDelete, onDismiss = vm::cancelDelete)
+    }
     HomeScreen(
         state = state,
         onMenuClick = vm::toggleMenu,
@@ -42,6 +61,7 @@ fun HomeRoute(
             onMenuItem(item)
         },
         onSignOut = vm::signOut,
+        onDeleteAccount = vm::askDelete,
         onLesson = { vm.closeMenu(); onLesson(it) },
         onTuner = { vm.closeMenu(); onTuner() },
     )
