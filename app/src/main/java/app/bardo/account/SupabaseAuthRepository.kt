@@ -28,9 +28,11 @@ import kotlinx.serialization.json.put
  *   new password and signs out, so the user signs in again with it.
  * - The session stays saved on the phone until "Sair": [savedSessionEmail] lets the app open straight
  *   on the home screen.
- * - Sign-up works with "Confirm email" ON or OFF on Supabase. ON: the server e-mails a code and
- *   [signUp] answers needsEmailConfirmation; [confirmSignUp] checks it. OFF: the account is ready at
- *   once (docs/supabase-configuracao.md).
+ * - Every new account confirms its e-mail with a 6-digit code made by the database and e-mailed by
+ *   Brevo (decided on 2026-12-04, supabase/migrations/20261204120000_codigo_de_confirmacao.sql).
+ *   [confirmSignUp] and [resendSignUpCode] call the database functions [CONFIRM_CODE] and
+ *   [RESEND_CODE]; [signIn] asks [CHECK_CONFIRMATION] and refuses accounts not confirmed yet.
+ *   Supabase's own "Confirm email" must stay OFF: the Bardo code replaces it.
  *
  * Any answer that is not a known error (no internet, too many tries, server down) becomes
  * [AuthFailure.UNAVAILABLE], so the screens never blame the user for a network problem.
@@ -62,7 +64,8 @@ class SupabaseAuthRepository(private val supabase: SupabaseClient) : AuthReposit
                 return@call AuthResult.Failure(AuthFailure.EMAIL_ALREADY_USED)
             }
             signOutQuietly()
-            AuthResult.Success(UserAccount(name, email.trim()), needsEmailConfirmation = waiting != null)
+            // The database made the code and asked Brevo to e-mail it when the account was created.
+            AuthResult.Success(UserAccount(name, email.trim()), needsEmailConfirmation = true)
         }
     }
 
@@ -93,23 +96,32 @@ class SupabaseAuthRepository(private val supabase: SupabaseClient) : AuthReposit
         CredentialRules.checkEmail(email)?.let { return AuthResult.Failure(AuthFailure.INVALID_EMAIL) }
         CredentialRules.checkResetCode(code)?.let { return AuthResult.Failure(AuthFailure.INVALID_CODE) }
         return call {
-            // EMAIL covers the sign-up code (OtpType docs). A right code also signs in: sign out, so
-            // the student signs in on Entrar 2 like everyone else (decided on 2026-12-03).
-            supabase.auth.verifyEmailOtp(
-                type = OtpType.Email.EMAIL,
-                email = email.trim(),
-                token = code.filterNot(Char::isWhitespace),
-            )
-            signOutQuietly()
-            AuthResult.Success()
+            val answer = supabase.postgrest.rpc(
+                CONFIRM_CODE,
+                buildJsonObject {
+                    put("account_email", email.trim())
+                    put("typed_code", code.filterNot(Char::isWhitespace))
+                },
+            ).decodeAs<String>()
+            when (answer) {
+                "confirmed", "already_confirmed" -> AuthResult.Success()
+                "expired" -> AuthResult.Failure(AuthFailure.CODE_EXPIRED)
+                "wrong_code" -> AuthResult.Failure(AuthFailure.INVALID_CODE)
+                else -> AuthResult.Failure(AuthFailure.UNAVAILABLE)
+            }
         }
     }
 
     override suspend fun resendSignUpCode(email: String): AuthResult {
         CredentialRules.checkEmail(email)?.let { return AuthResult.Failure(AuthFailure.INVALID_EMAIL) }
         return call {
-            supabase.auth.resendEmail(OtpType.Email.SIGNUP, email.trim())
-            AuthResult.Success()
+            val answer = supabase.postgrest.rpc(RESEND_CODE, buildJsonObject { put("account_email", email.trim()) }).decodeAs<String>()
+            when (answer) {
+                // "wait": a code went out less than a minute ago and is still on its way.
+                "sent", "wait", "already_confirmed" -> AuthResult.Success()
+                "limit" -> AuthResult.Failure(AuthFailure.TOO_MANY_CODES)
+                else -> AuthResult.Failure(AuthFailure.UNAVAILABLE)
+            }
         }
     }
 
@@ -120,6 +132,17 @@ class SupabaseAuthRepository(private val supabase: SupabaseClient) : AuthReposit
             supabase.auth.signInWith(Email) {
                 this.email = email.trim()
                 this.password = password
+            }
+            // Accounts that have not typed their code yet stay out (a fresh code is sent if needed).
+            val confirmation = try {
+                supabase.postgrest.rpc(CHECK_CONFIRMATION).decodeAs<String>()
+            } catch (e: Exception) {
+                signOutQuietly()
+                throw e
+            }
+            if (confirmation != "confirmed") {
+                signOutQuietly()
+                return@call AuthResult.Failure(AuthFailure.EMAIL_NOT_CONFIRMED)
             }
             val username = supabase.auth.currentUserOrNull()
                 ?.userMetadata?.get(USERNAME_KEY)?.jsonPrimitive?.contentOrNull
@@ -169,6 +192,13 @@ class SupabaseAuthRepository(private val supabase: SupabaseClient) : AuthReposit
         }
     }
 
+    override suspend fun deleteAccount(): AuthResult = call {
+        supabase.postgrest.rpc(DELETE_ACCOUNT)
+        // The account no longer exists, so the server may refuse the sign-out: forget the session here.
+        signOutQuietly()
+        AuthResult.Success()
+    }
+
     /** Runs a server call and turns any error into an [AuthResult.Failure]. */
     private suspend fun call(block: suspend () -> AuthResult): AuthResult = try {
         block()
@@ -185,6 +215,14 @@ class SupabaseAuthRepository(private val supabase: SupabaseClient) : AuthReposit
 
         /** Database function: is this user name still free? */
         const val USERNAME_AVAILABLE = "username_available"
+
+        /** Database functions of the sign-up code (migration 20261204120000). */
+        const val CONFIRM_CODE = "confirm_email_code"
+        const val RESEND_CODE = "resend_email_code"
+        const val CHECK_CONFIRMATION = "check_my_email_confirmation"
+
+        /** Database function of the temporary "Excluir conta". */
+        const val DELETE_ACCOUNT = "delete_my_account"
 
         /** The splash does not wait longer than this for the saved session; after it, nobody is signed in. */
         const val SESSION_LOAD_TIMEOUT_MILLIS = 3000L

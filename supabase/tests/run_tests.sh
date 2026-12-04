@@ -16,17 +16,19 @@ for migration in "$here"/../migrations/*.sql; do
   case "$migration" in *20261130120000_*) "${psql[@]}" -f "$here/contas_antigas.sql";; esac
   "${psql[@]}" -f "$migration"
 done
-# Running the newest migration again does no harm (it may be pasted twice in the dashboard).
+# Running these migrations again does no harm (they may be pasted twice in the dashboard).
 "${psql[@]}" -f "$here/../migrations/20261130120000_nome_de_usuario_unico.sql"
+"${psql[@]}" -f "$here/../migrations/20261204120000_codigo_de_confirmacao.sql"
 # The dashboard script that records the migrations, twice: the second run changes nothing.
 "${psql[@]}" -f "$here/../painel/registrar_migracoes.sql" >/dev/null
 "${psql[@]}" -f "$here/../painel/registrar_migracoes.sql" >/dev/null
-test "$("${psql[@]}" -At -c "select count(*) from supabase_migrations.schema_migrations")" = 4 \
+test "$("${psql[@]}" -At -c "select count(*) from supabase_migrations.schema_migrations")" = 5 \
   && echo "migrations recorded: OK" || { echo "FAIL: migrations not recorded"; exit 1; }
 "${psql[@]}" -f "$here/rls_test.sql"
 "${psql[@]}" -f "$here/resend_test.sql"
 "${psql[@]}" -f "$here/nome_unico_test.sql"
 "${psql[@]}" -f "$here/email_boas_vindas_test.sql"
+"${psql[@]}" -f "$here/confirmacao_email_test.sql"
 "${psql[@]}" -c "set role authenticated; set request.jwt.claim.sub = '22222222-2222-2222-2222-222222222222';
   insert into public.chord_attempts (user_id, chord_id, correct) values ('11111111-1111-1111-1111-111111111111', 'Em', true);" 2>/dev/null \
   && { echo "FAIL: student 2 wrote in student 1's name"; exit 1; } || echo "writing in someone else's name is refused: OK"

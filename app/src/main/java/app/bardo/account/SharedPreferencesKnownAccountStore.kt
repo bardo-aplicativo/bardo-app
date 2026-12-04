@@ -19,6 +19,8 @@ class SharedPreferencesKnownAccountStore(context: Context) : KnownAccountStore {
         putString(KEY_EMAIL, account.email)
     }
 
+    override fun clear() = preferences.edit { clear() }
+
     private companion object {
         const val FILE_NAME = "known_account"
         const val KEY_USERNAME = "username"

@@ -19,9 +19,10 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
- * "Confirme seu e-mail" (decided on 2026-12-03): after "Criar conta", when the server asks for it, the
- * student types the code from the e-mail. A right code goes to Entrar 2, like the sign-up always did.
- * "Reenviar código" waits [resendWaitSeconds] between tries, the limit of the server.
+ * "Confirme seu e-mail" (decided on 2026-12-03, code made by the database since 2026-12-04): after
+ * "Criar conta" the student types the 6-digit code from the e-mail; the 6th digit sends it at once.
+ * A right code shows "Cadastro confirmado!", then Entrar 2. "Reenviar código" waits
+ * [resendWaitSeconds] between tries, the limit of the server.
  */
 class ConfirmEmailViewModel(
     private val authRepository: AuthRepository,
@@ -43,7 +44,13 @@ class ConfirmEmailViewModel(
         if (codeJustSent) startCountdown()
     }
 
-    fun onCodeChange(code: String) = _state.update { it.copy(code = code, codeProblem = null) }
+    /** Keeps only digits, at most [CredentialRules.RESET_CODE_LENGTH]; the last digit sends the code. */
+    fun onCodeChange(code: String) {
+        val digits = code.filter(Char::isDigit).take(CredentialRules.RESET_CODE_LENGTH)
+        val before = _state.value.code
+        _state.update { it.copy(code = digits, codeProblem = null) }
+        if (digits.length == CredentialRules.RESET_CODE_LENGTH && digits != before) confirm()
+    }
 
     /** "Confirmar". */
     fun confirm() {
@@ -62,6 +69,8 @@ class ConfirmEmailViewModel(
                     result is AuthResult.Success -> it.copy(isLoading = false, confirmed = true)
                     result is AuthResult.Failure && result.reason == AuthFailure.INVALID_CODE ->
                         it.copy(isLoading = false, codeProblem = ResetCodeProblem.WRONG)
+                    result is AuthResult.Failure && result.reason == AuthFailure.CODE_EXPIRED ->
+                        it.copy(isLoading = false, codeProblem = ResetCodeProblem.EXPIRED)
                     else -> it.copy(isLoading = false, unavailable = true)
                 }
             }
@@ -75,7 +84,15 @@ class ConfirmEmailViewModel(
         _state.update { it.copy(resending = true) }
         viewModelScope.launch {
             val result = authRepository.resendSignUpCode(current.email)
-            _state.update { it.copy(resending = false, resent = result is AuthResult.Success, unavailable = result !is AuthResult.Success) }
+            val limit = result is AuthResult.Failure && result.reason == AuthFailure.TOO_MANY_CODES
+            _state.update {
+                when {
+                    // The old code stops working: start the boxes again.
+                    result is AuthResult.Success -> it.copy(resending = false, resent = true, code = "", codeProblem = null)
+                    limit -> it.copy(resending = false, resendLimit = true)
+                    else -> it.copy(resending = false, unavailable = true)
+                }
+            }
             if (result is AuthResult.Success) startCountdown()
         }
     }
@@ -95,10 +112,12 @@ class ConfirmEmailViewModel(
 
     fun onUnavailableHandled() = _state.update { it.copy(unavailable = false) }
 
+    fun onResendLimitHandled() = _state.update { it.copy(resendLimit = false) }
+
     fun onConfirmedHandled() = _state.update { it.copy(confirmed = false, code = "") }
 
     companion object {
-        /** Supabase sends at most about one e-mail per minute to the same address. */
+        /** The database sends at most one code per minute to the same account. */
         const val RESEND_WAIT_SECONDS = 60
 
         val Factory = viewModelFactory {

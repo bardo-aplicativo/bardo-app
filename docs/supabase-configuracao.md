@@ -8,24 +8,23 @@ Mexer nestas configurações é zona protegida (Integração): avise no canal an
 ## O que já funciona sem configurar nada
 
 - Criar conta, entrar e sair, **desde que** o passo 1 abaixo esteja feito.
+- O código de confirmação do cadastro, **desde que** a chave da Brevo esteja no Vault (passo 4).
 
-## 1. Confirmação do e-mail no cadastro: desligada até o passo 3 estar pronto
+## 1. Confirmação do e-mail no cadastro: "Confirm email" sempre desligado
 
-O app funciona dos dois jeitos (decidido em 2026-12-03):
+Desde 2026-12-04, o código de 6 números do cadastro é do **próprio Bardo**: o banco cria um código para
+cada conta nova, guarda só uma "impressão digital" dele e pede à Brevo para mandar o e-mail (migração
+`20261204120000`, explicada em `docs/banco-de-dados.md`). Não precisa configurar nada no painel além da
+chave da Brevo no Vault (passo 4).
 
-- **Confirm email desligado:** a conta funciona assim que é criada, e o aluno vai direto para o login.
-- **Confirm email ligado:** depois de "Criar conta", o app abre **"Confirme seu e-mail"** e pede o código
-  de 6 números que o Supabase mandou. Com o código certo, o aluno vai para o login.
-
-**Não ligue antes do passo 3.** Pelo serviço de e-mail padrão do Supabase, o código não chega para quem
-não é da equipe, e o aluno ficaria preso no cadastro. Enquanto isso, deixe desligado:
+Por isso, o **Confirm email** do Supabase tem que ficar **desligado**. Ligado, o Supabase mandaria um
+segundo código, que o app não usa, e o aluno não conseguiria entrar antes de confirmar pelos dois.
+Para conferir:
 
 1. No painel, abra **Authentication** (ícone de pessoas, na barra da esquerda).
 2. Clique em **Sign In / Providers** e depois em **Email**.
-3. Desligue **Confirm email**.
-4. Clique em **Save**.
-
-Para **ligar**, siga o passo 5, no fim deste arquivo.
+3. Deixe **Confirm email** desligado.
+4. Clique em **Save**, se mudou algo.
 
 ## 2. Deixar o código com 6 números (obrigatório)
 
@@ -86,30 +85,11 @@ Se a Brevo pedir para ativar o envio de e-mails transacionais da conta nova, sig
 **Bônus:** a mesma conta da Brevo pode virar o servidor de e-mail do login (passo 3), o que faz chegar
 o e-mail de redefinir senha. Isso é outra mudança e ainda não foi feita.
 
-## 5. Ligar a confirmação do e-mail no cadastro (depois do passo 3)
+## 5. Confirmação do e-mail no cadastro: substituída pelo código do Bardo
 
-Faça **nesta ordem**. Se ligar a confirmação antes de o e-mail chegar, ninguém consegue criar conta.
-
-1. **Servidor de e-mail (SMTP) com a Brevo.** Com a conta da Brevo do passo 4:
-   1. Na Brevo, abra **SMTP & API → SMTP** e anote o **servidor** (normalmente `smtp-relay.brevo.com`),
-      a **porta** (`587`), o **login** e a **chave SMTP** (gere uma nova, se precisar). A chave SMTP é
-      secreta: não cole no chat, no GitHub nem no app.
-   2. No Supabase, abra **Authentication → Emails → SMTP Settings** e ligue **Enable Custom SMTP**.
-   3. Preencha com os dados da Brevo. Em **Sender email**, use o e-mail de remetente verificado na Brevo
-      (o mesmo do passo 4); em **Sender name**, `Bardo`.
-   4. Clique em **Save**.
-2. **Modelo do e-mail com o código.** Em **Authentication → Emails → Templates → Confirm signup**, troque
-   o texto para mostrar o código com `{{ .Token }}`. Por exemplo:
-   `<h2>Confirme seu e-mail no Bardo</h2><p>Seu código é: <strong>{{ .Token }}</strong></p><p>Digite esse código no app para terminar o cadastro.</p>`
-   Salve. Aproveite e faça o mesmo em **Reset Password** (passo 3).
-3. **Teste com um e-mail seu** antes de ligar para todo mundo: com a confirmação ainda desligada, peça
-   "Esqueci a senha" no app e veja se o código chega. Se chegar, o SMTP está certo.
-4. **Ligue a confirmação:** **Authentication → Sign In / Providers → Email**, ligue **Confirm email** e
-   clique em **Save**. Confira que **Email OTP Length** continua **6** (passo 2).
-5. **Teste no app:** crie uma conta nova, digite o código que chegar e entre pelo login.
-
-**Para desligar de novo** (se algo der errado): desligue **Confirm email**. O app volta sozinho ao
-cadastro sem código, sem precisar de versão nova.
+Até 2026-12-03, a ideia era ligar o **Confirm email** do Supabase com a Brevo como servidor de e-mail
+(SMTP). Em 2026-12-04 a equipe decidiu que o próprio banco cria e confere o código (passo 1): **não ligue
+o Confirm email**. A Brevo como SMTP continua útil só para o e-mail de "Esqueci a senha" (passo 3).
 
 ## Chaves
 

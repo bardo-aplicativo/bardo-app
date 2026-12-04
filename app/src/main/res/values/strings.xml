@@ -60,8 +60,15 @@
     <string name="reset_code_label">Código do e-mail</string>
     <string name="reset_code_placeholder">000000</string>
     <string name="confirm_email_title">Confirme seu e-mail</string>
-    <string name="confirm_email_body">Enviamos um código de %1$d números para %2$s. Digite o código para terminar o seu cadastro.</string>
-    <string name="confirm_email_code_wrong">Código errado ou vencido. Toque em “Reenviar código” para receber outro.</string>
+    <string name="confirm_email_headline">Enviamos um código para o seu e-mail</string>
+    <string name="confirm_email_body">Digite os %1$d números que enviamos para %2$s.</string>
+    <string name="confirm_email_code_description">Código de %1$d números</string>
+    <string name="confirm_email_code_wrong">Código errado. Confira os números e tente de novo.</string>
+    <string name="confirm_email_code_expired">Esse código não vale mais. Toque em “Reenviar código” para receber outro.</string>
+    <string name="confirm_email_too_many">Você já pediu muitos códigos hoje. Tente de novo amanhã.</string>
+    <string name="sign_up_confirmed_title">Cadastro confirmado!</string>
+    <string name="sign_up_confirmed_message">Seu e-mail foi confirmado e sua conta está pronta. Agora é só entrar com o seu e-mail e a senha que você escolheu.</string>
+    <string name="sign_up_confirmed_go_to_login">Ir para o login</string>
     <string name="confirm_email_resend">Reenviar código</string>
     <string name="confirm_email_resend_wait">Reenviar código em %1$d s</string>
     <string name="confirm_email_resent">Enviamos um novo código. Confira também a caixa de spam.</string>
@@ -203,6 +210,14 @@
     <string name="menu_library">Biblioteca</string>
     <string name="menu_faq">Perguntas frequentes</string>
     <string name="menu_sign_out">Sair</string>
+    <!-- TEMPORARY (2026-12-04): to test the sign-up code with the same e-mail. -->
+    <string name="menu_delete_account">Excluir conta (teste)</string>
+    <string name="delete_account_title">Excluir a sua conta?</string>
+    <string name="delete_account_message">A conta, o progresso nas aulas e as respostas guardadas neste celular serão apagados. Não dá para desfazer.</string>
+    <string name="delete_account_confirm">Excluir</string>
+    <string name="delete_account_cancel">Cancelar</string>
+    <string name="delete_account_done">Conta excluída.</string>
+    <string name="delete_account_failed">Não deu para excluir a conta agora. Confira a internet e tente de novo.</string>
     <string name="menu_item_soon">%1$s chega em breve.</string>
 
     <!-- Tuner (Figma "Afinador": nodes 481:149, 520:184, 522:202, 522:227) -->

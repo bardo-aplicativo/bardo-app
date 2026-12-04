@@ -72,13 +72,14 @@ fun HomeScreen(
     onMenuDismiss: () -> Unit,
     onMenuItem: (HomeMenuItem) -> Unit,
     onSignOut: () -> Unit,
+    onDeleteAccount: () -> Unit = {},
     modifier: Modifier = Modifier,
     onLesson: (LessonId) -> Unit = {},
     onTuner: () -> Unit = {},
 ) {
     Column(modifier.fillMaxSize().background(MaterialTheme.colorScheme.tertiary)) {
         HomeTopBar(menuOpen = state.menuOpen, onMenuClick = onMenuClick)
-        HomeBody(state, onMenuDismiss, onMenuItem, onSignOut, onLesson, onTuner, Modifier.fillMaxWidth().weight(1f))
+        HomeBody(state, onMenuDismiss, onMenuItem, onSignOut, onDeleteAccount, onLesson, onTuner, Modifier.fillMaxWidth().weight(1f))
     }
 }
 
@@ -89,6 +90,7 @@ private fun HomeBody(
     onMenuDismiss: () -> Unit,
     onMenuItem: (HomeMenuItem) -> Unit,
     onSignOut: () -> Unit,
+    onDeleteAccount: () -> Unit,
     onLesson: (LessonId) -> Unit,
     onTuner: () -> Unit,
     modifier: Modifier = Modifier,
@@ -119,7 +121,7 @@ private fun HomeBody(
             enter = slideInHorizontally(tween(MENU_ENTER_MILLIS)) { -it } + fadeIn(tween(MENU_ENTER_MILLIS)),
             exit = slideOutHorizontally(tween(MENU_EXIT_MILLIS)) { -it } + fadeOut(tween(MENU_EXIT_MILLIS)),
         ) {
-            HomeMenu(signingOut = state.signingOut, onItem = onMenuItem, onSignOut = onSignOut)
+            HomeMenu(signingOut = state.signingOut, onItem = onMenuItem, onSignOut = onSignOut, deleting = state.deleting, onDeleteAccount = onDeleteAccount)
         }
     }
 }

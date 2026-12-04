@@ -13,9 +13,11 @@ data class ConfirmEmailUiState(
     val resending: Boolean = false,
     /** One-shot signal: a new code was sent; the app shows a message and calls onResentHandled. */
     val resent: Boolean = false,
+    /** One-shot signal: 10 codes today already; the app shows a message and calls onResendLimitHandled. */
+    val resendLimit: Boolean = false,
     /** One-shot signal: the server could not be reached; the app shows a message and calls onUnavailableHandled. */
     val unavailable: Boolean = false,
-    /** One-shot signal: the e-mail is confirmed; the app moves on to Entrar 2 and calls onConfirmedHandled. */
+    /** One-shot signal: the e-mail is confirmed; the app shows "Cadastro confirmado!" and calls onConfirmedHandled. */
     val confirmed: Boolean = false,
 ) {
     val canResend: Boolean get() = resendInSeconds == 0 && !resending

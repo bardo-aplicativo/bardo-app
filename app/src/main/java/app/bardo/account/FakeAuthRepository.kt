@@ -17,7 +17,9 @@ import kotlinx.coroutines.delay
  * - accounts live only in memory, so they disappear with the object;
  * - [signedInEmail] tells which account is signed in, so tests can check "Sair";
  * - with [requireEmailConfirmation], a new account must be confirmed with a code (any code but
- *   [WRONG_CODE]) before it signs in; until then sign-in answers [AuthFailure.EMAIL_NOT_CONFIRMED].
+ *   [WRONG_CODE] and [EXPIRED_CODE]) before it signs in; until then sign-in answers
+ *   [AuthFailure.EMAIL_NOT_CONFIRMED];
+ * - [deleteAccount] removes the signed-in account, so the same e-mail can sign up again.
  *
  * Every call waits [delayMillis] to imitate the network, so the loading state shows on screen.
  */
@@ -53,6 +55,7 @@ class FakeAuthRepository(
 
     override suspend fun confirmSignUp(email: String, code: String): AuthResult {
         delay(delayMillis)
+        if (code.trim() == EXPIRED_CODE) return AuthResult.Failure(AuthFailure.CODE_EXPIRED)
         if (CredentialRules.checkResetCode(code) != null || code.trim() == WRONG_CODE) {
             return AuthResult.Failure(AuthFailure.INVALID_CODE)
         }
@@ -90,6 +93,14 @@ class FakeAuthRepository(
         signedInEmail = null
     }
 
+    override suspend fun deleteAccount(): AuthResult {
+        delay(delayMillis)
+        val email = signedInEmail ?: return AuthResult.Failure(AuthFailure.UNAVAILABLE)
+        accounts.remove(key(email))
+        signedInEmail = null
+        return AuthResult.Success()
+    }
+
     override suspend fun sendPasswordReset(email: String): AuthResult {
         delay(delayMillis)
         return if (CredentialRules.checkEmail(email) == null) {
@@ -114,6 +125,9 @@ class FakeAuthRepository(
     companion object {
         /** The only well-formed code the fake refuses, to test the "código errado" message. */
         const val WRONG_CODE = "000000"
+
+        /** The well-formed sign-up code the fake treats as run out (15 minutes or 5 tries). */
+        const val EXPIRED_CODE = "999999"
     }
 
     private fun key(email: String) = email.trim().lowercase()
