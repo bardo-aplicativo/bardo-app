@@ -1,0 +1,56 @@
+package app.bardo.ui.components
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+
+/**
+ * Lying down (wider than tall), [start] and [end] sit side by side, each scrolling on its own.
+ * Standing, they are one column, [start] first. Used by the lesson screens, which open in landscape.
+ */
+@Composable
+fun AdaptivePanes(
+    modifier: Modifier = Modifier,
+    spacing: Dp = 16.dp,
+    start: @Composable ColumnScope.() -> Unit,
+    end: @Composable ColumnScope.() -> Unit,
+) {
+    BoxWithConstraints(modifier) {
+        if (maxWidth > maxHeight) {
+            Row(Modifier.fillMaxSize().testTag(TWO_PANES_TAG), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+                Column(
+                    Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(spacing),
+                    content = start,
+                )
+                Column(
+                    Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(spacing),
+                    content = end,
+                )
+            }
+        } else {
+            Column(
+                Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(spacing),
+            ) {
+                start()
+                end()
+            }
+        }
+    }
+}
+
+/** Marks the side-by-side layout, for the screen tests. */
+const val TWO_PANES_TAG = "two_panes"

@@ -1,6 +1,7 @@
 package app.bardo.ui.home
 
 import app.bardo.R
+import app.bardo.tutoring.lesson.LessonId
 
 /**
  * The cards of the Home, copied from the Figma drawing (node 656:618), decided on 2026-12-01.
@@ -15,15 +16,18 @@ object HomeCatalog {
         HomeModule(
             R.string.home_module_1,
             listOf(
-                HomeLessonCard(R.string.home_level_basic, R.string.home_lesson_tuning, done = 1, total = 1),
-                HomeLessonCard(R.string.home_level_basic, R.string.home_lesson_parts, done = 1, total = 3),
-                HomeLessonCard(R.string.home_level_basic, R.string.home_lesson_strings_frets_fingers, done = 1, total = 2),
+                // Decided on 2026-12-01: this card opens the tuner.
+                HomeLessonCard(R.string.home_level_basic, R.string.home_lesson_tuning, done = 1, total = 1, opensTuner = true),
+                // Decided on 2026-12-01: these two cards open lessons 1 and 2.
+                HomeLessonCard(R.string.home_level_basic, R.string.home_lesson_parts, done = 1, total = 3, opens = LessonId.LESSON_1),
+                HomeLessonCard(R.string.home_level_basic, R.string.home_lesson_strings_frets_fingers, done = 1, total = 2, opens = LessonId.LESSON_2),
             ),
         ),
         HomeModule(
             R.string.home_module_2,
             listOf(
-                HomeLessonCard(R.string.home_level_basic, R.string.home_lesson_minor_chords, done = 1, total = 4),
+                // Decided on 2026-12-01: this card opens lesson 3 (Mi menor).
+                HomeLessonCard(R.string.home_level_basic, R.string.home_lesson_minor_chords, done = 1, total = 4, opens = LessonId.LESSON_3),
                 HomeLessonCard(R.string.home_level_intermediate, R.string.home_lesson_major_chords, done = 1, total = 6),
                 HomeLessonCard(R.string.home_level_intermediate, R.string.home_lesson_seventh_chords, done = 1, total = 5),
             ),

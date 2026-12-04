@@ -15,6 +15,7 @@ internal object SupabaseErrors {
         "email_address_invalid", "validation_failed" -> AuthFailure.INVALID_EMAIL
         "weak_password", "same_password" -> AuthFailure.INVALID_PASSWORD
         "otp_expired", "otp_disabled", "bad_jwt", "session_not_found" -> AuthFailure.INVALID_CODE
+        "email_not_confirmed" -> AuthFailure.EMAIL_NOT_CONFIRMED
         else -> AuthFailure.UNAVAILABLE
     }
 }

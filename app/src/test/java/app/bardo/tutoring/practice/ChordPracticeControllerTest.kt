@@ -2,6 +2,7 @@ package app.bardo.tutoring.practice
 
 import app.bardo.domain.ChordCatalog
 import app.bardo.domain.GuitarString
+import app.bardo.domain.audio.MicrophoneError
 import app.bardo.domain.audio.PitchDetector
 import app.bardo.domain.audio.PitchReading
 import app.bardo.learner.ChordAttempt
@@ -159,5 +160,27 @@ class ChordPracticeControllerTest {
         assertEquals(0, state.currentIndex)
         assertTrue(state.strings.all { it.feedback == null })
         assertNull(state.summary)
+    }
+
+    @Test
+    fun `a busy microphone shows the error and trying again goes on from the same string`() {
+        practice.start()
+        pluck(expected(0)); practice.next()
+        mic.listener!!.onError(MicrophoneError.MIC_BUSY)
+        assertEquals(MicrophoneError.MIC_BUSY, state.micError)
+        assertEquals(Phase.IDLE, state.phase)
+        practice.start()
+        assertNull(state.micError)
+        assertEquals(Phase.LISTENING, state.phase)
+        assertEquals(1, state.currentIndex)
+        pluck(expected(1))
+        assertEquals(StringFeedback.CORRECT, state.strings[1].feedback)
+    }
+
+    @Test
+    fun `a denied microphone is reported as such`() {
+        practice.start()
+        mic.listener!!.onError(MicrophoneError.PERMISSION_DENIED)
+        assertEquals(MicrophoneError.PERMISSION_DENIED, state.micError)
     }
 }

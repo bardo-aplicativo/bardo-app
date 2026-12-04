@@ -9,9 +9,11 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import app.bardo.R
+import app.bardo.tutoring.lesson.LessonId
 import app.bardo.ui.theme.BardoTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -30,6 +32,8 @@ class HomeScreenTest {
 
     private var signOuts = 0
     private val itemsTapped = mutableListOf<HomeMenuItem>()
+    private val lessonsOpened = mutableListOf<LessonId>()
+    private var tunerOpened = 0
 
     /** The Home with its menu working as in the app (the state lives here instead of a ViewModel). */
     private fun showHome(userName: String?) = rule.setContent {
@@ -41,6 +45,8 @@ class HomeScreenTest {
                 onMenuDismiss = { state = state.closeMenu() },
                 onMenuItem = { state = state.closeMenu(); itemsTapped += it },
                 onSignOut = { signOuts++ },
+                onLesson = { lessonsOpened += it },
+                onTuner = { tunerOpened++ },
             )
         }
     }
@@ -82,9 +88,39 @@ class HomeScreenTest {
     fun anItemWithoutScreenIsReportedAndClosesTheMenu() {
         showHome("bardo_o_pombo67")
         rule.onNodeWithContentDescription(text(R.string.home_open_menu)).performClick()
+        rule.onNodeWithText(text(R.string.menu_library)).performClick()
+        assertEquals(listOf(HomeMenuItem.LIBRARY), itemsTapped)
+        rule.waitForIdle()
+        rule.onNodeWithText(text(R.string.menu_library)).assertDoesNotExist()
+    }
+
+    @Test
+    fun theMinorChordsCardOpensLesson3() {
+        showHome("bardo_o_pombo67")
+        rule.onNodeWithText(text(R.string.home_lesson_minor_chords)).performScrollTo().performClick()
+        assertEquals(listOf(LessonId.LESSON_3), lessonsOpened)
+    }
+
+    @Test
+    fun aCardWithoutLessonIsStillOnlyADrawing() {
+        showHome("bardo_o_pombo67")
+        rule.onNodeWithText(text(R.string.home_lesson_major_chords)).performScrollTo().performClick()
+        assertEquals(emptyList<LessonId>(), lessonsOpened)
+    }
+
+    @Test
+    fun theTuningCardOpensTheTuner() {
+        showHome("bardo_o_pombo67")
+        rule.onNodeWithText(text(R.string.home_lesson_tuning)).performScrollTo().performClick()
+        assertEquals(1, tunerOpened)
+        assertEquals(emptyList<LessonId>(), lessonsOpened)
+    }
+
+    @Test
+    fun theTunerItemInTheMenuIsReported() {
+        showHome("bardo_o_pombo67")
+        rule.onNodeWithContentDescription(text(R.string.home_open_menu)).performClick()
         rule.onNodeWithText(text(R.string.menu_tuner)).performClick()
         assertEquals(listOf(HomeMenuItem.TUNER), itemsTapped)
-        rule.waitForIdle()
-        rule.onNodeWithText(text(R.string.menu_tuner)).assertDoesNotExist()
     }
 }

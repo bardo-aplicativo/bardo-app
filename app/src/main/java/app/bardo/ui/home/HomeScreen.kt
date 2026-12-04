@@ -54,6 +54,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.bardo.R
+import app.bardo.tutoring.lesson.LessonId
 
 /** How long the menu takes to come in and to go away: short, so the animation stays subtle. */
 private const val MENU_ENTER_MILLIS = 250
@@ -72,10 +73,12 @@ fun HomeScreen(
     onMenuItem: (HomeMenuItem) -> Unit,
     onSignOut: () -> Unit,
     modifier: Modifier = Modifier,
+    onLesson: (LessonId) -> Unit = {},
+    onTuner: () -> Unit = {},
 ) {
     Column(modifier.fillMaxSize().background(MaterialTheme.colorScheme.tertiary)) {
         HomeTopBar(menuOpen = state.menuOpen, onMenuClick = onMenuClick)
-        HomeBody(state, onMenuDismiss, onMenuItem, onSignOut, Modifier.fillMaxWidth().weight(1f))
+        HomeBody(state, onMenuDismiss, onMenuItem, onSignOut, onLesson, onTuner, Modifier.fillMaxWidth().weight(1f))
     }
 }
 
@@ -86,10 +89,12 @@ private fun HomeBody(
     onMenuDismiss: () -> Unit,
     onMenuItem: (HomeMenuItem) -> Unit,
     onSignOut: () -> Unit,
+    onLesson: (LessonId) -> Unit,
+    onTuner: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Box(modifier) {
-        HomeContent(userName = state.userName ?: stringResource(R.string.default_user_name))
+        HomeContent(userName = state.userName ?: stringResource(R.string.default_user_name), onLesson = onLesson, onTuner = onTuner)
 
         // Darkens the Home behind the open menu; a tap on it closes the menu.
         AnimatedVisibility(
@@ -167,7 +172,7 @@ private fun MenuButton(open: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
-private fun HomeContent(userName: String) {
+private fun HomeContent(userName: String, onLesson: (LessonId) -> Unit, onTuner: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -200,7 +205,14 @@ private fun HomeContent(userName: String) {
                     style = MaterialTheme.typography.headlineSmall,
                     color = MaterialTheme.colorScheme.inverseOnSurface,
                 )
-                module.lessons.forEach { LessonCard(it) }
+                module.lessons.forEach { card ->
+                    val onOpen: (() -> Unit)? = when {
+                        card.opens != null -> { { onLesson(card.opens) } }
+                        card.opensTuner -> onTuner
+                        else -> null
+                    }
+                    LessonCard(card, onOpen)
+                }
             }
         }
     }
@@ -224,15 +236,20 @@ private fun DashedDivider() {
     }
 }
 
-/** Figma "Group 32": one lesson card. Only a drawing for now: tapping it does nothing. */
+/**
+ * Figma "Group 32": one lesson card. A card with a lesson or the tuner ([onOpen]) opens it when
+ * tapped; the others are only a drawing for now.
+ */
 @Composable
-private fun LessonCard(card: HomeLessonCard) {
+private fun LessonCard(card: HomeLessonCard, onOpen: (() -> Unit)?) {
+    val openLabel = stringResource(R.string.home_open_lesson)
     Column(
         Modifier
             .fillMaxWidth()
             .height(257.dp)
             .clip(RoundedCornerShape(32.dp))
-            .background(MaterialTheme.colorScheme.tertiaryContainer),
+            .background(MaterialTheme.colorScheme.tertiaryContainer)
+            .then(if (onOpen != null) Modifier.clickable(role = Role.Button, onClickLabel = openLabel, onClick = onOpen) else Modifier),
     ) {
         LessonPhoto(card.photo)
         Column(Modifier.padding(start = 17.dp, top = 10.dp, end = 17.dp)) {

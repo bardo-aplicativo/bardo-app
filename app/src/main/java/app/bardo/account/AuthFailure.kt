@@ -9,8 +9,10 @@ enum class AuthFailure {
     EMAIL_ALREADY_USED,
     /** Another account already has this user name. */
     USERNAME_TAKEN,
-    /** The code from the "redefinir senha" e-mail is wrong or expired. */
+    /** The code from the e-mail ("redefinir senha" or "confirme seu e-mail") is wrong or expired. */
     INVALID_CODE,
+    /** The account exists but its e-mail was not confirmed with the code yet. */
+    EMAIL_NOT_CONFIRMED,
     /** No internet, the server did not answer or refused for another reason (e.g. too many tries). */
     UNAVAILABLE,
 }

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Traced from the Figma tuner picture (node 518:161) by tools/trace_headstock.py. Peg of string 6 (tinted by the app). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="348dp" android:height="522dp" android:viewportWidth="348" android:viewportHeight="522">
+<path android:fillColor="#FFF6B810" android:fillType="evenOdd" android:pathData="M34.94,297.97L33.19,298.45L31.51,300.07L29.05,303.81L24.73,312.31L21.66,316.66L19.94,317.94L7.06,324.52L3.7,327.81L3.15,328.81L2.97,330.06L3.21,331.44L4.12,333.31L5.01,334.54L6.07,335.49L10.06,338.09L13.31,339.69L16.31,340.74L20.93,343.06L22.1,343.9L22.94,345.07L25.32,349.81L26.98,354.06L29.61,358.06L33.06,361.47L34.19,361.95L35.69,362.05L37.06,361.89L38.06,361.39L41.39,358.06L47.93,345.31L48.9,343.9L50.19,342.99L63.19,336.3L65.54,334.06L66.62,332.69L67,331.56L67.06,329.56L66.89,327.94L66.3,326.9L61.81,323.43L54.06,319.48L50.56,318.2L48.34,316.66L46.8,314.44L45.52,310.94L41.48,303.06L37.31,298.8L36.19,298.15Z"/>
+</vector>

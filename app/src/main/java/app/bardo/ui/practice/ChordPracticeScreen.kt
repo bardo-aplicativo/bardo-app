@@ -45,12 +45,13 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.bardo.R
 import app.bardo.tutoring.lesson.LessonVideo
+import app.bardo.ui.components.AdaptivePanes
+import app.bardo.ui.components.YouTubeVideoPlayer
 import app.bardo.tutoring.practice.ChordPracticeState
 import app.bardo.tutoring.practice.ChordPracticeState.Phase
 import app.bardo.tutoring.practice.PracticeStringState
 import app.bardo.tutoring.practice.StringFeedback
 import app.bardo.ui.components.MasteryBandLabel
-import app.bardo.ui.components.YouTubeVideoPlayer
 
 /**
  * Lesson 3, step 4: Mi menor string by string. PROVISIONAL screen with theme tokens only, until the
@@ -99,6 +100,7 @@ fun ChordPracticeRoute(vm: ChordPracticeViewModel = viewModel(factory = ChordPra
         onRepeat = vm::repeat,
         onSkip = vm::skip,
         onTryAgain = { vm.restart(); if (hasMic && !videoVisible) vm.start() },
+        onRetryMic = vm::start,
         videoVisible = videoVisible,
         onToggleVideo = { videoVisible = !videoVisible },
     )
@@ -115,46 +117,46 @@ fun ChordPracticeScreen(
     onRepeat: () -> Unit,
     onSkip: () -> Unit,
     onTryAgain: () -> Unit,
+    onRetryMic: () -> Unit = {},
     videoVisible: Boolean = false,
     onToggleVideo: () -> Unit = {},
 ) {
     Surface(Modifier.fillMaxSize()) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .safeDrawingPadding()
-                .verticalScroll(rememberScrollState())
-                .padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            Text(stringResource(R.string.practice_title, state.chordSymbol), style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.tertiary)
-            Text(stringResource(R.string.practice_instructions), style = MaterialTheme.typography.bodyLarge)
+        AdaptivePanes(
+            modifier = Modifier.fillMaxSize().safeDrawingPadding().padding(20.dp),
+            start = {
+                Text(stringResource(R.string.practice_title, state.chordSymbol), style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.tertiary)
+                Text(stringResource(R.string.practice_instructions), style = MaterialTheme.typography.bodyLarge)
 
-            OutlinedButton(onClick = onToggleVideo, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(if (videoVisible) R.string.practice_video_hide else R.string.practice_video_show))
-            }
-            if (videoVisible) {
-                Text(stringResource(R.string.practice_video_mic_paused), style = MaterialTheme.typography.bodyMedium)
-                YouTubeVideoPlayer(
-                    videoId = LessonVideo.E_MINOR_CHORD.youtubeId,
-                    title = stringResource(R.string.video_title_e_minor_chord),
-                )
-            }
+                OutlinedButton(onClick = onToggleVideo, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(if (videoVisible) R.string.practice_video_hide else R.string.practice_video_show))
+                }
+                if (videoVisible) {
+                    Text(stringResource(R.string.practice_video_mic_paused), style = MaterialTheme.typography.bodyMedium)
+                    YouTubeVideoPlayer(
+                        videoId = LessonVideo.E_MINOR_CHORD.youtubeId,
+                        title = stringResource(R.string.video_title_e_minor_chord),
+                    )
+                }
 
-            if (!hasMic) {
-                Text(stringResource(if (micDenied) R.string.practice_mic_denied else R.string.practice_mic_needed), style = MaterialTheme.typography.bodyLarge)
-                Button(onClick = onAllowMic, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.practice_mic_allow)) }
-            }
+                if (!hasMic) {
+                    Text(stringResource(if (micDenied) R.string.practice_mic_denied else R.string.practice_mic_needed), style = MaterialTheme.typography.bodyLarge)
+                    Button(onClick = onAllowMic, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.practice_mic_allow)) }
+                }
 
-            state.strings.forEachIndexed { i, string ->
-                StringRow(string, isCurrent = i == state.currentIndex)
-            }
+                state.strings.forEachIndexed { i, string ->
+                    StringRow(string, isCurrent = i == state.currentIndex)
+                }
+            },
+            end = {
+                state.micError?.let { MicrophoneErrorMessage(it, onAllowMic, onRetryMic) }
 
-            val current = state.current
-            if (hasMic && current != null) CurrentString(state, current, onNext, onRepeat, onSkip)
+                val current = state.current
+                if (hasMic && !videoVisible && state.micError == null && current != null) CurrentString(state, current, onNext, onRepeat, onSkip)
 
-            state.summary?.let { Summary(it, onTryAgain) }
-        }
+                state.summary?.let { Summary(it, onTryAgain) }
+            },
+        )
     }
 }
 

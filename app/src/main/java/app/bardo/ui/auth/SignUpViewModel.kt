@@ -52,7 +52,7 @@ class SignUpViewModel(
             if (result is AuthResult.Success) result.account?.let(knownAccountStore::save)
             _state.update {
                 when (result) {
-                    is AuthResult.Success -> it.copy(isLoading = false, signedUpAccount = result.account)
+                    is AuthResult.Success -> it.copy(isLoading = false, signedUpAccount = result.account, needsEmailConfirmation = result.needsEmailConfirmation)
                     is AuthResult.Failure -> when (result.reason) {
                         AuthFailure.EMAIL_ALREADY_USED -> it.copy(isLoading = false, emailAlreadyUsed = true)
                         AuthFailure.INVALID_USERNAME -> it.copy(isLoading = false, usernameProblem = UsernameProblem.INVALID_CHARACTERS)

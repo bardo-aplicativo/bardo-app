@@ -17,6 +17,9 @@ object BardoDestinations {
     const val FORGOT_PASSWORD_SENT = "auth/forgot/sent"
     const val RESET_PASSWORD = "auth/forgot/reset"
 
+    /** "Confirme seu e-mail": the code e-mailed after "Criar conta" (when Supabase asks for it). */
+    const val CONFIRM_EMAIL = "auth/confirm-email"
+
     /** "Bem vindo de volta, <nome>!" shown for a moment right after signing in. */
     const val SIGNED_IN_ARG_NAME = "name"
     const val SIGNED_IN = "signed-in/{$SIGNED_IN_ARG_NAME}"
@@ -28,6 +31,15 @@ object BardoDestinations {
     /** The Home: lesson cards and the hamburger menu. */
     const val HOME = "home"
 
-    /** Lesson 3 practice: Mi menor string by string. No screen opens it yet (the Home cards are only a drawing). */
+    /** Lesson 3 practice: Mi menor string by string. Opened by the "Acordes menores" card on the Home. */
     const val PRACTICE_E_MINOR = "lesson3/practice"
+
+    /** The tuner: the "Afinando o violão" card and "Afinador" in the menu (CLAUDE.md, section 14). */
+    const val TUNER = "tuner"
+
+    /** Lessons 1 and 2: screens with a picture and a short text. */
+    const val LESSON_ARG_NUMBER = "number"
+    const val LESSON = "lesson/{$LESSON_ARG_NUMBER}"
+
+    fun lesson(number: Int) = "lesson/$number"
 }

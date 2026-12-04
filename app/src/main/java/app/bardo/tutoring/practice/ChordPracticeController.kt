@@ -2,6 +2,7 @@ package app.bardo.tutoring.practice
 
 import app.bardo.domain.Chord
 import app.bardo.domain.NoteMapper
+import app.bardo.domain.audio.MicrophoneError
 import app.bardo.domain.audio.PitchDetector
 import app.bardo.domain.audio.PitchReading
 import app.bardo.domain.audio.StringCheckResult
@@ -49,9 +50,13 @@ class ChordPracticeController(
     private var strike: StringStrikeListener? = null
 
     /** Forwards every reading to the volume bar and to the current string, if any. */
-    private val readings = PitchDetector.Listener { reading: PitchReading ->
-        _state.update { if (it.phase == ChordPracticeState.Phase.LISTENING) it.copy(levelDb = reading.levelDb) else it }
-        strike?.onReading(reading)
+    private val readings = object : PitchDetector.Listener {
+        override fun onReading(reading: PitchReading) {
+            _state.update { if (it.phase == ChordPracticeState.Phase.LISTENING) it.copy(levelDb = reading.levelDb) else it }
+            strike?.onReading(reading)
+        }
+
+        override fun onError(error: MicrophoneError) = onMicError(error)
     }
 
     /** Opens the microphone and listens to the current string. The screen checks the permission first. */
@@ -59,9 +64,10 @@ class ChordPracticeController(
     fun start() {
         val s = _state.value
         if (s.phase == ChordPracticeState.Phase.FINISHED) return
+        _state.update { it.copy(micError = null) }
         if (!micOn) {
+            micOn = true // before start: an immediate error must not be lost
             detector.start(readings)
-            micOn = true
         }
         if (s.phase == ChordPracticeState.Phase.IDLE) listenToCurrent()
     }
@@ -112,6 +118,19 @@ class ChordPracticeController(
         if (firstResults[index] == null) firstResults[index] = result
         updateString(index) { it.copy(feedback = StringFeedback.from(result)) }
         _state.update { it.copy(phase = ChordPracticeState.Phase.SHOWING_RESULT, levelDb = null) }
+    }
+
+    /** The microphone stopped: the screen shows the error and the student can try again. */
+    private fun onMicError(error: MicrophoneError) = synchronized(this) {
+        if (!micOn) return@synchronized
+        micOn = false
+        _state.update {
+            it.copy(
+                micError = error,
+                levelDb = null,
+                phase = if (it.phase == ChordPracticeState.Phase.LISTENING) ChordPracticeState.Phase.IDLE else it.phase,
+            )
+        }
     }
 
     private fun listenToCurrent() {

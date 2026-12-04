@@ -30,7 +30,12 @@ class SupabaseErrorsTest {
     @Test
     fun `unknown or missing codes never blame the user`() {
         assertEquals(AuthFailure.UNAVAILABLE, SupabaseErrors.toAuthFailure("over_email_send_rate_limit"))
-        assertEquals(AuthFailure.UNAVAILABLE, SupabaseErrors.toAuthFailure("email_not_confirmed"))
         assertEquals(AuthFailure.UNAVAILABLE, SupabaseErrors.toAuthFailure(null))
+    }
+
+    @Test
+    fun `an account waiting for the sign-up code is reported as not confirmed`() {
+        // Before 2026-12-03 this was UNAVAILABLE: "Confirm email" was off and it could not happen.
+        assertEquals(AuthFailure.EMAIL_NOT_CONFIRMED, SupabaseErrors.toAuthFailure("email_not_confirmed"))
     }
 }

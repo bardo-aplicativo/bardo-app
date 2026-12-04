@@ -1,5 +1,6 @@
 package app.bardo.tutoring.practice
 
+import app.bardo.domain.audio.MicrophoneError
 import app.bardo.tutoring.MasteryLevel
 
 /** Everything the practice screen shows. Built by [ChordPracticeController]; the screen only shows it. */
@@ -12,6 +13,8 @@ data class ChordPracticeState(
     /** Latest sound level while listening, for the volume bar. */
     val levelDb: Double? = null,
     val summary: Summary? = null,
+    /** The microphone stopped with this error; [ChordPracticeController.start] tries again. */
+    val micError: MicrophoneError? = null,
 ) {
     val current: PracticeStringState? get() = currentIndex?.let(strings::get)
 

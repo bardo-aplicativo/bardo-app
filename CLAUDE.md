@@ -262,7 +262,7 @@ Decidido em 2026-11-10. As contas do Bardo ficam no **Supabase**, acessado pela 
 | Depois do cadastro | A conta nova é desconectada na hora (`SupabaseAuthRepository.signUp`) e o aluno entra pelo login, como todo mundo (seção 12). Na tela de login aparece o pop-up "Conta criada com sucesso!" (`AccountCreatedDialog`), até a equipe de Interface desenhar uma tela para isso. |
 | E-mail de boas-vindas | Decidido em 2026-11-30. Quando a conta é criada, o próprio banco pede à **Brevo** (gratuita até 300 e-mails por dia, sem domínio próprio) para mandar "Sua conta no Bardo foi criada" (migração `20261201010000`, com `pg_net`). A chave da Brevo e o remetente ficam no **Vault** do Supabase, nunca no repositório. Sem eles, nenhum e-mail sai e o cadastro funciona igual. Se o envio falhar, a conta é criada mesmo assim. Passo a passo: `docs/supabase-configuracao.md`, seção 4. |
 | Redefinir senha | Por **código de 6 dígitos** no e-mail, digitado na tela "Redefinindo sua senha". Sem link no e-mail. |
-| Confirmação de e-mail no cadastro | Desligada na v1: a conta funciona assim que é criada. |
+| Confirmação de e-mail no cadastro | Decidido em 2026-12-03: o app pede o **código de 6 números** do e-mail na tela **"Confirme seu e-mail"** (`ConfirmEmailScreen`), com **"Reenviar código"** (1 por minuto), e com o código certo vai para o login, como antes. O app funciona com **Confirm email** ligado ou desligado no Supabase: **continua desligado** até a Brevo estar ligada como servidor de e-mail (SMTP), senão o código não chega e ninguém termina o cadastro. Quem tenta entrar sem ter confirmado (`AuthFailure.EMAIL_NOT_CONFIRMED`) é levado à tela do código. Passo a passo para ligar: `docs/supabase-configuracao.md`, seção 5. |
 | Implementação | `SupabaseAuthRepository` e `BardoSupabase`, em `app.bardo.account`. Os códigos de erro do Supabase viram `AuthFailure` em `SupabaseErrors`. Falta de internet e erros desconhecidos viram `UNAVAILABLE`: a tela mostra "Não deu para falar com o servidor", nunca culpa o aluno. |
 | Dependências | `io.github.jan-tennert.supabase:auth-kt` e `postgrest-kt` (pelo BOM) e `io.ktor:ktor-client-okhttp`. |
 | Progresso do aluno | Decidido em 2026-11-18. Cada tentativa é gravada **primeiro no celular** (`FileLearnerStore`, um arquivo por conta) e enviada às tabelas `chord_attempts`, `string_results` e `chord_mastery` quando houver internet (`app.bardo.learner.sync`). Nenhuma tentativa se perde sem internet ou com o app fechado. O reenvio nunca duplica linhas. Tabelas: `docs/banco-de-dados.md`. |
@@ -337,6 +337,9 @@ O conteúdo de cada aula foi decidido em 2026-11-24.
 | Pular | Não dá para pular: enquanto alguma corda estiver fora, a parte avaliada não começa. O aluno pode voltar à aula 2. |
 | Conta como tentativa? | Não. A conferência não entra no BKT nem no histórico de tentativas. |
 | O que não é | Não é um afinador: o app não guia o aluno enquanto ele gira a tarraxa. Isso continua com o afinador de fora (aula 2). |
+| Corda tocada sem nota clara | Implementado em 2026-12-01: não conta como desafinada; o app pede para tocar a mesma corda de novo. Rever se a equipe preferir outra regra. |
+| "Conferir de novo" | Implementado em 2026-12-01: confere só as cordas que estavam desafinadas. Rever se a equipe preferir conferir as 6 de novo. |
+| Onde fica | Tutoria: `app.bardo.tutoring.practice.TuningCheckController`, com o mesmo `StringStrikeListener` da prática. Tela provisória: `app.bardo.ui.practice.TuningCheckScreen`. A aula 3 (`Lesson3Route`) mostra a conferência e, depois, o Mi menor. |
 
 #### Fora da fatia
 
@@ -354,6 +357,23 @@ Decidido em 2026-11-22.
 | Alternativa descartada: banco (Supabase) | O aluno precisaria de internet para abrir uma aula, e mudar uma aula viraria mudança no painel do Supabase (zona protegida), sem revisão no PR. O Supabase guarda só contas e progresso (seção 10). |
 | Alternativa descartada: arquivo de dados (JSON) | Pede uma biblioteca para ler o arquivo (dependência nova, zona protegida) e tira os textos do `strings.xml`. Rever quando houver dezenas de aulas ou quando a equipe de conteúdo precisar editar sem abrir PR. |
 
+### Aulas 1 e 2 no app
+
+Implementado em 2026-12-01. Os passos de cada aula estão em `app.bardo.tutoring.lesson.LessonCatalog` (`LessonStep`), os textos em `strings.xml` e as figuras em `app.bardo.ui.lesson.LessonStepContent`. **As figuras são provisórias** (desenhos que já estavam no app) até a equipe de Interface entregar as ilustrações das aulas. A tela (`LessonScreen`) também é provisória, só com o tema.
+
+### Orientação da tela nas aulas
+
+Decidido em 2026-12-03.
+
+| Aspecto | Decisão |
+|---|---|
+| Aulas | As telas das aulas (aula 1, aula 2 e a aula 3, com a conferência da afinação e o Mi menor) **abrem já deitadas** (paisagem, para qualquer um dos dois lados), mesmo com o celular em pé (`LockToLandscape`). Ao sair da aula, o app volta a ficar em pé. |
+| Layout deitado | Duas colunas (`AdaptivePanes`): nas aulas 1 e 2, a figura à esquerda e o texto e os botões à direita; na aula 3, a lista das 6 cordas à esquerda e a corda da vez, os avisos e os botões à direita. |
+| Resto do app | Continua **só em pé** (login, questionário, Home, menu e afinador), como desenhado no Figma. O `AndroidManifest.xml` continua com `screenOrientation="portrait"`: a paisagem das aulas é pedida pela própria tela, sem mexer na zona protegida. |
+| Tablets e dobráveis | Verificado em 2026-12-03 num Samsung Galaxy Tab. No **Android 16 ou mais novo**, em telas grandes (menor lado com 600 dp ou mais), o próprio Android **ignora as travas de orientação** de apps feitos para as versões novas, como o Bardo (versão-alvo 37): as aulas não deitam sozinhas e o resto do app não fica preso em pé. O código está certo: num celular, o emulador do CI confirmou que a aula deita. |
+| Como liberar no tablet | **Em cada aparelho**, uma vez: **Configurações → Apps → Bardo → Proporção do app → Padrão do app**; depois, fechar o Bardo e abrir de novo. Se não achar, buscar "proporção" na lupa das Configurações. Em celulares comuns não precisa de nada. Sem esse ajuste, segurar o tablet deitado também funciona: as aulas mostram as duas colunas. |
+| Alternativa descartada | Baixar a versão-alvo do Android do app (zona protegida, `build.gradle`) para o sistema voltar a respeitar a trava: afeta o app inteiro e as próximas versões do Android podem anular de novo. |
+
 ### Vídeos das aulas
 
 Decidido em 2026-12-01. Cada aula tem vídeos do YouTube, escolhidos pela equipe, que **tocam dentro do Bardo**.
@@ -366,7 +386,7 @@ Decidido em 2026-12-01. Cada aula tem vídeos do YouTube, escolhidos pela equipe
 | Microfone | Na aula 3, enquanto o vídeo está aberto, o app não escuta o violão: o microfone ouviria o vídeo. Fechar o vídeo volta a escutar. |
 | Direitos | Os vídeos ficam no YouTube e nunca são copiados para dentro do app. A GPL do Bardo não cobre esses vídeos. |
 | O que a equipe confere | Cada vídeo precisa ensinar igual ao app: violão na perna direita, Mi menor com os dedos 2 e 3, 1ª corda a mais fina, casa 1 perto da cabeça, dedos de 1 (indicador) a 4 (mínimo). Se um vídeo ensinar diferente, troque o vídeo, não o app. |
-| Onde aparecem hoje | Só o vídeo do Mi menor, na tela de prática (botão "Ver o vídeo: como montar o Mi menor"). Os outros aparecem quando as telas das aulas 1 e 2 existirem. |
+| Onde aparecem | Atualizado em 2026-12-04. Cada vídeo fica no passo da aula que ensina a mesma coisa (`LessonVideo.step`), com o botão **"Ver o vídeo"**; aberto, o vídeo toma o lugar da figura. Aula 1: partes do violão no primeiro passo e como segurar o violão no passo da postura. Aula 2: cordas e casas no passo das cordas e os dedos no passo dos dedos. Aula 3: o Mi menor na tela da prática (botão "Ver o vídeo: como montar o Mi menor"). |
 
 ### Aulas 1 e 2: só progresso, fora do modelo de maestria
 
@@ -376,8 +396,8 @@ Decidido em 2026-11-22.
 - Concluir a aula 1 ou a aula 2 **nunca** muda o P(L) de nenhum acorde, e essas aulas não mostram faixa de maestria.
 - Só a aula 3 entra no BKT, pelas regras das seções 3 e 5: cada passada completa pelas cordas do Mi menor é uma tentativa.
 - A conclusão das aulas fica no modelo do aluno (`app.bardo.learner`), separada do BKT. Levá-la ao Supabase pede uma tabela nova (zona protegida, seção 7), no PR que implementar as aulas.
-- O que conta como "concluir" as aulas 1 e 2 (chegar à última tela? tocar em um botão?): `⏳ PENDENTE`.
-- Se a aula 3 só abre depois de concluir as aulas 1 e 2: `⏳ PENDENTE`.
+- **Concluir as aulas 1 e 2** (decidido em 2026-12-01): o aluno toca em **"Concluir aula"**, na última tela. A conclusão fica no celular, um arquivo por conta (`app.bardo.learner.lesson`), e ainda não vai ao Supabase.
+- **A aula 3 abre sempre** (decidido em 2026-12-01), mesmo antes de concluir as aulas 1 e 2.
 
 ---
 
@@ -406,10 +426,31 @@ Implementado em 2026-12-01, a partir do Figma ("home", nó 656:618, e "Menu hamb
 | Aspecto | Como está |
 |---|---|
 | Quando aparece | Depois do questionário (primeira vez neste celular) ou depois de "Bem vindo de volta". Tomou o lugar da tela de teste do TarsosDSP, que saiu do app (seção 4). |
+| Ao abrir o app | Decidido em 2026-12-03: as telas de boas-vindas só aparecem na primeira vez. Quem já entrou neste celular e não tocou em "Sair" vai **do splash direto para a Home**, sem pedir a senha e sem "Bem vindo de volta" (`StartDestination`). A sessão fica salva no celular pelo supabase-kt e vale também sem internet (`AuthRepository.savedSessionEmail`). Depois de "Sair", o app volta a abrir em "Bem vindo de volta". |
 | "Olá, <nome>!" | O nome de usuário da conta que entrou, guardado no celular pelo login (`KnownAccountStore`). |
-| Cards | Decidido em 2026-12-01: **iguais ao Figma**, 7 cards em 3 módulos, **só como desenho** (`app.bardo.ui.home.HomeCatalog`). Eles não são as três aulas da fatia (seção 11), tocar neles não abre nada e os números ("1/3") e as estrelas não vêm do progresso do aluno. Quando as aulas existirem, os cards devem vir da Tutoria por um ViewModel. |
+| Cards | Decidido em 2026-12-01: **iguais ao Figma**, 7 cards em 3 módulos (`app.bardo.ui.home.HomeCatalog`). Os números ("1/3") e as estrelas não vêm do progresso do aluno. Quando as aulas existirem, os cards devem vir da Tutoria por um ViewModel. |
+| Cards que abrem algo | Decidido em 2026-12-01: **"Afinando o violão"** abre o **afinador** (seção 14), **"Partes do violão"** abre a **aula 1**, **"Cordas, casas e dedos"** abre a **aula 2** e **"Acordes menores"** (Módulo 2) abre a **aula 3** (Mi menor). Os outros cards continuam só desenho. |
 | Fotos dos cards | Ainda não estão no app: no lugar delas aparece a cabeça do Pombo. Falta a equipe de Interface mandar os arquivos das fotos e dizer de onde vêm (licença, seção 4). |
 | Menu | As três linhas, no canto superior esquerdo, abrem o menu deslizando da esquerda, com um escurecimento sutil atrás; tocar nelas de novo, fora do menu ou no Voltar do celular fecha. |
-| Itens do menu | "Meu perfil", "Minha conta", "Afinador", "Biblioteca" e "Perguntas frequentes" ainda não têm tela: mostram "… chega em breve.". |
+| Itens do menu | **"Afinador"** abre o afinador (decidido em 2026-12-01). "Meu perfil", "Minha conta", "Biblioteca" e "Perguntas frequentes" ainda não têm tela: mostram "… chega em breve.". |
 | Sair | Decidido em 2026-12-01. Encerra a sessão (`AuthRepository.signOut`) e volta para "Bem vindo de volta". O nome e o e-mail continuam no celular; a senha nunca foi guardada. Sem internet, a sessão é esquecida no celular do mesmo jeito. |
-| Prática do Mi menor | A tela de prática (`ChordPracticeRoute`) continua no app, mas nada a abre: ela era aberta pela tela de teste. Volta a ser acessível quando a aula 3 existir. |
+| Prática do Mi menor | Aberta pelo card "Acordes menores" (`ChordPracticeRoute`). |
+
+---
+
+## 14. Afinador (APK de teste "Bardo Afinador")
+
+Implementado em 2026-12-01, a partir do Figma ("Corda Ré selecionada", "Afinação acima", "Afinação abaixo" e "Corda afinada"; nós 481:149, 520:184, 522:202 e 522:227).
+
+| Aspecto | Como está |
+|---|---|
+| Onde roda | Revisto em 2026-12-01, a pedido da equipe: **dentro do app completo**, aberto pelo card **"Afinando o violão"** (Módulo 1) e pelo item **"Afinador"** do menu; a seta de voltar leva de volta à Home. Continua também o APK de teste separado "Bardo Afinador" (`bardo-afinador-teste-N.apk` no Releases, ao lado do app completo), que abre direto no afinador, sem contas. |
+| Como o APK é montado | Tipo de build `afinador` em `app/build.gradle.kts`: liga `BuildConfig.TUNER_ONLY`, troca o nome para "Bardo Afinador" (`${appLabel}` no `AndroidManifest.xml`) e o identificador para `app.bardo.afinador`, para ficar instalado ao lado do app completo. O CI monta os dois (`assembleDebug assembleAfinador`). |
+| Camadas | A lógica fica no Domínio (`app.bardo.domain.tuning`: `Tuner`, `TunerFilter`, `StringTuning`) e só usa a interface `PitchDetector`, sem mexer em `domain.audio`. A tela é `app.bardo.ui.tuner`. O afinador não grava nada: não entra no BKT nem no histórico de tentativas. |
+| Estados | Sem nota: "Toque a corda ‘Ré’". Acima: "Descer a afinação". Abaixo: "Subir a afinação". Na nota: "Isso mesmo!" e aparece o botão "Praticar". |
+| Tempo de resposta | Decidido em 2026-12-01: cerca de **1 segundo**. Depois de um silêncio, a resposta só aparece quando a nota soou por 1 s; a agulha mostra a mediana do último segundo; quando o som acaba, a última resposta fica 1,5 s (`TunerFilter`). |
+| Afinada | Até `7` cents da nota (`StringTuning.IN_TUNE_CENTS`, a largura da caixa clara da régua no Figma). A régua vai de −50 a +50 cents. A regra de oitava da 6ª corda (seção 4) vale aqui também. Valores provisórios: medir com violão real. |
+| Escolher a corda | Tocando na tarraxa. Começa na 6ª corda (mi grave). A troca é animada: as cores passam de uma corda para a outra, a tarraxa nova dá um pulinho e a corda nova treme, como se tivesse sido tocada. |
+| Desenho | A cabeça do violão no Figma é uma imagem com a corda Ré marcada. Ela foi redesenhada em vetor por camadas (`img_tuner_headstock`, `img_tuner_string_1…6`, `img_tuner_peg_1…6`) com `tools/trace_headstock.py`, para o app poder pintar qualquer corda. As letras das tarraxas são texto. A régua é desenhada pelo app (`TunerGauge`). |
+| "Como afinar?" e "Praticar" | Ainda não têm tela: mostram "… chega em breve.". |
+

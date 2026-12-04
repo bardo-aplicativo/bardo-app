@@ -31,6 +31,8 @@ import androidx.navigation.compose.navigation
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import app.bardo.R
+import app.bardo.ui.auth.ConfirmEmailScreen
+import app.bardo.ui.auth.ConfirmEmailViewModel
 import app.bardo.ui.auth.ForgotPasswordScreen
 import app.bardo.ui.auth.ForgotPasswordViewModel
 import app.bardo.ui.auth.LoginScreen
@@ -41,11 +43,16 @@ import app.bardo.ui.auth.SignUpStartScreen
 import app.bardo.ui.auth.SignUpViewModel
 import app.bardo.ui.auth.WelcomeBackScreen
 import app.bardo.ui.components.SocialProvider
+import app.bardo.tutoring.lesson.LessonId
+import app.bardo.ui.home.HomeMenuItem
 import app.bardo.ui.home.HomeRoute
 import app.bardo.ui.personalization.PersonalizationRoute
-import app.bardo.ui.practice.ChordPracticeRoute
+import app.bardo.ui.lesson.LessonRoute
+import app.bardo.ui.practice.Lesson3Route
+import app.bardo.ui.tuner.TunerRoute
 import app.bardo.ui.onboarding.OnboardingScreen
 import app.bardo.ui.splash.SplashScreen
+import app.bardo.ui.splash.StartDestination
 import app.bardo.ui.splash.StartViewModel
 import app.bardo.ui.navigation.BardoDestinations as D
 import kotlinx.coroutines.delay
@@ -60,7 +67,8 @@ private const val SIGNED_IN_SPLASH_MILLIS = 2000L
  * First time:   Splash -> Onboarding 1-3 -> Vamos começar -> Criando a sua conta -> Entrar 2
  *               -> Personalizando o Bardo (intro, 5 questions, reminder) -> home
  *               (after any sign-in, the questionnaire comes if this account has not answered it on this phone)
- * Came back:    Splash -> Entrar 1 -> Entrar 2 -> Bem vindo de volta -> home
+ * Signed in:    Splash -> home (the session stays saved until "Sair"; no welcome screen)
+ * Came back:    Splash -> Entrar 1 -> Entrar 2 -> Bem vindo de volta -> home (after "Sair")
  * Forgot:       Entrar 2 -> Esqueci a senha 1 -> 2 -> 3 -> back to Entrar 2
  * Sair:         home menu -> Entrar 1 ("Bem vindo de volta", the account is still known)
  */
@@ -89,9 +97,20 @@ fun BardoNavHost(navController: NavHostController = rememberNavController()) {
         NavHost(navController = navController, startDestination = D.SPLASH) {
             composable(D.SPLASH) {
                 val start: StartViewModel = viewModel(factory = StartViewModel.Factory)
-                SplashScreen(onFinished = {
-                    goTo(if (start.knownAccount != null) D.WELCOME_BACK else D.ONBOARDING)
-                })
+                val destination by start.destination.collectAsState()
+                var splashDone by remember { mutableStateOf(false) }
+                LaunchedEffect(splashDone, destination) {
+                    if (!splashDone) return@LaunchedEffect
+                    when (destination) {
+                        null -> Unit // the saved session is still loading
+                        StartDestination.ONBOARDING -> goTo(D.ONBOARDING)
+                        StartDestination.WELCOME_BACK -> goTo(D.WELCOME_BACK)
+                        StartDestination.PERSONALIZATION -> goTo(D.PERSONALIZATION)
+                        // Still signed in: no welcome screen, only the first time (decided on 2026-12-03).
+                        StartDestination.HOME -> goTo(D.HOME)
+                    }
+                }
+                SplashScreen(onFinished = { splashDone = true })
             }
             composable(D.ONBOARDING) {
                 OnboardingScreen(onFinished = { goTo(D.SIGN_UP_START) })
@@ -108,9 +127,17 @@ fun BardoNavHost(navController: NavHostController = rememberNavController()) {
                     val vm: SignUpViewModel = authViewModel(navController, entry, SignUpViewModel.Factory)
                     val state by vm.state.collectAsState()
                     val loginVm: LoginViewModel = authViewModel(navController, entry, LoginViewModel.Factory)
+                    val confirmVm: ConfirmEmailViewModel = authViewModel(navController, entry, ConfirmEmailViewModel.Factory)
                     LaunchedEffect(state.signedUpAccount) {
                         val account = state.signedUpAccount ?: return@LaunchedEffect
+                        val needsConfirmation = state.needsEmailConfirmation
                         vm.onSignedUpHandled()
+                        if (needsConfirmation) {
+                            // The server e-mailed a code: "Confirme seu e-mail" first (decided on 2026-12-03).
+                            confirmVm.start(account.email, codeJustSent = true)
+                            navController.navigate(D.CONFIRM_EMAIL)
+                            return@LaunchedEffect
+                        }
                         // The new account signs in on Entrar 2, like everyone else; the questionnaire
                         // comes after that sign-in.
                         loginVm.onSignedUp(account.email)
@@ -144,11 +171,58 @@ fun BardoNavHost(navController: NavHostController = rememberNavController()) {
                         onCreateAccount = { navController.navigate(D.SIGN_UP) },
                     )
                 }
+                composable(D.CONFIRM_EMAIL) { entry ->
+                    val vm: ConfirmEmailViewModel = authViewModel(navController, entry, ConfirmEmailViewModel.Factory)
+                    val loginVm: LoginViewModel = authViewModel(navController, entry, LoginViewModel.Factory)
+                    val state by vm.state.collectAsState()
+                    LaunchedEffect(state.confirmed) {
+                        if (!state.confirmed) return@LaunchedEffect
+                        val email = state.email
+                        vm.onConfirmedHandled()
+                        // Like the sign-up without confirmation: Entrar 2 with the e-mail and "Conta criada".
+                        loginVm.onSignedUp(email)
+                        navController.popBackStack(D.CONFIRM_EMAIL, inclusive = true)
+                        if (navController.currentDestination?.route != D.LOGIN) {
+                            navController.navigate(D.LOGIN) {
+                                popUpTo(D.SIGN_UP) { inclusive = true }
+                                launchSingleTop = true
+                            }
+                        }
+                        accountCreated = true
+                    }
+                    LaunchedEffect(state.resent) {
+                        if (state.resent) {
+                            vm.onResentHandled()
+                            showMessage(resources.getString(R.string.confirm_email_resent))
+                        }
+                    }
+                    LaunchedEffect(state.unavailable) {
+                        if (state.unavailable) {
+                            vm.onUnavailableHandled()
+                            showMessage(resources.getString(R.string.error_service_unavailable))
+                        }
+                    }
+                    ConfirmEmailScreen(
+                        state = state,
+                        onCodeChange = vm::onCodeChange,
+                        onConfirm = vm::confirm,
+                        onResend = vm::resend,
+                        onBack = { navController.popBackStack() },
+                    )
+                }
                 composable(D.LOGIN) { entry ->
                     val vm: LoginViewModel = authViewModel(navController, entry, LoginViewModel.Factory)
                     val forgotVm: ForgotPasswordViewModel = authViewModel(navController, entry, ForgotPasswordViewModel.Factory)
+                    val confirmVm: ConfirmEmailViewModel = authViewModel(navController, entry, ConfirmEmailViewModel.Factory)
                     val state by vm.state.collectAsState()
                     val fallbackName = stringResource(R.string.default_user_name)
+                    LaunchedEffect(state.emailNotConfirmed) {
+                        val email = state.emailNotConfirmed ?: return@LaunchedEffect
+                        vm.onEmailNotConfirmedHandled()
+                        confirmVm.start(email, codeJustSent = false)
+                        navController.navigate(D.CONFIRM_EMAIL)
+                        showMessage(resources.getString(R.string.confirm_email_needed))
+                    }
                     LaunchedEffect(state.signedInAccount) {
                         val account = state.signedInAccount ?: return@LaunchedEffect
                         val firstTime = state.firstTime
@@ -269,13 +343,46 @@ fun BardoNavHost(navController: NavHostController = rememberNavController()) {
             composable(D.HOME) {
                 HomeRoute(
                     onMenuItem = { item ->
-                        showMessage(resources.getString(R.string.menu_item_soon, resources.getString(item.label)))
+                        if (item == HomeMenuItem.TUNER) {
+                            navController.navigate(D.TUNER)
+                        } else {
+                            showMessage(resources.getString(R.string.menu_item_soon, resources.getString(item.label)))
+                        }
                     },
+                    onTuner = { navController.navigate(D.TUNER) },
                     onSignedOut = { goTo(D.WELCOME_BACK) },
+                    onLesson = { lesson ->
+                        when (lesson) {
+                            LessonId.LESSON_3 -> navController.navigate(D.PRACTICE_E_MINOR)
+                            else -> navController.navigate(D.lesson(lesson.number))
+                        }
+                    },
                 )
             }
 
-            composable(D.PRACTICE_E_MINOR) { ChordPracticeRoute() }
+            composable(D.PRACTICE_E_MINOR) { Lesson3Route() }
+
+            composable(D.TUNER) {
+                TunerRoute(
+                    onBack = { navController.popBackStack() },
+                    onHowTo = { showMessage(resources.getString(R.string.tuner_soon, resources.getString(R.string.tuner_how_to))) },
+                    onPractice = { showMessage(resources.getString(R.string.tuner_soon, resources.getString(R.string.tuner_practice))) },
+                )
+            }
+
+            composable(
+                D.LESSON,
+                arguments = listOf(navArgument(D.LESSON_ARG_NUMBER) { type = NavType.IntType }),
+            ) { entry ->
+                val number = entry.arguments?.getInt(D.LESSON_ARG_NUMBER)
+                val lesson = LessonId.entries.firstOrNull { it.number == number && it != LessonId.LESSON_3 }
+                if (lesson != null) {
+                    LessonRoute(lesson, onFinished = {
+                        navController.popBackStack()
+                        showMessage(resources.getString(R.string.lesson_completed, it.number))
+                    })
+                }
+            }
         }
         if (accountCreated) AccountCreatedDialog(onDismiss = { accountCreated = false })
         SnackbarHost(

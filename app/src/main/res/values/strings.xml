@@ -30,7 +30,7 @@
     <string name="onboarding_2_highlight">E estou aqui para te\nacompanhar na sua jornada.</string>
     <string name="onboarding_3_title">Aqui, nós vamos trabalhar juntinhos.</string>
     <string name="onboarding_3_highlight">Com aulas,\nfeedbacks e muita prática.</string>
-    <string name="onboarding_next">Toque para continuar</string>
+    <string name="onboarding_next">Avançar</string>
 
     <!-- First access (Figma: Primeira vez, Conta 1 and 2) -->
     <string name="sign_up_start_title">Vamos começar,\nminha estrela do rock!</string>
@@ -59,6 +59,13 @@
     <string name="reset_enter_code">Digitar o código</string>
     <string name="reset_code_label">Código do e-mail</string>
     <string name="reset_code_placeholder">000000</string>
+    <string name="confirm_email_title">Confirme seu e-mail</string>
+    <string name="confirm_email_body">Enviamos um código de %1$d números para %2$s. Digite o código para terminar o seu cadastro.</string>
+    <string name="confirm_email_code_wrong">Código errado ou vencido. Toque em “Reenviar código” para receber outro.</string>
+    <string name="confirm_email_resend">Reenviar código</string>
+    <string name="confirm_email_resend_wait">Reenviar código em %1$d s</string>
+    <string name="confirm_email_resent">Enviamos um novo código. Confira também a caixa de spam.</string>
+    <string name="confirm_email_needed">Falta confirmar o seu e-mail. Use o código que enviamos ou peça um novo.</string>
     <string name="reset_password_title">Redefinindo sua senha</string>
     <string name="new_password_label">Nova senha</string>
     <string name="confirm_password_label">Confirme a senha</string>
@@ -147,6 +154,8 @@
     <string name="practice_try_again">Tentar de novo</string>
     <string name="practice_mic_needed">Para conferir as cordas, o Bardo precisa ouvir o seu violão pelo microfone.</string>
     <string name="practice_mic_allow">Permitir o microfone</string>
+    <string name="practice_mic_busy">Não consegui usar o microfone. Feche outros apps que estejam usando o microfone e tente de novo.</string>
+    <string name="practice_mic_retry">Tentar de novo</string>
     <string name="practice_mic_denied">O microfone está bloqueado. Libere em Configurações → Apps → Bardo → Permissões.</string>
     <string name="practice_video_show">Ver o vídeo: como montar o Mi menor</string>
     <string name="practice_video_hide">Fechar o vídeo e voltar a tocar</string>
@@ -154,6 +163,12 @@
 
     <!-- Lesson videos from YouTube (app.bardo.tutoring.lesson.LessonVideo, CLAUDE.md section 11) -->
     <string name="video_title_e_minor_chord">Vídeo: como montar o acorde de Mi menor</string>
+    <string name="video_title_guitar_parts">Vídeo: as partes do violão</string>
+    <string name="video_title_holding_the_guitar">Vídeo: como segurar o violão</string>
+    <string name="video_title_strings_and_frets">Vídeo: cordas e casas do violão</string>
+    <string name="video_title_left_hand_fingers">Vídeo: os dedos no violão</string>
+    <string name="lesson_video_show">Ver o vídeo</string>
+    <string name="lesson_video_hide">Fechar o vídeo</string>
     <string name="video_open_youtube">Abrir no YouTube</string>
     <string name="video_unavailable">Não deu para carregar o vídeo aqui. Confira a internet ou abra no YouTube.</string>
 
@@ -175,6 +190,7 @@
     <string name="home_lesson_seventh_chords">Acordes com sétima</string>
     <string name="home_lesson_children_songs">Músicas infantil</string>
     <!-- "1/3": done / total. "X" while the total is not known (as in the Figma drawing). -->
+    <string name="home_open_lesson">abrir a aula</string>
     <string name="home_lesson_progress">%1$d/%2$s</string>
     <string name="home_lesson_total_unknown">X</string>
     <string name="home_lesson_stars">%1$d de 3 estrelas</string>
@@ -188,4 +204,68 @@
     <string name="menu_faq">Perguntas frequentes</string>
     <string name="menu_sign_out">Sair</string>
     <string name="menu_item_soon">%1$s chega em breve.</string>
+
+    <!-- Tuner (Figma "Afinador": nodes 481:149, 520:184, 522:202, 522:227) -->
+    <string name="tuner_app_name">Bardo Afinador</string>
+    <string name="tuner_title">Afinador\nVirtual</string>
+    <string name="tuner_play_string">Toque a corda ‘%1$s’</string>
+    <string name="tuner_go_down">Descer a afinação</string>
+    <string name="tuner_go_up">Subir a afinação</string>
+    <string name="tuner_in_tune">Isso mesmo!</string>
+    <string name="tuner_how_to">Como afinar?</string>
+    <string name="tuner_practice">Praticar</string>
+    <string name="tuner_mic_needed">Para afinar, o Bardo precisa ouvir o seu violão.</string>
+    <string name="tuner_soon">%1$s chega em breve.</string>
+    <string name="tuner_string_6">Mi grave</string>
+    <string name="tuner_string_5">Lá</string>
+    <string name="tuner_string_4">Ré</string>
+    <string name="tuner_string_3">Sol</string>
+    <string name="tuner_string_2">Si</string>
+    <string name="tuner_string_1">Mi agudo</string>
+    <string name="tuner_peg_description">%1$dª corda, %2$s</string>
+    <string name="tuner_scale_description">Afinação da corda</string>
+    <!-- Lesson 3, step 2: tuning check (CLAUDE.md section 11) -->
+    <string name="tuning_check_title">Antes de começar, vamos conferir a afinação</string>
+    <string name="tuning_check_instructions">Toque cada corda solta, sem apertar nenhuma casa, da 6ª para a 1ª.</string>
+    <string name="tuning_check_string">%1$dª corda · %2$s</string>
+    <string name="tuning_check_play_now">Toque a %1$dª corda solta</string>
+    <string name="tuning_check_no_clear_note">Não ouvi uma nota clara. Toque essa corda de novo, deixando ela soar.</string>
+    <string name="tuning_check_waiting">Aguardando</string>
+    <string name="tuning_check_in_tune">Afinada</string>
+    <string name="tuning_check_out_of_tune">Desafinada</string>
+    <string name="tuning_check_needs_tuning">Algumas cordas estão desafinadas. Afine essas cordas com um afinador (aplicativo de afinador ou afinador de clipe), como na aula 2, e depois confira de novo.</string>
+    <string name="tuning_check_again">Conferir de novo</string>
+    <string name="tuning_check_passed">Tudo afinado!</string>
+    <string name="tuning_check_continue">Mostrar o Mi menor</string>
+    <!-- Lessons 1 and 2 (CLAUDE.md section 11). Content decided on 2026-11-24. -->
+    <string name="lesson_label">Aula %1$d</string>
+    <string name="lesson_step_count">%1$d de %2$d</string>
+    <string name="lesson_back">Voltar</string>
+    <string name="lesson_next">Próximo</string>
+    <string name="lesson_complete">Concluir aula</string>
+    <string name="lesson_completed">Aula %1$d concluída!</string>
+    <string name="lesson_parts_intro_title">Conhecendo o violão</string>
+    <string name="lesson_parts_intro_body">Nesta aula você vai conhecer as partes do violão que as próximas aulas citam e aprender a postura básica para tocar.</string>
+    <string name="lesson_parts_head_title">Cabeça e tarraxas</string>
+    <string name="lesson_parts_head_body">A cabeça fica na ponta do violão. Nela estão as tarraxas, as chaves que esticam ou afrouxam as cordas. É nelas que você mexe para afinar.</string>
+    <string name="lesson_parts_neck_title">Braço, trastes e casas</string>
+    <string name="lesson_parts_neck_body">O braço é a parte comprida onde a mão esquerda trabalha. Os trastes são as barrinhas de metal atravessadas no braço. O espaço entre dois trastes é uma casa: é ali que o dedo aperta a corda.</string>
+    <string name="lesson_parts_body_title">Corpo e boca</string>
+    <string name="lesson_parts_body_body">O corpo é a parte grande e oca do violão. A boca é o buraco redondo no meio dele: é por ali que o som sai, e é sobre ela que a mão direita toca as cordas.</string>
+    <string name="lesson_parts_bridge_title">Cavalete e cordas</string>
+    <string name="lesson_parts_bridge_body">O cavalete fica no corpo, abaixo da boca, e prende as cordas. As cordas vão do cavalete até as tarraxas, passando por todo o braço.</string>
+    <string name="lesson_posture_title">Como segurar o violão</string>
+    <string name="lesson_posture_body">Sente-se e apoie o violão na perna direita. A mão esquerda fica no braço, com o polegar atrás dele. A mão direita fica sobre a boca, onde as cordas são tocadas.</string>
+    <string name="lesson_strings_title">As seis cordas</string>
+    <string name="lesson_strings_body">As cordas são numeradas da 1ª, a mais fina (mi agudo), até a 6ª, a mais grossa (mi grave). Da 6ª para a 1ª, as notas são: mi, lá, ré, sol, si, mi. Na aula 3 você vai tocar da 6ª para a 1ª.</string>
+    <string name="lesson_frets_title">Contando as casas</string>
+    <string name="lesson_frets_body">As casas são contadas a partir da cabeça do violão: a casa 1 é a mais perto das tarraxas, depois vem a casa 2, e assim por diante.</string>
+    <string name="lesson_fingers_title">Os números dos dedos</string>
+    <string name="lesson_fingers_body">Os dedos da mão esquerda têm números: 1 é o indicador, 2 é o médio, 3 é o anelar e 4 é o mínimo. O desenho do acorde mostra qual dedo vai em cada corda.</string>
+    <string name="lesson_open_muted_title">O 0 e o X no desenho</string>
+    <string name="lesson_open_muted_body">No desenho do acorde, 0 quer dizer corda solta: toque sem apertar nenhuma casa. X quer dizer que essa corda não deve ser tocada.</string>
+    <string name="lesson_tuning_why_title">Por que afinar</string>
+    <string name="lesson_tuning_why_body">Afinar é ajustar cada corda para soar a nota certa. O Bardo compara cada corda com a nota esperada, com o lá em 440 Hz. Com o violão desafinado, as cordas saem erradas mesmo com o acorde montado certo.</string>
+    <string name="lesson_tuning_how_title">Como afinar</string>
+    <string name="lesson_tuning_how_body">Use um afinador: um aplicativo de afinador no celular ou um afinador de clipe, preso na cabeça do violão. Toque uma corda solta, veja a nota que o afinador mostra e gire a tarraxa até chegar à nota certa da afinação padrão: mi, lá, ré, sol, si, mi.</string>
 </resources>

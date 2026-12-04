@@ -19,4 +19,6 @@ data class LoginUiState(
     val signedInAccount: UserAccount? = null,
     /** With [signedInAccount]: this account has not answered "Personalizando o Bardo" on this phone yet. */
     val firstTime: Boolean = false,
+    /** One-shot signal: this e-mail still needs the sign-up code; the app opens "Confirme seu e-mail". */
+    val emailNotConfirmed: String? = null,
 )
