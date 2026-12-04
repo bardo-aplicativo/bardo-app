@@ -93,15 +93,13 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@v4
-      - name: Montar os APKs (o app completo e o que só tem o afinador)
-        run: bash ./gradlew assembleDebug assembleAfinador --stacktrace
-      - name: Guardar os APKs (também em Pull Requests, para quem revisa)
+      - name: Montar o APK
+        run: bash ./gradlew assembleDebug --stacktrace
+      - name: Guardar o APK (também em Pull Requests, para quem revisa)
         uses: actions/upload-artifact@v4
         with:
           name: apk-de-teste
-          path: |
-            app/build/outputs/apk/debug/app-debug.apk
-            app/build/outputs/apk/afinador/app-afinador.apk
+          path: app/build/outputs/apk/debug/app-debug.apk
           retention-days: 14
       - name: Publicar a versão de teste em Releases
         # Só na main: Pull Requests apenas conferem que o APK é montado.
