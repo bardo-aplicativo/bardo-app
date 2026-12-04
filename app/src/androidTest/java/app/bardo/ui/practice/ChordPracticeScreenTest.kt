@@ -77,6 +77,13 @@ class ChordPracticeScreenTest {
     }
 
     @Test
+    fun theMiMenorVideoStartsClosed() {
+        show()
+        rule.onNodeWithText(text(R.string.practice_video_show)).performScrollTo().assertIsDisplayed()
+        assertEquals(0, rule.onAllNodesWithText(text(R.string.practice_video_mic_paused)).fetchSemanticsNodes().size)
+    }
+
+    @Test
     fun eachStringSaysWhatCameOutAndTheSummaryShowsTheBand() {
         show()
         val heard = listOf(

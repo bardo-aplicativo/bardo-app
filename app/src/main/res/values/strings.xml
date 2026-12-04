@@ -157,6 +157,20 @@
     <string name="practice_mic_busy">Não consegui usar o microfone. Feche outros apps que estejam usando o microfone e tente de novo.</string>
     <string name="practice_mic_retry">Tentar de novo</string>
     <string name="practice_mic_denied">O microfone está bloqueado. Libere em Configurações → Apps → Bardo → Permissões.</string>
+    <string name="practice_video_show">Ver o vídeo: como montar o Mi menor</string>
+    <string name="practice_video_hide">Fechar o vídeo e voltar a tocar</string>
+    <string name="practice_video_mic_paused">Enquanto o vídeo estiver aberto, o Bardo não escuta o violão.</string>
+
+    <!-- Lesson videos from YouTube (app.bardo.tutoring.lesson.LessonVideo, CLAUDE.md section 11) -->
+    <string name="video_title_e_minor_chord">Vídeo: como montar o acorde de Mi menor</string>
+    <string name="video_title_guitar_parts">Vídeo: as partes do violão</string>
+    <string name="video_title_holding_the_guitar">Vídeo: como segurar o violão</string>
+    <string name="video_title_strings_and_frets">Vídeo: cordas e casas do violão</string>
+    <string name="video_title_left_hand_fingers">Vídeo: os dedos no violão</string>
+    <string name="lesson_video_show">Ver o vídeo</string>
+    <string name="lesson_video_hide">Fechar o vídeo</string>
+    <string name="video_open_youtube">Abrir no YouTube</string>
+    <string name="video_unavailable">Não deu para carregar o vídeo aqui. Confira a internet ou abra no YouTube.</string>
 
     <!-- Home (Figma "home", node 656:618). The cards copy the Figma drawing: they do not open lessons yet. -->
     <string name="home_greeting">Olá, %1$s!</string>

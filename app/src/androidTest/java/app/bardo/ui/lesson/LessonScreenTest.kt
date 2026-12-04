@@ -2,6 +2,7 @@ package app.bardo.ui.lesson
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.foundation.layout.size
@@ -64,5 +65,18 @@ class LessonScreenTest {
         rule.onNodeWithTag(app.bardo.ui.components.TWO_PANES_TAG).assertExists()
         rule.onNodeWithText(text(R.string.lesson_strings_title)).performScrollTo().assertIsDisplayed()
         rule.onNodeWithText(text(R.string.lesson_next)).performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun onlyTheStepsWithAVideoOfferIt() {
+        val steps = app.bardo.tutoring.lesson.LessonCatalog.steps(LessonId.LESSON_1)
+        val state = androidx.compose.runtime.mutableStateOf(app.bardo.ui.lesson.LessonUiState(LessonId.LESSON_1, steps))
+        rule.setContent { BardoTheme { LessonScreen(state = state.value, onBack = {}, onNext = { state.value = state.value.next() }, onComplete = {}) } }
+
+        // First step, the parts of the guitar: it has a video.
+        rule.onNodeWithText(text(R.string.lesson_video_show)).performScrollTo().assertIsDisplayed()
+        // Second step, head and pegs: no video.
+        rule.onNodeWithText(text(R.string.lesson_next)).performScrollTo().performClick()
+        assertEquals(0, rule.onAllNodesWithText(text(R.string.lesson_video_show)).fetchSemanticsNodes().size)
     }
 }
