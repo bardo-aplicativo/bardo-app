@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -109,10 +110,12 @@ fun LessonDoneScreen(
             ) {
                 Title()
                 Spacer(Modifier.height(16.dp))
+                // Short phones get a smaller pigeon, so the buttons stay near the first screenful.
+                val short = maxHeight < 820.dp
                 Image(
                     painterResource(R.drawable.img_pombo_correct),
                     contentDescription = null,
-                    modifier = Modifier.size(width = 233.dp, height = 291.dp),
+                    modifier = if (short) Modifier.size(width = 150.dp, height = 187.dp) else Modifier.size(width = 233.dp, height = 291.dp),
                 )
                 Spacer(Modifier.height(16.dp))
                 Details(percent, onBackToStart, onNext)
@@ -155,7 +158,8 @@ private fun Details(percent: Int, onBackToStart: () -> Unit, onNext: (() -> Unit
             container = colors.tertiaryContainer,
             content = colors.inverseOnSurface,
             onClick = onBackToStart,
-            width = 280.dp,
+            width = null,
+            modifier = Modifier.fillMaxWidth().widthIn(max = 280.dp),
         )
         if (onNext != null) {
             SmallPillButton(
@@ -163,7 +167,8 @@ private fun Details(percent: Int, onBackToStart: () -> Unit, onNext: (() -> Unit
                 container = colors.secondary,
                 content = colors.onSecondary,
                 onClick = onNext,
-                width = 280.dp,
+                width = null,
+                modifier = Modifier.fillMaxWidth().widthIn(max = 280.dp),
             )
         }
     }
