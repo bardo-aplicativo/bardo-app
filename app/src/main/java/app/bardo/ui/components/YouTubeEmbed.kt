@@ -62,6 +62,7 @@ object YouTubeEmbed {
         startSeconds: Int? = null,
         endSeconds: Int? = null,
         autoplay: Boolean = true,
+        loadingText: String = "",
     ): String {
         require(isValidId(videoId)) { "Not a YouTube video id: $videoId" }
         require(startFraction in 0.0..1.0 && endFraction in 0.0..1.0 && startFraction < endFraction) { "Bad stretch" }
@@ -72,10 +73,12 @@ object YouTubeEmbed {
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <style>
         html, body { margin: 0; padding: 0; height: 100%; background: #000; overflow: hidden; }
-        #player { position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: 0; }
+        #player { position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: 0; z-index: 1; }
+        #loading { position: absolute; top: 50%; width: 100%; text-align: center; color: #bbb; font: 16px sans-serif; z-index: 0; }
         </style>
         </head>
         <body>
+        <div id="loading">${escapeHtml(loadingText)}</div>
         <div id="player"></div>
         <script>
         var START_F = $startFraction, END_F = $endFraction;
@@ -132,4 +135,8 @@ object YouTubeEmbed {
         </html>
         """.trimIndent()
     }
+
+    /** Text that goes into the page as text, never as HTML. */
+    private fun escapeHtml(text: String) =
+        text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;")
 }
