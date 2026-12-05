@@ -13,8 +13,8 @@ data class PersonalizationAnswers(
     val dailyTime: DailyPracticeTime,
     val weeklyDays: WeeklyPracticeDays,
     /**
-     * "Sim" on "Você gostaria de ativar um lembrete?". Only the wish is kept: sending the reminder
-     * needs the notification permission and a scheduler, which are not in the app yet.
+     * "Sim" on "Você gostaria de ativar um lembrete?". The app then opens the calendar with the
+     * practice filled in ([PracticeReminder]); the Bardo itself sends no notifications yet.
      */
     val wantsReminder: Boolean,
 ) {

@@ -1,5 +1,8 @@
 package app.bardo.ui.personalization
 
+import app.bardo.tutoring.personalization.PracticeReminder
+import java.time.LocalDateTime
+
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -48,7 +51,8 @@ class PersonalizationViewModel(
                 // A file that cannot be written must not trap the student here: the answers are a
                 // preference, not progress. They go on to the home screen without them.
             }
-            _state.update { it.copy(saving = false, finished = true) }
+            val reminder = if (wantsReminder) PracticeReminder.plan(answers, LocalDateTime.now()) else null
+            _state.update { it.copy(saving = false, finished = true, reminder = reminder) }
         }
     }
 

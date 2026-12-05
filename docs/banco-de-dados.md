@@ -27,6 +27,7 @@ com login de e-mail e senha incluído.
 | `chord_attempts` | tentativa de acorde | Uma passada completa pelas cordas, até o resumo. Guarda se acertou ou errou: é a observação que o BKT recebe (CLAUDE.md, seção 5). "Refazer só as erradas" e a prática livre **não** viram linha aqui. |
 | `string_results` | corda de uma tentativa | Como foi cada corda: certa ou errada na primeira vez, tipo de erro, frequência ouvida e esperada, se repetiu ou pulou. Serve para as dicas da Tutoria e para ajustar o BKT com dados reais. |
 | `chord_mastery` | aluno + acorde | O número P(L) do BKT, para o progresso acompanhar a conta em outro celular. A fórmula e os parâmetros continuam só no app. |
+| `personalization_answers` | conta | As respostas de "Personalizando o Bardo" (desde 2026-12-05), do mesmo jeito que o app guarda no celular (pergunta → resposta). Com elas no banco, uma versão nova do app ou outro celular não pede o questionário de novo. Cada aluno lê e grava só as suas; somem junto com a conta. |
 | `email_confirmations` | conta | O código de 6 números do cadastro (desde 2026-12-04). Guarda só a "impressão digital" do código (sha256), quando vence (15 minutos), quantas tentativas erradas (até 5), quando foi mandado e se o e-mail já foi confirmado. Ninguém lê essa tabela pela internet: só as funções do banco mexem nela. |
 
 Cada aluno lê e grava **só as próprias linhas**. Quem não entrou na conta não lê nada.

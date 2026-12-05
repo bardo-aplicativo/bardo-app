@@ -1,5 +1,7 @@
 package app.bardo.ui.home
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.Image
@@ -45,6 +47,8 @@ fun HomeMenu(
         modifier = modifier
             .width(335.dp)
             .background(MaterialTheme.colorScheme.tertiaryContainer)
+            // Lying down the phone is short: the menu scrolls instead of being cut.
+            .verticalScroll(rememberScrollState())
             .padding(horizontal = 32.dp, vertical = 24.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {

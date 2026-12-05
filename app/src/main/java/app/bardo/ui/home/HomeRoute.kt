@@ -1,5 +1,7 @@
 package app.bardo.ui.home
 
+import app.bardo.ui.components.FollowOrientation
+import app.bardo.ui.components.ScreenOrientation
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -32,6 +34,8 @@ fun HomeRoute(
     vm: HomeViewModel = viewModel(factory = HomeViewModel.Factory),
 ) {
     val state by vm.state.collectAsState()
+    // The Home turns with the phone (decided on 2026-12-05): upright or lying down (Figma 824:2591).
+    FollowOrientation(ScreenOrientation.FOLLOW_PHONE)
     // Coming back from "Partes do violão" brings the Home back on screen: read the stars again.
     LaunchedEffect(Unit) { vm.refreshParts() }
     LaunchedEffect(state.signedOut) {
