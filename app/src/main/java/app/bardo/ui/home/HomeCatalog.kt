@@ -17,11 +17,11 @@ object HomeCatalog {
             R.string.home_module_1,
             listOf(
                 // Decided on 2026-12-01: this card opens the tuner.
-                HomeLessonCard(R.string.home_level_basic, R.string.home_lesson_tuning, done = 1, total = 1, opensTuner = true),
+                HomeLessonCard(R.string.home_level_basic, R.string.home_lesson_tuning, done = 1, total = 1, opensTuner = true, photo = R.drawable.img_card_tuning),
                 // Decided on 2026-12-01: these two cards open lessons 1 and 2.
                 // Decided on 2026-12-04: opens "Partes do violão"; its stars are the student's.
-                HomeLessonCard(R.string.home_level_basic, R.string.home_lesson_parts, done = 0, total = 3, opens = LessonId.LESSON_1, showsPartsProgress = true),
-                HomeLessonCard(R.string.home_level_basic, R.string.home_lesson_strings_frets_fingers, done = 1, total = 2, opens = LessonId.LESSON_2),
+                HomeLessonCard(R.string.home_level_basic, R.string.home_lesson_parts, done = 0, total = 3, opens = LessonId.LESSON_1, showsPartsProgress = true, photo = R.drawable.img_card_guitar_parts),
+                HomeLessonCard(R.string.home_level_basic, R.string.home_lesson_strings_frets_fingers, done = 1, total = 2, opens = LessonId.LESSON_2, photo = R.drawable.img_card_strings_frets),
             ),
         ),
         HomeModule(

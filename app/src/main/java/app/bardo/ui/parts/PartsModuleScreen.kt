@@ -1,6 +1,8 @@
 package app.bardo.ui.parts
 
+import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -102,6 +104,14 @@ internal fun PartsTutorial.titleRes(): Int = when (this) {
     PartsTutorial.SUPPORT -> R.string.parts_tutorial_support_title
 }
 
+/** The photo at the top of each card (delivered by the team on 2026-12-05). */
+@DrawableRes
+private fun PartsTutorial.photoRes(): Int = when (this) {
+    PartsTutorial.BODY -> R.drawable.img_tutorial_body
+    PartsTutorial.HEAD_AND_NECK -> R.drawable.img_tutorial_neck
+    PartsTutorial.SUPPORT -> R.drawable.img_tutorial_support
+}
+
 @StringRes
 private fun PartsTutorial.descriptionRes(): Int = when (this) {
     PartsTutorial.BODY -> R.string.parts_tutorial_body_description
@@ -132,14 +142,12 @@ private fun TutorialCard(
                 .clickable(role = Role.Button, onClickLabel = stringResource(R.string.parts_watch)) { onWatch(tutorial) }
                 .alpha(if (unlocked) 1f else 0.55f),
         ) {
-            Box(
-                Modifier.fillMaxWidth().height(131.dp).background(colors.primary),
-                contentAlignment = Alignment.Center,
-            ) {
+            Box(Modifier.fillMaxWidth().height(131.dp), contentAlignment = Alignment.Center) {
                 Image(
-                    painter = painterResource(R.drawable.img_head_eyes_closed),
+                    painter = painterResource(tutorial.photoRes()),
                     contentDescription = null,
-                    modifier = Modifier.height(100.dp).width(81.dp),
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize(),
                 )
                 if (!unlocked) {
                     Icon(
