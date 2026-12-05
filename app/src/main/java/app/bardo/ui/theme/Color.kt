@@ -44,3 +44,11 @@ internal val BardoPegYellow = Color(0xFFF6B810)
 
 /** Figma tuner: the needle and the box when the string is tuned ("Isso mesmo!"). */
 internal val BardoTunedOrange = Color(0xFFFE975C)
+
+// Lesson 3 fretboard (Figma "Lição-video", node 824:548: the neck with Mi menor).
+
+/** Figma lesson: the wood of the neck. */
+internal val BardoFretboardWood = Color(0xFF95613A)
+
+/** Figma lesson: the strings and the fret wires on the wood. */
+internal val BardoFretWire = Color(0xFFF1ECE4)

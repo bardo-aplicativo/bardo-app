@@ -164,9 +164,20 @@
     <string name="practice_mic_busy">Não consegui usar o microfone. Feche outros apps que estejam usando o microfone e tente de novo.</string>
     <string name="practice_mic_retry">Tentar de novo</string>
     <string name="practice_mic_denied">O microfone está bloqueado. Libere em Configurações → Apps → Bardo → Permissões.</string>
-    <string name="practice_video_show">Ver o vídeo: como montar o Mi menor</string>
-    <string name="practice_video_hide">Fechar o vídeo e voltar a tocar</string>
-    <string name="practice_video_mic_paused">Enquanto o vídeo estiver aberto, o Bardo não escuta o violão.</string>
+    <string name="practice_watch_video">Rever o vídeo</string>
+
+    <!-- Lesson 3 as a lesson (Figma "Lição-video" and "Lição concluida", nodes 824:660, 824:689 and 824:1032) -->
+    <string name="lesson3_title">Mi menor</string>
+    <string name="lesson3_intro_body">Assista ao vídeo e veja como montar o Mi menor. Depois, é a sua vez de tocar: o Bardo vai ouvir cada corda.</string>
+    <string name="lesson3_go_to_practice">Ir para a prática</string>
+    <string name="lesson3_ready_title">Agora vamos para a prática?</string>
+    <string name="lesson3_ready_stay">voltar</string>
+    <string name="lesson3_ready_continue">continuar</string>
+    <string name="lesson_complete_title">Lição Concluída!</string>
+    <string name="lesson_complete_title_retry">Boa tentativa!</string>
+    <string name="lesson_complete_mastered">Parabéns! Você domina o acorde Em (Mi menor).</string>
+    <string name="lesson_complete_gauge_caption">seu domínio do %1$s</string>
+    <string name="lesson_complete_back_to_trail">Voltar à trilha</string>
 
     <!-- Lesson videos from YouTube (app.bardo.tutoring.lesson.LessonVideo, CLAUDE.md section 11) -->
     <string name="video_title_e_minor_chord">Vídeo: como montar o acorde de Mi menor</string>
