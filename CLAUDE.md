@@ -326,6 +326,21 @@ O conteúdo de cada aula foi decidido em 2026-11-24.
 5. **Resumo da tentativa**, atualização do domínio pelo BKT e a faixa de maestria (seção 5).
 6. **Refazer só as erradas** e **prática livre**, opcionais: não contam como tentativa e não são avaliadas.
 
+#### Aula 3 animada, como uma lição
+
+Implementado em 2026-12-05, a partir das telas de lição do Figma ("Lição-video", nós 824:660, 824:689 e 824:548; "Lição concluida", nó 824:1032), com o ritmo de uma aula de app de violão como referência (vídeo curto, prática guiada, resultado).
+
+| Parte | O que aparece |
+|---|---|
+| 1. Vídeo | O vídeo do Mi menor e **"Ir para a prática"** (`Lesson3IntroScreen`). |
+| 2. Pergunta | **"Agora vamos para a prática?"**, com **voltar** (fica no vídeo) e **continuar**. |
+| 3. Afinação | A conferência da afinação, uma vez por entrada na aula, como antes. |
+| 4. Prática no braço | O braço do violão desenhado pelo app (`Fretboard`), com a cabeça à direita e a 6ª corda em cima, como no Figma. Os dedos 2 e 3 aparecem um depois do outro; a corda da vez brilha e a bolinha dela pulsa, maior quanto mais alto o som; quando o app confere a corda, ela vibra e a bolinha fica verde-azulada (certo), amarela (quase) ou vermelha. "Rever o vídeo" volta ao vídeo. |
+| 5. Lição concluída | O Tom, **"Lição Concluída!"** (tentativa certa) ou **"Boa tentativa!"**, quantas cordas saíram certas e um meio-círculo que enche até a faixa. |
+| O meio-círculo | Mostra a **faixa**, nunca o número (seção 5): um terço para "Não domina", dois terços para "Está aprendendo", cheio para "Domina". O "84% de evolução" do Figma é o número cru e não aparece. |
+| Fora da fatia | "Tocar acorde em uma música" e "Próximo acorde", do Figma, não aparecem: a fatia só tem o Mi menor. |
+| Provisório | O braço é desenhado pelo app (a imagem do Figma não pôde ser baixada daqui, e as cordas precisam se mexer uma a uma). As cores do braço ficam em `FretboardColors`. |
+
 #### Conferência da afinação (aula 3)
 
 | Aspecto | Decisão |
@@ -383,10 +398,10 @@ Decidido em 2026-12-01. Cada aula tem vídeos do YouTube, escolhidos pela equipe
 | Quais | Em `app.bardo.tutoring.lesson.LessonVideo`. Aula 1: partes do violão (`k7fqfSOpZgA`) e como segurar o violão (`C0JeZ3-69QY`). Aula 2: dedos no violão (`SLV4uBbZi3I`) e cordas e casas (`IuEEZ-wgGDo`). Aula 3: o acorde de Mi menor (`xvmVmaWIlj0`). Falta um vídeo de como usar um afinador (aula 2). |
 | Como tocam | `YouTubeVideoPlayer`, em `app.bardo.ui.components`, usa o navegador interno do Android (WebView), sem biblioteca nova. O player vem de `youtube-nocookie.com`, sem tela cheia e sem vídeos de outros canais no fim. |
 | Exceção ao "funciona sem internet" | O texto e as ilustrações das aulas continuam dentro do APK. Só os vídeos precisam de internet. Sem internet, ou se o dono não deixar o vídeo tocar em outros apps, aparece um aviso e o botão "Abrir no YouTube", que abre o mesmo vídeo fora do Bardo. |
-| Microfone | Na aula 3, enquanto o vídeo está aberto, o app não escuta o violão: o microfone ouviria o vídeo. Fechar o vídeo volta a escutar. |
+| Microfone | Na aula 3, o vídeo fica numa tela própria, antes da prática: o app só escuta o violão na prática, senão o microfone ouviria o vídeo. |
 | Direitos | Os vídeos ficam no YouTube e nunca são copiados para dentro do app. A GPL do Bardo não cobre esses vídeos. |
 | O que a equipe confere | Cada vídeo precisa ensinar igual ao app: violão na perna direita, Mi menor com os dedos 2 e 3, 1ª corda a mais fina, casa 1 perto da cabeça, dedos de 1 (indicador) a 4 (mínimo). Se um vídeo ensinar diferente, troque o vídeo, não o app. |
-| Onde aparecem | Atualizado em 2026-12-04. Cada vídeo fica no passo da aula que ensina a mesma coisa (`LessonVideo.step`), com o botão **"Ver o vídeo"**; aberto, o vídeo toma o lugar da figura. Aula 1: partes do violão no primeiro passo e como segurar o violão no passo da postura. Aula 2: cordas e casas no passo das cordas e os dedos no passo dos dedos. Aula 3: o Mi menor na tela da prática (botão "Ver o vídeo: como montar o Mi menor"). |
+| Onde aparecem | Atualizado em 2026-12-04. Cada vídeo fica no passo da aula que ensina a mesma coisa (`LessonVideo.step`), com o botão **"Ver o vídeo"**; aberto, o vídeo toma o lugar da figura. Aula 1: partes do violão no primeiro passo e como segurar o violão no passo da postura. Aula 2: cordas e casas no passo das cordas e os dedos no passo dos dedos. Aula 3: o Mi menor abre a aula, antes da prática; na prática, "Rever o vídeo" volta a ele (revisto em 2026-12-05). |
 
 ### Aulas 1 e 2: só progresso, fora do modelo de maestria
 

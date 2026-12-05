@@ -4,18 +4,28 @@ import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -28,15 +38,16 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
@@ -44,46 +55,47 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.bardo.R
-import app.bardo.tutoring.lesson.LessonVideo
-import app.bardo.ui.components.AdaptivePanes
-import app.bardo.ui.components.YouTubeVideoPlayer
 import app.bardo.tutoring.practice.ChordPracticeState
 import app.bardo.tutoring.practice.ChordPracticeState.Phase
 import app.bardo.tutoring.practice.PracticeStringState
 import app.bardo.tutoring.practice.StringFeedback
-import app.bardo.ui.components.MasteryBandLabel
+import app.bardo.ui.components.BackArrowButton
 
 /**
- * Lesson 3, step 4: Mi menor string by string. PROVISIONAL screen with theme tokens only, until the
- * design arrives from Figma. It asks for the microphone, opens it while in front and closes it in
- * the background (docs/componentes.md, section 2).
+ * Lesson 3, the practice: Mi menor string by string on an animated neck (Figma "Lição-video",
+ * node 824:548), then "Lição Concluída!" ([LessonCompleteScreen]). It asks for the microphone,
+ * opens it while in front and closes it in the background (docs/componentes.md, section 2).
+ *
+ * @param onExit the back arrow and "Voltar à trilha".
+ * @param onWatchVideo "Rever o vídeo": back to the Mi menor video, which closes the microphone.
  */
 @Composable
-fun ChordPracticeRoute(vm: ChordPracticeViewModel = viewModel(factory = ChordPracticeViewModel.Factory)) {
+fun ChordPracticeRoute(
+    onExit: () -> Unit = {},
+    onWatchVideo: () -> Unit = {},
+    vm: ChordPracticeViewModel = viewModel(factory = ChordPracticeViewModel.Factory),
+) {
     val context = LocalContext.current
     var hasMic by remember {
         mutableStateOf(ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED)
     }
     var askedOnce by remember { mutableStateOf(false) }
-    // While the Mi menor video is open the microphone stays closed: it would hear the video.
-    var videoVisible by rememberSaveable { mutableStateOf(false) }
     val askMic = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         hasMic = granted
         askedOnce = true
     }
 
     val lifecycleOwner = LocalLifecycleOwner.current
-    DisposableEffect(lifecycleOwner, hasMic, videoVisible) {
-        val listen = hasMic && !videoVisible
+    DisposableEffect(lifecycleOwner, hasMic) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
-                Lifecycle.Event.ON_RESUME -> if (listen) vm.start()
+                Lifecycle.Event.ON_RESUME -> if (hasMic) vm.start()
                 Lifecycle.Event.ON_PAUSE -> vm.pause()
                 else -> Unit
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
-        if (listen && lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) vm.start()
+        if (hasMic && lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) vm.start()
         onDispose {
             lifecycleOwner.lifecycle.removeObserver(observer)
             vm.pause()
@@ -99,14 +111,14 @@ fun ChordPracticeRoute(vm: ChordPracticeViewModel = viewModel(factory = ChordPra
         onNext = vm::next,
         onRepeat = vm::repeat,
         onSkip = vm::skip,
-        onTryAgain = { vm.restart(); if (hasMic && !videoVisible) vm.start() },
+        onTryAgain = { vm.restart(); if (hasMic) vm.start() },
         onRetryMic = vm::start,
-        videoVisible = videoVisible,
-        onToggleVideo = { videoVisible = !videoVisible },
+        onExit = onExit,
+        onWatchVideo = onWatchVideo,
     )
 }
 
-/** Shows [state]. Decides nothing: every button only reports the tap. */
+/** Shows [state]: the neck while playing, "Lição Concluída!" at the end. Decides nothing. */
 @Composable
 fun ChordPracticeScreen(
     state: ChordPracticeState,
@@ -118,131 +130,154 @@ fun ChordPracticeScreen(
     onSkip: () -> Unit,
     onTryAgain: () -> Unit,
     onRetryMic: () -> Unit = {},
-    videoVisible: Boolean = false,
-    onToggleVideo: () -> Unit = {},
+    onExit: () -> Unit = {},
+    onWatchVideo: () -> Unit = {},
 ) {
-    Surface(Modifier.fillMaxSize()) {
-        AdaptivePanes(
-            modifier = Modifier.fillMaxSize().safeDrawingPadding().padding(20.dp),
-            start = {
-                Text(stringResource(R.string.practice_title, state.chordSymbol), style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.tertiary)
-                Text(stringResource(R.string.practice_instructions), style = MaterialTheme.typography.bodyLarge)
-
-                OutlinedButton(onClick = onToggleVideo, modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(if (videoVisible) R.string.practice_video_hide else R.string.practice_video_show))
-                }
-                if (videoVisible) {
-                    Text(stringResource(R.string.practice_video_mic_paused), style = MaterialTheme.typography.bodyMedium)
-                    YouTubeVideoPlayer(
-                        videoId = LessonVideo.E_MINOR_CHORD.youtubeId,
-                        title = stringResource(R.string.video_title_e_minor_chord),
-                    )
-                }
-
-                if (!hasMic) {
-                    Text(stringResource(if (micDenied) R.string.practice_mic_denied else R.string.practice_mic_needed), style = MaterialTheme.typography.bodyLarge)
-                    Button(onClick = onAllowMic, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.practice_mic_allow)) }
-                }
-
-                state.strings.forEachIndexed { i, string ->
-                    StringRow(string, isCurrent = i == state.currentIndex)
-                }
-            },
-            end = {
-                state.micError?.let { MicrophoneErrorMessage(it, onAllowMic, onRetryMic) }
-
-                val current = state.current
-                if (hasMic && !videoVisible && state.micError == null && current != null) CurrentString(state, current, onNext, onRepeat, onSkip)
-
-                state.summary?.let { Summary(it, onTryAgain) }
-            },
-        )
-    }
-}
-
-@Composable
-private fun StringRow(string: PracticeStringState, isCurrent: Boolean) {
-    val colors = MaterialTheme.colorScheme
-    Surface(
-        shape = RoundedCornerShape(12.dp),
-        color = if (isCurrent) colors.surfaceVariant else colors.surface,
-        border = BorderStroke(if (isCurrent) 2.dp else 1.dp, if (isCurrent) colors.primary else colors.outlineVariant),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Column(Modifier.weight(1f)) {
-                Text(stringResource(R.string.practice_string_name, string.stringNumber, string.noteName), style = MaterialTheme.typography.labelMedium)
-                Text(
-                    if (string.isOpen) stringResource(R.string.practice_string_open)
-                    else stringResource(R.string.practice_string_fretted, string.fret, string.finger ?: 0),
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-            }
-            Text(statusText(string), style = MaterialTheme.typography.bodyMedium, color = statusColor(string.feedback))
+    val summary = state.summary
+    AnimatedContent(
+        targetState = summary,
+        transitionSpec = { (fadeIn() + scaleIn(initialScale = 0.92f)) togetherWith fadeOut() },
+        label = "practice or complete",
+    ) { finished ->
+        if (finished != null) {
+            LessonCompleteScreen(summary = finished, chordSymbol = state.chordSymbol, onPlayAgain = onTryAgain, onBackToTrail = onExit)
+        } else {
+            PracticeNeck(state, hasMic, micDenied, onAllowMic, onNext, onRepeat, onSkip, onRetryMic, onExit, onWatchVideo)
         }
     }
 }
 
 @Composable
-private fun CurrentString(
+private fun PracticeNeck(
+    state: ChordPracticeState,
+    hasMic: Boolean,
+    micDenied: Boolean,
+    onAllowMic: () -> Unit,
+    onNext: () -> Unit,
+    onRepeat: () -> Unit,
+    onSkip: () -> Unit,
+    onRetryMic: () -> Unit,
+    onExit: () -> Unit,
+    onWatchVideo: () -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    Surface(Modifier.fillMaxSize(), color = colors.tertiary, contentColor = colors.onTertiary) {
+        Column(
+            Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                BackArrowButton(onClick = onExit)
+                Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                    Text(stringResource(R.string.practice_title, state.chordSymbol), style = MaterialTheme.typography.headlineSmall, color = colors.inverseOnSurface)
+                    Text(stringResource(R.string.practice_instructions), style = MaterialTheme.typography.bodyMedium)
+                }
+                TextButton(onClick = onWatchVideo) { Text(stringResource(R.string.practice_watch_video), color = colors.onTertiary) }
+            }
+
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                Text(
+                    state.chordSymbol,
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = colors.onPrimary,
+                    modifier = Modifier.background(colors.primary, RoundedCornerShape(8.dp)).padding(horizontal = 12.dp, vertical = 2.dp),
+                )
+            }
+            Fretboard(
+                strings = state.strings,
+                currentIndex = state.currentIndex.takeIf { hasMic },
+                listening = state.phase == Phase.LISTENING,
+                volume = volumeFraction(state.levelDb),
+                description = neckDescription(state.strings),
+                modifier = Modifier.fillMaxWidth().height(150.dp),
+            )
+
+            when {
+                state.micError != null -> MicrophoneErrorMessage(state.micError, onAllowMic, onRetryMic)
+                !hasMic -> {
+                    Text(stringResource(if (micDenied) R.string.practice_mic_denied else R.string.practice_mic_needed), style = MaterialTheme.typography.bodyLarge)
+                    Button(onClick = onAllowMic, colors = yellowButton()) { Text(stringResource(R.string.practice_mic_allow)) }
+                }
+                else -> state.current?.let { CurrentStringBar(state, it, onNext, onRepeat, onSkip) }
+            }
+        }
+    }
+}
+
+/** Under the neck: which string to play, then how it came out, with the buttons. */
+@Composable
+private fun CurrentStringBar(
     state: ChordPracticeState,
     current: PracticeStringState,
     onNext: () -> Unit,
     onRepeat: () -> Unit,
     onSkip: () -> Unit,
 ) {
-    Text(stringResource(R.string.practice_play_now, current.stringNumber), style = MaterialTheme.typography.headlineSmall)
-    when (state.phase) {
-        Phase.LISTENING, Phase.IDLE -> {
-            Text(stringResource(R.string.practice_listening), style = MaterialTheme.typography.bodyLarge)
-            val volume = stringResource(R.string.practice_volume)
-            LinearProgressIndicator(
-                progress = { volumeFraction(state.levelDb) },
-                modifier = Modifier.fillMaxWidth().semantics { contentDescription = volume },
+    val colors = MaterialTheme.colorScheme
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.weight(1f)) {
+            Text(
+                stringResource(R.string.practice_play_now, current.stringNumber) + " · " + current.noteName,
+                style = MaterialTheme.typography.titleMedium,
             )
-            TextButton(onClick = onSkip) { Text(stringResource(R.string.practice_skip)) }
-        }
-        Phase.SHOWING_RESULT -> {
-            current.feedback?.let {
-                Text(feedbackText(it), style = MaterialTheme.typography.labelLarge, color = statusColor(it))
+            AnimatedContent(
+                targetState = current.feedback.takeIf { state.phase == Phase.SHOWING_RESULT },
+                transitionSpec = { (fadeIn() + slideInVertically { it / 2 }) togetherWith fadeOut() },
+                label = "string result",
+            ) { feedback ->
+                if (feedback == null) {
+                    Column {
+                        Text(stringResource(R.string.practice_listening), style = MaterialTheme.typography.bodyMedium)
+                        val volume = stringResource(R.string.practice_volume)
+                        LinearProgressIndicator(
+                            progress = { volumeFraction(state.levelDb) },
+                            color = colors.secondary,
+                            trackColor = colors.tertiaryContainer,
+                            modifier = Modifier.widthIn(max = 260.dp).fillMaxWidth().padding(top = 4.dp).semantics { contentDescription = volume },
+                        )
+                    }
+                } else {
+                    Text(feedbackText(feedback), style = MaterialTheme.typography.bodyLarge, color = feedbackColor(feedback))
+                }
             }
-            Button(onClick = onNext, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.practice_next)) }
-            OutlinedButton(onClick = onRepeat, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.practice_repeat)) }
         }
-        Phase.FINISHED -> Unit
+        if (state.phase == Phase.SHOWING_RESULT) {
+            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Button(onClick = onNext, colors = yellowButton()) { Text(stringResource(R.string.practice_next)) }
+                OutlinedButton(onClick = onRepeat) { Text(stringResource(R.string.practice_repeat), color = colors.onTertiary, textAlign = TextAlign.Center) }
+            }
+        } else {
+            TextButton(onClick = onSkip) { Text(stringResource(R.string.practice_skip), color = colors.onTertiary) }
+        }
     }
 }
 
 @Composable
-private fun Summary(summary: ChordPracticeState.Summary, onTryAgain: () -> Unit) {
-    Text(stringResource(R.string.practice_summary, summary.correctStrings, summary.totalStrings), style = MaterialTheme.typography.headlineSmall)
-    Text(stringResource(if (summary.correctAttempt) R.string.practice_summary_correct else R.string.practice_summary_wrong), style = MaterialTheme.typography.bodyLarge)
-    summary.level?.let { MasteryBandLabel(it) }
-    Button(onClick = onTryAgain, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.practice_try_again)) }
-}
-
-@Composable
-private fun statusText(string: PracticeStringState): String = when {
-    string.feedback == StringFeedback.CORRECT -> stringResource(R.string.practice_feedback_correct)
-    string.feedback != null -> shortFeedback(string.feedback)
-    string.skipped -> stringResource(R.string.practice_skipped)
-    else -> stringResource(R.string.practice_waiting)
-}
-
-@Composable
-private fun shortFeedback(feedback: StringFeedback): String = stringResource(
-    when (feedback) {
-        StringFeedback.CORRECT -> R.string.practice_feedback_correct
-        StringFeedback.MUTED -> R.string.practice_short_muted
-        StringFeedback.OTHER_NOTE -> R.string.practice_short_other_note
-        StringFeedback.ALMOST -> R.string.practice_short_almost
-        StringFeedback.OPEN_STRING -> R.string.practice_short_open_string
-    },
+private fun yellowButton() = ButtonDefaults.buttonColors(
+    containerColor = MaterialTheme.colorScheme.secondary,
+    contentColor = MaterialTheme.colorScheme.onSecondary,
 )
+
+/** What the screen reader says for the neck: each string, how to hold it and how it came out. */
+@Composable
+private fun neckDescription(strings: List<PracticeStringState>): String {
+    val res = LocalResources.current
+    return strings.joinToString("; ") { string ->
+        val hold = if (string.isOpen) res.getString(R.string.practice_string_open)
+        else res.getString(R.string.practice_string_fretted, string.fret, string.finger ?: 0)
+        val result = string.feedback?.let { res.getString(shortFeedbackRes(it)) }
+            ?: if (string.skipped) res.getString(R.string.practice_skipped) else null
+        listOfNotNull(res.getString(R.string.practice_string_name, string.stringNumber, string.noteName), hold, result).joinToString(", ")
+    }
+}
+
+private fun shortFeedbackRes(feedback: StringFeedback): Int = when (feedback) {
+    StringFeedback.CORRECT -> R.string.practice_feedback_correct
+    StringFeedback.MUTED -> R.string.practice_short_muted
+    StringFeedback.OTHER_NOTE -> R.string.practice_short_other_note
+    StringFeedback.ALMOST -> R.string.practice_short_almost
+    StringFeedback.OPEN_STRING -> R.string.practice_short_open_string
+}
 
 @Composable
 private fun feedbackText(feedback: StringFeedback): String = stringResource(
@@ -255,11 +290,11 @@ private fun feedbackText(feedback: StringFeedback): String = stringResource(
     },
 )
 
+/** On the dark teal background: yellow for right and "quase", light red for the other results. */
 @Composable
-private fun statusColor(feedback: StringFeedback?): Color = when (feedback) {
-    null -> MaterialTheme.colorScheme.onSurfaceVariant
-    StringFeedback.CORRECT -> MaterialTheme.colorScheme.primary
-    else -> MaterialTheme.colorScheme.error
+private fun feedbackColor(feedback: StringFeedback): Color = when (feedback) {
+    StringFeedback.CORRECT, StringFeedback.ALMOST -> MaterialTheme.colorScheme.secondary
+    else -> MaterialTheme.colorScheme.errorContainer
 }
 
 /** Volume bar: from silence (−60 dB) to loud (0 dB). Presentation only. */

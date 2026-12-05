@@ -381,7 +381,7 @@ fun BardoNavHost(navController: NavHostController = rememberNavController()) {
                 )
             }
 
-            composable(D.PRACTICE_E_MINOR) { Lesson3Route() }
+            composable(D.PRACTICE_E_MINOR) { Lesson3Route(onExit = { navController.popBackStack() }) }
 
             composable(D.TUNER) {
                 TunerRoute(

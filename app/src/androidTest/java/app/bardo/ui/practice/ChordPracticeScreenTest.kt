@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -42,7 +43,8 @@ class ChordPracticeScreenTest {
 
     private val em = ChordCatalog.E_MINOR
     private val mic = FakeMic()
-    private val practice = ChordPracticeController(em, mic, CoroutineScope(Dispatchers.Main), recordAttempt = { MasteryLevel.LEARNING })
+    private var band = MasteryLevel.LEARNING
+    private val practice = ChordPracticeController(em, mic, CoroutineScope(Dispatchers.Main), recordAttempt = { band })
 
     private fun pluck(hz: Double?) {
         mic.listener!!.onReading(PitchReading(null, -60.0))
@@ -50,6 +52,8 @@ class ChordPracticeScreenTest {
         else mic.listener!!.onReading(PitchReading(hz, -20.0))
         rule.waitForIdle()
     }
+
+    private var videoAsked = 0
 
     private fun show() {
         rule.setContent {
@@ -59,32 +63,38 @@ class ChordPracticeScreenTest {
                     state = state, hasMic = true, micDenied = false, onAllowMic = {},
                     onNext = practice::next, onRepeat = practice::repeat, onSkip = practice::skip,
                     onTryAgain = { practice.restart(); practice.start() },
+                    onWatchVideo = { videoAsked++ },
                 )
             }
         }
         rule.runOnIdle { practice.start() }
     }
 
+    private fun neck() = rule.onNodeWithContentDescription(text(R.string.practice_string_name, 6, "Mi"), substring = true)
+
     @Test
-    fun theStringsShowFromSixthToFirstWithTheOpenOnesMarked() {
+    fun theNeckShowsTheStringsFromSixthToFirstWithTheOpenOnesMarked() {
         show()
-        rule.onNodeWithText(text(R.string.practice_string_name, 6, "Mi")).assertIsDisplayed()
-        rule.onNodeWithText(text(R.string.practice_string_fretted, 2, 2)).assertIsDisplayed()
-        rule.onNodeWithText(text(R.string.practice_string_fretted, 2, 3)).assertIsDisplayed()
-        assertEquals(4, rule.onAllNodesWithText(text(R.string.practice_string_open)).fetchSemanticsNodes().size)
-        rule.onNodeWithText(text(R.string.practice_play_now, 6)).performScrollTo().assertIsDisplayed()
+        neck().assertIsDisplayed()
+        val description = neck().fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsProperties.ContentDescription].single()
+        val sixth = text(R.string.practice_string_name, 6, "Mi") + ", " + text(R.string.practice_string_open)
+        val fifth = text(R.string.practice_string_name, 5, "Si") + ", " + text(R.string.practice_string_fretted, 2, 2)
+        val fourth = text(R.string.practice_string_name, 4, "Mi") + ", " + text(R.string.practice_string_fretted, 2, 3)
+        listOf(sixth, fifth, fourth).forEach { assertEquals(it, true, description.contains(it)) }
+        assertEquals(4, Regex(Regex.escape(text(R.string.practice_string_open))).findAll(description).count())
+        rule.onNodeWithText(text(R.string.practice_play_now, 6), substring = true).performScrollTo().assertIsDisplayed()
         rule.onNodeWithText(text(R.string.practice_listening)).performScrollTo().assertIsDisplayed()
     }
 
     @Test
-    fun theMiMenorVideoStartsClosed() {
+    fun reverOVideoGoesBackToTheVideo() {
         show()
-        rule.onNodeWithText(text(R.string.practice_video_show)).performScrollTo().assertIsDisplayed()
-        assertEquals(0, rule.onAllNodesWithText(text(R.string.practice_video_mic_paused)).fetchSemanticsNodes().size)
+        rule.onNodeWithText(text(R.string.practice_watch_video)).performClick()
+        assertEquals(1, videoAsked)
     }
 
     @Test
-    fun eachStringSaysWhatCameOutAndTheSummaryShowsTheBand() {
+    fun eachStringSaysWhatCameOutAndTheLessonEndsWithTheBand() {
         show()
         val heard = listOf(
             em.playOrder[0].expectedFrequencyHz * 2,  // 6th: octave above, accepted
@@ -96,13 +106,30 @@ class ChordPracticeScreenTest {
         )
         heard.forEachIndexed { i, hz ->
             pluck(hz)
-            if (i == 1) rule.onNodeWithText(text(R.string.practice_feedback_muted)).assertIsDisplayed()
+            if (i == 1) rule.onNodeWithText(text(R.string.practice_feedback_muted)).performScrollTo().assertIsDisplayed()
+            if (i == 5) neck().assertExists().also {
+                val description = it.fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsProperties.ContentDescription].single()
+                assertEquals(5, Regex(Regex.escape(text(R.string.practice_feedback_correct))).findAll(description).count())
+                assertEquals(true, description.contains(text(R.string.practice_short_muted)))
+            }
             rule.onNodeWithText(text(R.string.practice_next)).performScrollTo().performClick()
         }
-        assertEquals(5, rule.onAllNodesWithText(text(R.string.practice_feedback_correct)).fetchSemanticsNodes().size)
-        rule.onNodeWithText(text(R.string.practice_short_muted)).assertIsDisplayed()
+        rule.onNodeWithText(text(R.string.lesson_complete_title_retry)).performScrollTo().assertIsDisplayed()
         rule.onNodeWithText(text(R.string.practice_summary, 5, 6)).performScrollTo().assertIsDisplayed()
         rule.onNodeWithText(text(R.string.practice_summary_wrong)).performScrollTo().assertIsDisplayed()
         rule.onNodeWithText(text(R.string.mastery_band_learning)).performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun sixRightStringsEndTheLessonAsConcluded() {
+        band = MasteryLevel.MASTERED
+        show()
+        em.playOrder.forEach { string ->
+            pluck(string.expectedFrequencyHz)
+            rule.onNodeWithText(text(R.string.practice_next)).performScrollTo().performClick()
+        }
+        rule.onNodeWithText(text(R.string.lesson_complete_title)).performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText(text(R.string.lesson_complete_mastered)).performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText(text(R.string.mastery_band_mastered)).performScrollTo().assertIsDisplayed()
     }
 }
