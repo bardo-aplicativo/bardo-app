@@ -66,13 +66,79 @@ class YouTubeSegmentPlayerTest {
      * with sound). Plays from 30% of the video, waits a few seconds and looks at the screen.
      */
     @Test
+    fun diagThumbnailBeforePlayingIsLit() {
+        val ready = AtomicBoolean(false)
+        rule.setContent {
+            YouTubeSegmentPlayer(
+                videoId = PartsTutorial.BODY.video.youtubeId, title = "video", startFraction = 0.0, endFraction = 1.0,
+                onEnded = {}, onWatchedOutside = {}, onReady = { ready.set(true) }, modifier = Modifier.fillMaxSize(), autoplay = false,
+            )
+        }
+        val deadline = System.currentTimeMillis() + 60_000
+        while (!ready.get() && System.currentTimeMillis() < deadline) Thread.sleep(250)
+        Thread.sleep(4_000)
+        val lit = litShareOfScreenCentre()
+        assertTrue("thumbnail lit ${(lit * 100).toInt()}%", lit > 0.05)
+    }
+
+    @Test
+    fun diagVideoStartsPlaying() = checkPicture(insideTheAppNavigation = false, checkLit = false)
+
+    @Test
     fun thePlayingVideoShowsAPicture() = checkPicture(insideTheAppNavigation = false)
+
+    @Test
+    fun diagPictureWithHardwareLayer() =
+        checkPicture(insideTheAppNavigation = false, setup = { it.setLayerType(android.view.View.LAYER_TYPE_HARDWARE, null) })
+
+    @Test
+    fun diagPictureWithTransparentBackground() =
+        checkPicture(insideTheAppNavigation = false, setup = { it.setBackgroundColor(android.graphics.Color.TRANSPARENT) })
+
+    /** Control: a plain HTML video (not YouTube) in a web view, to know whether the emulator draws video at all. */
+    @Test
+    fun diagPlainHtmlVideoIsLit() {
+        val show = mutableStateOf(true)
+        rule.setContent {
+            if (show.value) {
+                androidx.compose.ui.viewinterop.AndroidView(
+                    factory = { c ->
+                        android.webkit.WebView(c).apply {
+                            settings.javaScriptEnabled = true
+                            settings.mediaPlaybackRequiresUserGesture = false
+                            webChromeClient = android.webkit.WebChromeClient()
+                            loadDataWithBaseURL(
+                                YouTubeEmbed.BASE_URL,
+                                "<html><body style='margin:0;background:#000'><video autoplay muted playsinline loop " +
+                                    "style='width:100%;height:100%' src='https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4#t=60'></video></body></html>",
+                                "text/html", "utf-8", null,
+                            )
+                        }
+                    },
+                    onRelease = { it.destroy() },
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+        }
+        try {
+            Thread.sleep(20_000)
+            val lit = litShareOfScreenCentre()
+            assertTrue("plain video lit ${(lit * 100).toInt()}%", lit > 0.05)
+        } finally {
+            InstrumentationRegistry.getInstrumentation().runOnMainSync { show.value = false }
+            Thread.sleep(1_000)
+        }
+    }
 
     /** The same, with the player where the app puts it: a screen of the navigation, bars hidden. */
     @Test
     fun thePlayingVideoShowsAPictureInsideTheAppNavigation() = checkPicture(insideTheAppNavigation = true)
 
-    private fun checkPicture(insideTheAppNavigation: Boolean) {
+    private fun checkPicture(
+        insideTheAppNavigation: Boolean,
+        checkLit: Boolean = true,
+        setup: (android.webkit.WebView) -> Unit = {},
+    ) {
         val playing = AtomicBoolean(false)
         val error = AtomicInteger(NO_ERROR)
         val show = mutableStateOf(true)
@@ -88,6 +154,7 @@ class YouTubeSegmentPlayerTest {
                     onPlaying = { playing.set(true) },
                     onError = { error.set(it) },
                     modifier = Modifier.fillMaxSize(),
+                    webViewSetup = setup,
                 )
             }
             if (show.value) {
@@ -110,6 +177,7 @@ class YouTubeSegmentPlayerTest {
         }
         try {
             assertTrue("The video did not start, error code ${error.get()}", playing.get())
+            if (!checkLit) return
             Thread.sleep(6_000)
             val lit = litShareOfScreenCentre()
             assertTrue("Only ${(lit * 100).toInt()}% of the picture is lit: the picture is black", lit > 0.05)
