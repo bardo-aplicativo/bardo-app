@@ -61,6 +61,7 @@ object YouTubeEmbed {
         endFraction: Double,
         startSeconds: Int? = null,
         endSeconds: Int? = null,
+        autoplay: Boolean = true,
     ): String {
         require(isValidId(videoId)) { "Not a YouTube video id: $videoId" }
         require(startFraction in 0.0..1.0 && endFraction in 0.0..1.0 && startFraction < endFraction) { "Bad stretch" }
@@ -79,6 +80,7 @@ object YouTubeEmbed {
         <script>
         var START_F = $startFraction, END_F = $endFraction;
         var START_S = ${startSeconds ?: -1}, END_S = ${endSeconds ?: -1};
+        var AUTOPLAY = $autoplay;
         var player = null, segStart = null, segEnd = null, finished = false;
         function tell(name, value) { try { if (window.Bardo) Bardo[name](value === undefined ? 0 : value); } catch (e) {} }
         function measure() {
@@ -101,10 +103,11 @@ object YouTubeEmbed {
             host: 'https://www.youtube-nocookie.com',
             videoId: '$videoId',
             width: '100%', height: '100%',
-            playerVars: { playsinline: 1, rel: 0, fs: 0, autoplay: 1, start: ${startSeconds ?: 0} },
+            playerVars: { playsinline: 1, rel: 0, fs: 0, autoplay: AUTOPLAY ? 1 : 0, start: ${startSeconds ?: 0} },
             events: {
               onReady: function () {
                 tell('ready');
+                if (!AUTOPLAY) return;
                 if (measure() && segStart > 1) player.seekTo(segStart, true);
                 player.playVideo();
               },

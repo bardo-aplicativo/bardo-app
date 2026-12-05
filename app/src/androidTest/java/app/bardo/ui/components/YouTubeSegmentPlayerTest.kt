@@ -5,6 +5,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.bardo.tutoring.lesson.PartsTutorial
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -13,6 +15,9 @@ import org.junit.runner.RunWith
 /**
  * The tutorial video really loads inside the app (the bug of 2026-12-04: a small black box that never
  * played). Needs internet on the emulator: YouTube's player has to answer "ready".
+ *
+ * The video does not start by itself here, and the test waits with a plain clock instead of
+ * waitForIdle: a web view playing video keeps the phone busy, and the test runner would wait forever.
  */
 @RunWith(AndroidJUnit4::class)
 class YouTubeSegmentPlayerTest {
@@ -22,8 +27,8 @@ class YouTubeSegmentPlayerTest {
 
     @Test
     fun thePartsVideoLoads() {
-        var ready = false
-        var error: Int? = null
+        val ready = AtomicBoolean(false)
+        val error = AtomicInteger(NO_ERROR)
         val tutorial = PartsTutorial.BODY
         rule.setContent {
             YouTubeSegmentPlayer(
@@ -33,12 +38,20 @@ class YouTubeSegmentPlayerTest {
                 endFraction = tutorial.endFraction,
                 onEnded = {},
                 onWatchedOutside = {},
-                onReady = { ready = true },
-                onError = { error = it },
+                onReady = { ready.set(true) },
+                onError = { error.set(it) },
                 modifier = Modifier.fillMaxSize(),
+                autoplay = false,
             )
         }
-        rule.waitUntil(timeoutMillis = 60_000) { ready || error != null }
-        assertTrue("YouTube did not load the video, error code $error", ready)
+        val deadline = System.currentTimeMillis() + 60_000
+        while (!ready.get() && error.get() == NO_ERROR && System.currentTimeMillis() < deadline) {
+            Thread.sleep(250)
+        }
+        assertTrue("YouTube did not load the video, error code ${error.get()}", ready.get())
+    }
+
+    private companion object {
+        const val NO_ERROR = Int.MIN_VALUE
     }
 }

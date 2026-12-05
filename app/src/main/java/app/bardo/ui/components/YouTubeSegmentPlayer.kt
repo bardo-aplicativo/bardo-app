@@ -59,6 +59,7 @@ private const val LOAD_TIMEOUT_MILLIS = 25_000L
  *
  * @param onReady called once the player loaded (used by the test on the emulator).
  * @param onError YouTube's error code, or -1 (no internet) or -2 (took too long).
+ * @param autoplay false only in the emulator test: a playing video never lets the test runner rest.
  */
 @SuppressLint("SetJavaScriptEnabled") // YouTube's player only works with JavaScript.
 @Composable
@@ -74,6 +75,7 @@ fun YouTubeSegmentPlayer(
     endSeconds: Int? = null,
     onReady: () -> Unit = {},
     onError: (Int) -> Unit = {},
+    autoplay: Boolean = true,
 ) {
     val context = LocalContext.current
     var failed by remember(videoId) { mutableStateOf(false) }
@@ -161,7 +163,7 @@ fun YouTubeSegmentPlayer(
                             },
                             "Bardo",
                         )
-                        val page = YouTubeEmbed.segmentHtml(videoId, startFraction, endFraction, startSeconds, endSeconds)
+                        val page = YouTubeEmbed.segmentHtml(videoId, startFraction, endFraction, startSeconds, endSeconds, autoplay)
                         loadDataWithBaseURL(YouTubeEmbed.BASE_URL, page, "text/html", "utf-8", null)
                     }
                 },
