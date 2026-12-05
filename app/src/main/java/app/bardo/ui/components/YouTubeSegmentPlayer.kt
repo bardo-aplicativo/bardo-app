@@ -29,6 +29,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -43,7 +44,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.viewinterop.AndroidView
 import app.bardo.R
 import kotlinx.coroutines.delay
 
@@ -130,66 +130,79 @@ fun YouTubeSegmentPlayer(
                 }
             }
         } else {
-            AndroidView(
-                factory = { viewContext ->
-                    val main = Handler(Looper.getMainLooper())
-                    WebView(viewContext).apply {
-                        contentDescription = title
-                        setBackgroundColor(android.graphics.Color.BLACK)
-                        settings.javaScriptEnabled = true
-                        settings.domStorageEnabled = true
-                        // The stretch starts by itself when the screen opens.
-                        settings.mediaPlaybackRequiresUserGesture = false
-                        // Without this, Android's web view shows a black box in place of the video.
-                        webChromeClient = FullScreenVideoClient(viewContext.findActivity())
-                        webViewClient = object : WebViewClient() {
-                            override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
-                                if (request.isForMainFrame) main.post { failed = true; currentOnError(-1) }
-                            }
-
-                            override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
-                                // A tap on the YouTube logo or title leaves the player: open it outside the app.
-                                if (!request.isForMainFrame) return false
-                                openOutside(context, request.url)
-                                return true
-                            }
+            // The web view goes straight onto the app's window, over everything, and not inside the
+            // drawing of the screens: on some phones a web view drawn inside the screens stays black
+            // (2026-12-05: sound but no picture, and no YouTube controls on a tap).
+            Box(Modifier.fillMaxSize().testTag(PLAYER_TAG))
+            val loading = stringResource(R.string.video_loading)
+            DisposableEffect(videoId, startFraction, endFraction, startSeconds, endSeconds, autoplay) {
+                val activity = context.findActivity()
+                val decor = activity?.window?.decorView as? FrameLayout
+                if (decor == null) {
+                    failed = true
+                    return@DisposableEffect onDispose {}
+                }
+                val main = Handler(Looper.getMainLooper())
+                val webView = WebView(activity).apply {
+                    contentDescription = title
+                    setBackgroundColor(android.graphics.Color.BLACK)
+                    settings.javaScriptEnabled = true
+                    settings.domStorageEnabled = true
+                    // The stretch starts by itself when the screen opens.
+                    settings.mediaPlaybackRequiresUserGesture = false
+                    // Without this, Android's web view shows a black box in place of the video.
+                    webChromeClient = FullScreenVideoClient(activity)
+                    webViewClient = object : WebViewClient() {
+                        override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
+                            if (request.isForMainFrame) main.post { failed = true; currentOnError(-1) }
                         }
-                        addJavascriptInterface(
-                            object : SegmentPlayerBridge {
-                                @JavascriptInterface
-                                override fun ready(value: Int) {
-                                    main.post { ready = true; currentOnReady() }
-                                }
 
-                                @JavascriptInterface
-                                override fun playing(value: Int) {
-                                    main.post { currentOnPlaying() }
-                                }
-
-                                @JavascriptInterface
-                                override fun ended(value: Int) {
-                                    main.post { currentOnEnded() }
-                                }
-
-                                @JavascriptInterface
-                                override fun error(code: Int) {
-                                    main.post { failed = true; currentOnError(code) }
-                                }
-                            },
-                            "Bardo",
-                        )
-                        webViewSetup(this)
-                        val page = YouTubeEmbed.segmentHtml(videoId, startFraction, endFraction, startSeconds, endSeconds, autoplay)
-                        loadDataWithBaseURL(YouTubeEmbed.BASE_URL, page, "text/html", "utf-8", null)
+                        override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+                            // A tap on the YouTube logo or title leaves the player: open it outside the app.
+                            if (!request.isForMainFrame) return false
+                            openOutside(context, request.url)
+                            return true
+                        }
                     }
-                },
-                onRelease = { webView ->
+                    addJavascriptInterface(
+                        object : SegmentPlayerBridge {
+                            @JavascriptInterface
+                            override fun ready(value: Int) {
+                                main.post { ready = true; currentOnReady() }
+                            }
+
+                            @JavascriptInterface
+                            override fun playing(value: Int) {
+                                main.post { currentOnPlaying() }
+                            }
+
+                            @JavascriptInterface
+                            override fun ended(value: Int) {
+                                main.post { currentOnEnded() }
+                            }
+
+                            @JavascriptInterface
+                            override fun error(code: Int) {
+                                main.post { failed = true; currentOnError(code) }
+                            }
+                        },
+                        "Bardo",
+                    )
+                    webViewSetup(this)
+                    val page = YouTubeEmbed.segmentHtml(
+                        videoId, startFraction, endFraction, startSeconds, endSeconds, autoplay, loadingText = loading,
+                    )
+                    loadDataWithBaseURL(YouTubeEmbed.BASE_URL, page, "text/html", "utf-8", null)
+                }
+                decor.addView(webView, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+                webView.requestFocus()
+                onDispose {
                     (webView.webChromeClient as? FullScreenVideoClient)?.close()
+                    decor.removeView(webView)
                     webView.removeJavascriptInterface("Bardo")
                     webView.destroy()
-                },
-                modifier = Modifier.fillMaxSize().testTag(PLAYER_TAG),
-            )
+                }
+            }
         }
     }
 }
