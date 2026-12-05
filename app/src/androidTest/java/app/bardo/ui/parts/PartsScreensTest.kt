@@ -10,6 +10,8 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import app.bardo.R
@@ -132,6 +134,28 @@ class PartsScreensTest {
     fun lessonDoneShowsThePercent() {
         showLessonDone()
         rule.onNodeWithText(text(R.string.parts_done_percent, 33), useUnmergedTree = true).assertExists()
+    }
+
+    @Test
+    fun lessonDoneHasBothButtons() {
+        showLessonDone()
+        rule.onNodeWithText(text(R.string.parts_back_to_start)).assertExists()
+        rule.onNodeWithText(text(R.string.parts_next_lesson)).assertExists()
+    }
+
+    @Test
+    fun lessonDoneButtonsCanBeScrolledTo() {
+        showLessonDone()
+        rule.onNodeWithText(text(R.string.parts_next_lesson)).performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun lessonDoneButtonsAnswerTheClickAction() {
+        showLessonDone()
+        rule.onNodeWithText(text(R.string.parts_back_to_start)).performSemanticsAction(SemanticsActions.OnClick)
+        rule.onNodeWithText(text(R.string.parts_next_lesson)).performSemanticsAction(SemanticsActions.OnClick)
+        assertEquals(1, start)
+        assertEquals(1, next)
     }
 
     @Test
