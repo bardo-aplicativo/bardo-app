@@ -28,11 +28,27 @@ class FilePersonalizationStore(private val file: File) : PersonalizationStore {
     }
 
     @Synchronized
-    override fun save(answers: Map<String, String>) {
+    override fun save(answers: Map<String, String>) = write(answers, synced = false)
+
+    @Synchronized
+    override fun isSynced(): Boolean = try {
+        file.exists() && Json.parseToJsonElement(file.readText()).jsonObject[SYNCED]?.jsonPrimitive?.content == "true"
+    } catch (e: Exception) {
+        false
+    }
+
+    @Synchronized
+    override fun markSynced() {
+        val answers = load() ?: return
+        write(answers, synced = true)
+    }
+
+    private fun write(answers: Map<String, String>, synced: Boolean) {
         val root = JsonObject(
             mapOf(
                 VERSION to JsonPrimitive(FORMAT_VERSION),
                 ANSWERS to JsonObject(answers.mapValues { JsonPrimitive(it.value) }),
+                SYNCED to JsonPrimitive(synced),
             ),
         )
         file.parentFile?.mkdirs()
@@ -48,5 +64,8 @@ class FilePersonalizationStore(private val file: File) : PersonalizationStore {
         const val FORMAT_VERSION = 1
         const val VERSION = "version"
         const val ANSWERS = "answers"
+
+        /** The answers are also on the server. Files written before 2026-12-05 have no such field: not yet. */
+        const val SYNCED = "synced"
     }
 }

@@ -4,6 +4,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -12,6 +15,8 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import app.bardo.R
@@ -48,10 +53,11 @@ class HomeScreenTest {
     private var lockedTaps = 0
 
     /** The Home with its menu working as in the app (the state lives here instead of a ViewModel). */
-    private fun showHome(userName: String?, parts: PartsProgress = PartsProgress()) = rule.setContent {
+    private fun showHome(userName: String?, parts: PartsProgress = PartsProgress(), lyingDown: Boolean = false) = rule.setContent {
         var state by remember { mutableStateOf(HomeUiState(userName = userName, parts = parts)) }
         BardoTheme {
             HomeScreen(
+                modifier = if (lyingDown) Modifier.requiredSize(width = 900.dp, height = 412.dp) else Modifier,
                 state = state,
                 onMenuClick = { state = state.toggleMenu() },
                 onMenuDismiss = { state = state.closeMenu() },
@@ -62,6 +68,20 @@ class HomeScreenTest {
                 onLockedModule = { lockedTaps++ },
             )
         }
+    }
+
+    @Test
+    fun lyingDownTheModulesFollowOneAnotherSideways() {
+        showHome("bardo_o_pombo67", parts = allStars, lyingDown = true)
+        rule.onNodeWithText(text(R.string.home_greeting, "bardo_o_pombo67")).assertExists()
+        // The last module, far to the right, is reached by swiping sideways.
+        rule.onNodeWithText(text(R.string.home_lesson_children_songs)).performScrollTo()
+        // The test screen is narrower than 900 dp: taps go through the click action.
+        rule.onNodeWithText(text(R.string.home_lesson_minor_chords)).performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+        assertEquals(listOf(LessonId.LESSON_3), lessonsOpened)
+        // The menu button moved to the column on the left.
+        rule.onNodeWithContentDescription(text(R.string.home_open_menu)).performSemanticsAction(SemanticsActions.OnClick)
+        rule.onNodeWithContentDescription(text(R.string.home_close_menu)).assertExists()
     }
 
     @Test

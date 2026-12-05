@@ -1,5 +1,7 @@
 package app.bardo.ui.personalization
 
+import app.bardo.tutoring.personalization.PracticeReminder
+
 import app.bardo.tutoring.personalization.DailyPracticeTime
 import app.bardo.tutoring.personalization.GuitarExperience
 import app.bardo.tutoring.personalization.LearningGoal
@@ -24,6 +26,8 @@ data class PersonalizationUiState(
     val saving: Boolean = false,
     /** Saved: time to go to the home screen. */
     val finished: Boolean = false,
+    /** "Sim" on the reminder: the practice to put in the calendar before going on (2026-12-05). */
+    val reminder: PracticeReminder? = null,
 ) {
     fun start() = if (step == PersonalizationStep.INTRO) copy(step = PersonalizationStep.EXPERIENCE) else this
 

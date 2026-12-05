@@ -1,5 +1,8 @@
 package app.bardo.ui.home
 
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.Paint
@@ -87,9 +90,28 @@ fun HomeScreen(
     onTuner: () -> Unit = {},
     onLockedModule: () -> Unit = {},
 ) {
-    Column(modifier.fillMaxSize().background(MaterialTheme.colorScheme.tertiary)) {
-        HomeTopBar(menuOpen = state.menuOpen, onMenuClick = onMenuClick)
-        HomeBody(state, onMenuDismiss, onMenuItem, onSignOut, onDeleteAccount, onLesson, onTuner, onLockedModule, Modifier.fillMaxWidth().weight(1f))
+    BoxWithConstraints(modifier.fillMaxSize().background(MaterialTheme.colorScheme.tertiary)) {
+        if (maxWidth > maxHeight) {
+            // Lying down (Figma "home", node 824:2591): the bar becomes a column on the left and the
+            // modules follow one another sideways; a swipe to the left shows the next ones.
+            Row(Modifier.fillMaxSize()) {
+                HomeRail(menuOpen = state.menuOpen, onMenuClick = onMenuClick)
+                HomeBody(
+                    state, onMenuDismiss, onMenuItem, onSignOut, onDeleteAccount, onLesson, onTuner, onLockedModule,
+                    lyingDown = true,
+                    modifier = Modifier.fillMaxHeight().weight(1f),
+                )
+            }
+        } else {
+            Column(Modifier.fillMaxSize()) {
+                HomeTopBar(menuOpen = state.menuOpen, onMenuClick = onMenuClick)
+                HomeBody(
+                    state, onMenuDismiss, onMenuItem, onSignOut, onDeleteAccount, onLesson, onTuner, onLockedModule,
+                    lyingDown = false,
+                    modifier = Modifier.fillMaxWidth().weight(1f),
+                )
+            }
+        }
     }
 }
 
@@ -104,16 +126,22 @@ private fun HomeBody(
     onLesson: (LessonId) -> Unit,
     onTuner: () -> Unit,
     onLockedModule: () -> Unit,
+    lyingDown: Boolean,
     modifier: Modifier = Modifier,
 ) {
     Box(modifier) {
-        HomeContent(
-            userName = state.userName ?: stringResource(R.string.default_user_name),
-            parts = state.parts,
-            onLesson = onLesson,
-            onTuner = onTuner,
-            onLockedModule = onLockedModule,
-        )
+        val userName = state.userName ?: stringResource(R.string.default_user_name)
+        if (lyingDown) {
+            HomeContentLyingDown(userName, state.parts, onLesson, onTuner, onLockedModule)
+        } else {
+            HomeContent(
+                userName = userName,
+                parts = state.parts,
+                onLesson = onLesson,
+                onTuner = onTuner,
+                onLockedModule = onLockedModule,
+            )
+        }
 
         // Darkens the Home behind the open menu; a tap on it closes the menu.
         AnimatedVisibility(
@@ -227,33 +255,156 @@ private fun HomeContent(
             val locked = module.needsModuleOne && !parts.moduleOneDone
             DashedDivider()
             Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    if (locked) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_lock),
-                            contentDescription = stringResource(R.string.home_module_locked_label),
-                            tint = MaterialTheme.colorScheme.inverseOnSurface,
-                            modifier = Modifier.size(24.dp),
-                        )
-                    }
-                    Text(
-                        text = stringResource(module.title),
-                        style = MaterialTheme.typography.headlineSmall,
-                        color = MaterialTheme.colorScheme.inverseOnSurface,
-                    )
-                }
+                ModuleTitle(module, locked)
                 module.lessons.forEach { listed ->
-                    val card = if (listed.showsPartsProgress) listed.copy(done = parts.stars, stars = parts.stars) else listed
-                    val onOpen: (() -> Unit)? = when {
-                        locked -> onLockedModule
-                        card.opens != null -> { { onLesson(card.opens) } }
-                        card.opensTuner -> onTuner
-                        else -> null
-                    }
-                    LessonCard(card, onOpen, greyed = locked)
+                    val card = withProgress(listed, parts)
+                    LessonCard(card, cardAction(card, locked, onLesson, onTuner, onLockedModule), greyed = locked)
                 }
             }
         }
+    }
+}
+
+/** A module's title, with a padlock while the module is closed. */
+@Composable
+private fun ModuleTitle(module: HomeModule, locked: Boolean) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (locked) {
+            Icon(
+                painter = painterResource(R.drawable.ic_lock),
+                contentDescription = stringResource(R.string.home_module_locked_label),
+                tint = MaterialTheme.colorScheme.inverseOnSurface,
+                modifier = Modifier.size(24.dp),
+            )
+        }
+        Text(
+            text = stringResource(module.title),
+            style = MaterialTheme.typography.headlineSmall,
+            color = MaterialTheme.colorScheme.inverseOnSurface,
+        )
+    }
+}
+
+/** The card as the student sees it: "Partes do violão" shows their own stars. */
+private fun withProgress(card: HomeLessonCard, parts: PartsProgress): HomeLessonCard =
+    if (card.showsPartsProgress) card.copy(done = parts.stars, stars = parts.stars) else card
+
+/** What a tap on the card does; null when the card is only a drawing. */
+private fun cardAction(
+    card: HomeLessonCard,
+    locked: Boolean,
+    onLesson: (LessonId) -> Unit,
+    onTuner: () -> Unit,
+    onLockedModule: () -> Unit,
+): (() -> Unit)? = when {
+    locked -> onLockedModule
+    card.opens != null -> { { onLesson(card.opens) } }
+    card.opensTuner -> onTuner
+    else -> null
+}
+
+/** Figma "Frame 74": lying down, the bar is a column on the left with the menu on top and the symbol below. */
+@Composable
+private fun HomeRail(menuOpen: Boolean, onMenuClick: () -> Unit) {
+    Column(
+        modifier = Modifier
+            .fillMaxHeight()
+            .background(MaterialTheme.colorScheme.primary)
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Start + WindowInsetsSides.Vertical))
+            .width(114.dp)
+            .padding(top = 34.dp, bottom = 24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        MenuButton(open = menuOpen, onClick = onMenuClick)
+        Spacer(Modifier.weight(1f))
+        Icon(
+            painter = painterResource(R.drawable.ic_faq),
+            contentDescription = stringResource(R.string.logo_description),
+            tint = MaterialTheme.colorScheme.onPrimary,
+            modifier = Modifier.size(width = 61.dp, height = 53.dp),
+        )
+    }
+}
+
+/**
+ * Lying down (Figma 824:2591): the greeting on one line, then the modules side by side, each with its
+ * title over its cards and a dashed line between modules. Swiping left shows the next ones.
+ */
+@Composable
+private fun HomeContentLyingDown(
+    userName: String,
+    parts: PartsProgress,
+    onLesson: (LessonId) -> Unit,
+    onTuner: () -> Unit,
+    onLockedModule: () -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical + WindowInsetsSides.End))
+            .padding(top = 17.dp, bottom = 16.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(start = 40.dp, end = 24.dp),
+            horizontalArrangement = Arrangement.spacedBy(20.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = stringResource(R.string.home_greeting, userName),
+                style = MaterialTheme.typography.headlineLarge,
+                color = MaterialTheme.colorScheme.onTertiary,
+            )
+            Text(
+                text = stringResource(R.string.home_subtitle),
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onTertiary,
+                modifier = Modifier.weight(1f),
+            )
+        }
+        Spacer(Modifier.height(33.dp))
+        Row(
+            modifier = Modifier.horizontalScroll(rememberScrollState()).padding(start = 40.dp, end = 24.dp),
+            horizontalArrangement = Arrangement.spacedBy(20.dp),
+        ) {
+            HomeCatalog.modules.forEachIndexed { index, module ->
+                // Módulos 2 and 3 stay grey and closed until the three stars of "Partes do violão".
+                val locked = module.needsModuleOne && !parts.moduleOneDone
+                if (index > 0) VerticalDashedDivider(Modifier.padding(top = 49.dp).height(257.dp))
+                Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
+                    ModuleTitle(module, locked)
+                    Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+                        module.lessons.forEach { listed ->
+                            val card = withProgress(listed, parts)
+                            LessonCard(
+                                card,
+                                cardAction(card, locked, onLesson, onTuner, onLockedModule),
+                                greyed = locked,
+                                modifier = Modifier.width(380.dp),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Figma "Vector 14", lying down: the dashed line between modules, standing up. */
+@Composable
+private fun VerticalDashedDivider(modifier: Modifier = Modifier) {
+    val color = MaterialTheme.colorScheme.inverseOnSurface
+    Canvas(modifier.width(4.dp)) {
+        val x = size.width / 2
+        val dash = 8.dp.toPx()
+        drawLine(
+            color = color,
+            start = Offset(x, size.width / 2),
+            end = Offset(x, size.height - size.width / 2),
+            strokeWidth = size.width,
+            cap = StrokeCap.Round,
+            pathEffect = PathEffect.dashPathEffect(floatArrayOf(dash, dash)),
+        )
     }
 }
 
@@ -280,11 +431,10 @@ private fun DashedDivider() {
  * tapped; the others are only a drawing for now.
  */
 @Composable
-private fun LessonCard(card: HomeLessonCard, onOpen: (() -> Unit)?, greyed: Boolean = false) {
+private fun LessonCard(card: HomeLessonCard, onOpen: (() -> Unit)?, greyed: Boolean = false, modifier: Modifier = Modifier.fillMaxWidth()) {
     val openLabel = stringResource(R.string.home_open_lesson)
     Column(
-        Modifier
-            .fillMaxWidth()
+        modifier
             .then(if (greyed) Modifier.greyedOut() else Modifier)
             .height(257.dp)
             .clip(RoundedCornerShape(32.dp))

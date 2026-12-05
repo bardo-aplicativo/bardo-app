@@ -1,5 +1,9 @@
 package app.bardo.ui.personalization
 
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import app.bardo.R
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -17,8 +21,14 @@ fun PersonalizationRoute(
     vm: PersonalizationViewModel = viewModel(factory = PersonalizationViewModel.Factory),
 ) {
     val state by vm.state.collectAsState()
+    val context = LocalContext.current
+    val title = stringResource(R.string.reminder_event_title)
+    val description = stringResource(R.string.reminder_event_description)
     LaunchedEffect(state.finished) {
-        if (state.finished) onFinished()
+        if (!state.finished) return@LaunchedEffect
+        // "Sim" on the reminder: the calendar opens with the practice filled in; the student saves it there.
+        state.reminder?.let { PracticeCalendar.open(context, it, title, description) }
+        onFinished()
     }
     BackHandler(enabled = state.step != PersonalizationStep.INTRO) { vm.back() }
     PersonalizationScreen(

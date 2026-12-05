@@ -329,4 +329,9 @@
     <string name="video_watched_outside">Já assisti no YouTube</string>
     <string name="home_module_locked">Conclua o Módulo 1 (as 3 estrelas de Partes do violão) para abrir este módulo.</string>
     <string name="home_module_locked_label">Módulo bloqueado</string>
+
+    <!-- O lembrete na agenda (Google Agenda), depois de "Sim" no questionário. -->
+    <string name="reminder_event_title">Praticar violão com o Bardo</string>
+    <string name="reminder_event_description">Abra o Bardo e pratique um pouco. Você pode mudar o horário e os dias quando quiser.</string>
+    <string name="reminder_no_calendar">Não achamos um app de agenda neste celular para salvar o lembrete.</string>
 </resources>

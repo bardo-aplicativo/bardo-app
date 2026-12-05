@@ -27,8 +27,9 @@ insert into supabase_migrations.schema_migrations (version, name) values
   ('20261118120000', 'string_results_unica'),
   ('20261130120000', 'nome_de_usuario_unico'),
   ('20261201010000', 'email_de_boas_vindas'),
-  ('20261204120000', 'codigo_de_confirmacao')
+  ('20261204120000', 'codigo_de_confirmacao'),
+  ('20261205120000', 'respostas_do_questionario')
 on conflict (version) do nothing;
 
--- Shows what is recorded now: the five versions above should be listed.
+-- Shows what is recorded now: the six versions above should be listed.
 select version, name from supabase_migrations.schema_migrations order by version;
