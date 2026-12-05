@@ -21,6 +21,7 @@ import app.bardo.tutoring.lesson.PartsTutorial
 import app.bardo.ui.theme.BardoTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
+import org.junit.rules.Timeout
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -28,7 +29,11 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class HomeScreenTest {
 
-    @get:Rule
+    /** A stuck test fails after 2 minutes instead of holding the whole run until the CI gives up. */
+    @get:Rule(order = 0)
+    val timeout: Timeout = Timeout.seconds(120)
+
+    @get:Rule(order = 1)
     val rule = createComposeRule()
 
     private val allStars = PartsTutorial.entries.fold(PartsProgress()) { p, t -> p.withWatched(t).withExerciseDone(t) }
