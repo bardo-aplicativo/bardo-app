@@ -83,6 +83,8 @@ fun LessonDoneScreen(
             .background(MaterialTheme.colorScheme.tertiary)
             .windowInsetsPadding(WindowInsets.safeDrawing),
     ) {
+        // Short phones get a smaller pigeon, so the buttons stay near the first screenful.
+        val short = maxHeight < 820.dp
         if (maxWidth > maxHeight) {
             Row(
                 Modifier.fillMaxSize().padding(24.dp),
@@ -110,8 +112,6 @@ fun LessonDoneScreen(
             ) {
                 Title()
                 Spacer(Modifier.height(16.dp))
-                // Short phones get a smaller pigeon, so the buttons stay near the first screenful.
-                val short = maxHeight < 820.dp
                 Image(
                     painterResource(R.drawable.img_pombo_correct),
                     contentDescription = null,
