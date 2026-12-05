@@ -112,6 +112,7 @@ object YouTubeEmbed {
                 player.playVideo();
               },
               onStateChange: function (e) {
+                if (e.data === 1) tell('playing');
                 if (e.data === 1 && segStart === null && measure() && segStart > 1 && player.getCurrentTime() < segStart - 1) {
                   player.seekTo(segStart, true);
                 }

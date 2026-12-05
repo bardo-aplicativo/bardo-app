@@ -3,7 +3,12 @@ package app.bardo.ui.components
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.runtime.mutableStateOf
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import app.bardo.tutoring.lesson.PartsTutorial
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
@@ -54,6 +59,81 @@ class YouTubeSegmentPlayerTest {
             Thread.sleep(250)
         }
         assertTrue("YouTube did not load the video, error code ${error.get()}", ready.get())
+    }
+
+    /**
+     * The picture of the video is really drawn, not only the sound (bug of 2026-12-05: black picture
+     * with sound). Plays from 30% of the video, waits a few seconds and looks at the screen.
+     */
+    @Test
+    fun thePlayingVideoShowsAPicture() = checkPicture(insideTheAppNavigation = false)
+
+    /** The same, with the player where the app puts it: a screen of the navigation, bars hidden. */
+    @Test
+    fun thePlayingVideoShowsAPictureInsideTheAppNavigation() = checkPicture(insideTheAppNavigation = true)
+
+    private fun checkPicture(insideTheAppNavigation: Boolean) {
+        val playing = AtomicBoolean(false)
+        val error = AtomicInteger(NO_ERROR)
+        val show = mutableStateOf(true)
+        rule.setContent {
+            val player = @androidx.compose.runtime.Composable {
+                YouTubeSegmentPlayer(
+                    videoId = PartsTutorial.BODY.video.youtubeId,
+                    title = "video",
+                    startFraction = 0.3,
+                    endFraction = 1.0,
+                    onEnded = {},
+                    onWatchedOutside = {},
+                    onPlaying = { playing.set(true) },
+                    onError = { error.set(it) },
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+            if (show.value) {
+                if (insideTheAppNavigation) {
+                    val nav = rememberNavController()
+                    NavHost(nav, startDestination = "video") {
+                        composable("video") {
+                            HideSystemBars()
+                            player()
+                        }
+                    }
+                } else {
+                    player()
+                }
+            }
+        }
+        val deadline = System.currentTimeMillis() + 60_000
+        while (!playing.get() && error.get() == NO_ERROR && System.currentTimeMillis() < deadline) {
+            Thread.sleep(250)
+        }
+        try {
+            assertTrue("The video did not start, error code ${error.get()}", playing.get())
+            Thread.sleep(6_000)
+            val lit = litShareOfScreenCentre()
+            assertTrue("Only ${(lit * 100).toInt()}% of the picture is lit: the picture is black", lit > 0.05)
+        } finally {
+            // Stop the video before the test ends: a playing video never lets the test runner rest.
+            InstrumentationRegistry.getInstrumentation().runOnMainSync { show.value = false }
+            Thread.sleep(1_000)
+        }
+    }
+
+    /** The part of the middle of the screen that is not almost black. */
+    private fun litShareOfScreenCentre(): Double {
+        val shot = InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()
+        var lit = 0
+        var all = 0
+        for (y in shot.height / 4 until shot.height * 3 / 4 step 8) {
+            for (x in shot.width / 4 until shot.width * 3 / 4 step 8) {
+                val c = shot.getPixel(x, y)
+                val brightness = ((c shr 16) and 0xFF) + ((c shr 8) and 0xFF) + (c and 0xFF)
+                if (brightness > 90) lit++
+                all++
+            }
+        }
+        return lit.toDouble() / all
     }
 
     private companion object {

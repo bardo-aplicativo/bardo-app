@@ -8,6 +8,9 @@ interface SegmentPlayerBridge {
     /** The player loaded and is about to play. */
     fun ready(value: Int)
 
+    /** The video started playing (the picture should be moving now). */
+    fun playing(value: Int)
+
     /** The stretch was played to its end. */
     fun ended(value: Int)
 

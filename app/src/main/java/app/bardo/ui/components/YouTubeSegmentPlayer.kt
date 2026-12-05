@@ -58,6 +58,7 @@ private const val LOAD_TIMEOUT_MILLIS = 25_000L
  * way to a message, "Abrir no YouTube" and, after that, "Já assisti" ([onWatchedOutside]).
  *
  * @param onReady called once the player loaded (used by the test on the emulator).
+ * @param onPlaying called each time the video starts playing (used by the test on the emulator).
  * @param onError YouTube's error code, or -1 (no internet) or -2 (took too long).
  * @param autoplay false only in the emulator test: a playing video never lets the test runner rest.
  */
@@ -74,6 +75,7 @@ fun YouTubeSegmentPlayer(
     startSeconds: Int? = null,
     endSeconds: Int? = null,
     onReady: () -> Unit = {},
+    onPlaying: () -> Unit = {},
     onError: (Int) -> Unit = {},
     autoplay: Boolean = true,
 ) {
@@ -83,6 +85,7 @@ fun YouTubeSegmentPlayer(
     var openedOutside by remember(videoId) { mutableStateOf(false) }
     val currentOnEnded by rememberUpdatedState(onEnded)
     val currentOnReady by rememberUpdatedState(onReady)
+    val currentOnPlaying by rememberUpdatedState(onPlaying)
     val currentOnError by rememberUpdatedState(onError)
 
     LaunchedEffect(videoId, ready) {
@@ -149,6 +152,11 @@ fun YouTubeSegmentPlayer(
                                 @JavascriptInterface
                                 override fun ready(value: Int) {
                                     main.post { ready = true; currentOnReady() }
+                                }
+
+                                @JavascriptInterface
+                                override fun playing(value: Int) {
+                                    main.post { currentOnPlaying() }
                                 }
 
                                 @JavascriptInterface
