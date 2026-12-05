@@ -7,6 +7,11 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
+import android.app.Activity
+import android.content.ContextWrapper
+import android.view.View
+import android.view.ViewGroup
+import android.widget.FrameLayout
 import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
@@ -58,8 +63,10 @@ private const val LOAD_TIMEOUT_MILLIS = 25_000L
  * way to a message, "Abrir no YouTube" and, after that, "Já assisti" ([onWatchedOutside]).
  *
  * @param onReady called once the player loaded (used by the test on the emulator).
+ * @param onPlaying called each time the video starts playing (used by the test on the emulator).
  * @param onError YouTube's error code, or -1 (no internet) or -2 (took too long).
  * @param autoplay false only in the emulator test: a playing video never lets the test runner rest.
+ * @param webViewSetup extra settings of the web view, for the tests on the emulator.
  */
 @SuppressLint("SetJavaScriptEnabled") // YouTube's player only works with JavaScript.
 @Composable
@@ -74,8 +81,10 @@ fun YouTubeSegmentPlayer(
     startSeconds: Int? = null,
     endSeconds: Int? = null,
     onReady: () -> Unit = {},
+    onPlaying: () -> Unit = {},
     onError: (Int) -> Unit = {},
     autoplay: Boolean = true,
+    webViewSetup: (WebView) -> Unit = {},
 ) {
     val context = LocalContext.current
     var failed by remember(videoId) { mutableStateOf(false) }
@@ -83,6 +92,7 @@ fun YouTubeSegmentPlayer(
     var openedOutside by remember(videoId) { mutableStateOf(false) }
     val currentOnEnded by rememberUpdatedState(onEnded)
     val currentOnReady by rememberUpdatedState(onReady)
+    val currentOnPlaying by rememberUpdatedState(onPlaying)
     val currentOnError by rememberUpdatedState(onError)
 
     LaunchedEffect(videoId, ready) {
@@ -131,7 +141,7 @@ fun YouTubeSegmentPlayer(
                         // The stretch starts by itself when the screen opens.
                         settings.mediaPlaybackRequiresUserGesture = false
                         // Without this, Android's web view shows a black box in place of the video.
-                        webChromeClient = WebChromeClient()
+                        webChromeClient = FullScreenVideoClient(viewContext.findActivity())
                         webViewClient = object : WebViewClient() {
                             override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
                                 if (request.isForMainFrame) main.post { failed = true; currentOnError(-1) }
@@ -152,6 +162,11 @@ fun YouTubeSegmentPlayer(
                                 }
 
                                 @JavascriptInterface
+                                override fun playing(value: Int) {
+                                    main.post { currentOnPlaying() }
+                                }
+
+                                @JavascriptInterface
                                 override fun ended(value: Int) {
                                     main.post { currentOnEnded() }
                                 }
@@ -163,11 +178,13 @@ fun YouTubeSegmentPlayer(
                             },
                             "Bardo",
                         )
+                        webViewSetup(this)
                         val page = YouTubeEmbed.segmentHtml(videoId, startFraction, endFraction, startSeconds, endSeconds, autoplay)
                         loadDataWithBaseURL(YouTubeEmbed.BASE_URL, page, "text/html", "utf-8", null)
                     }
                 },
                 onRelease = { webView ->
+                    (webView.webChromeClient as? FullScreenVideoClient)?.close()
                     webView.removeJavascriptInterface("Bardo")
                     webView.destroy()
                 },
@@ -187,3 +204,42 @@ private fun openOutside(context: Context, uri: Uri) {
         // No YouTube app and no browser on the phone: nothing else to open it with.
     }
 }
+
+/**
+ * When the page puts the video in full screen, Android's web view moves the picture into a separate
+ * view and leaves black in its place; the sound goes on. This shows that view over the whole app,
+ * and takes it away when the video leaves full screen or the screen closes.
+ */
+private class FullScreenVideoClient(private val activity: Activity?) : WebChromeClient() {
+    private var shown: View? = null
+    private var callback: CustomViewCallback? = null
+
+    override fun onShowCustomView(view: View, callback: CustomViewCallback) {
+        val decor = activity?.window?.decorView as? FrameLayout
+        if (decor == null) {
+            callback.onCustomViewHidden()
+            return
+        }
+        close()
+        decor.addView(view, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        shown = view
+        this.callback = callback
+    }
+
+    override fun onHideCustomView() = close()
+
+    fun close() {
+        val view = shown ?: return
+        (view.parent as? ViewGroup)?.removeView(view)
+        shown = null
+        callback?.onCustomViewHidden()
+        callback = null
+    }
+}
+
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
+}
+
