@@ -50,8 +50,9 @@ class PartsScreensTest {
         rule.onNodeWithText(text(R.string.parts_tutorial_body_title)).assertIsDisplayed()
         rule.onNodeWithText(text(R.string.parts_tutorial_neck_title)).performScrollTo()
         rule.onNodeWithText(text(R.string.parts_tutorial_support_title)).performScrollTo()
-        rule.onAllNodesWithText(text(R.string.parts_watch))[0].performClick()
-        rule.onAllNodesWithText(text(R.string.parts_exercises))[0].performClick()
+        // The first card's buttons, scrolled back into view.
+        rule.onAllNodesWithText(text(R.string.parts_watch))[0].performScrollTo().performClick()
+        rule.onAllNodesWithText(text(R.string.parts_exercises))[0].performScrollTo().performClick()
         assertEquals(listOf(PartsTutorial.BODY), watched)
         assertEquals(listOf(PartsTutorial.BODY), exercises)
     }
@@ -114,16 +115,36 @@ class PartsScreensTest {
         assertEquals(1, continued)
     }
 
+    private var start = 0
+    private var next = 0
+
+    private fun showLessonDone() = rule.setContent {
+        BardoTheme { LessonDoneScreen(percent = 33, onBackToStart = { start++ }, onNext = { next++ }) }
+    }
+
     @Test
-    fun lessonDoneShowsThePercentAndBothButtons() {
-        var start = 0
-        var next = 0
-        rule.setContent { BardoTheme { LessonDoneScreen(percent = 33, onBackToStart = { start++ }, onNext = { next++ }) } }
+    fun lessonDoneShowsItsTitle() {
+        showLessonDone()
         rule.onNodeWithText(text(R.string.parts_done_title)).assertIsDisplayed()
-        rule.onNodeWithText(text(R.string.parts_done_percent, 33)).assertExists()
+    }
+
+    @Test
+    fun lessonDoneShowsThePercent() {
+        showLessonDone()
+        rule.onNodeWithText(text(R.string.parts_done_percent, 33), useUnmergedTree = true).assertExists()
+    }
+
+    @Test
+    fun lessonDoneGoesBackToTheStart() {
+        showLessonDone()
         rule.onNodeWithText(text(R.string.parts_back_to_start)).performScrollTo().performClick()
-        rule.onNodeWithText(text(R.string.parts_next_lesson)).performScrollTo().performClick()
         assertEquals(1, start)
+    }
+
+    @Test
+    fun lessonDoneOpensTheNextLesson() {
+        showLessonDone()
+        rule.onNodeWithText(text(R.string.parts_next_lesson)).performScrollTo().performClick()
         assertEquals(1, next)
     }
 }
