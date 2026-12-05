@@ -1,5 +1,14 @@
 package app.bardo.ui.home
 
+import androidx.compose.material3.Icon
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.draw.alpha
+import app.bardo.tutoring.lesson.PartsProgress
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -76,10 +85,11 @@ fun HomeScreen(
     modifier: Modifier = Modifier,
     onLesson: (LessonId) -> Unit = {},
     onTuner: () -> Unit = {},
+    onLockedModule: () -> Unit = {},
 ) {
     Column(modifier.fillMaxSize().background(MaterialTheme.colorScheme.tertiary)) {
         HomeTopBar(menuOpen = state.menuOpen, onMenuClick = onMenuClick)
-        HomeBody(state, onMenuDismiss, onMenuItem, onSignOut, onDeleteAccount, onLesson, onTuner, Modifier.fillMaxWidth().weight(1f))
+        HomeBody(state, onMenuDismiss, onMenuItem, onSignOut, onDeleteAccount, onLesson, onTuner, onLockedModule, Modifier.fillMaxWidth().weight(1f))
     }
 }
 
@@ -93,10 +103,17 @@ private fun HomeBody(
     onDeleteAccount: () -> Unit,
     onLesson: (LessonId) -> Unit,
     onTuner: () -> Unit,
+    onLockedModule: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Box(modifier) {
-        HomeContent(userName = state.userName ?: stringResource(R.string.default_user_name), onLesson = onLesson, onTuner = onTuner)
+        HomeContent(
+            userName = state.userName ?: stringResource(R.string.default_user_name),
+            parts = state.parts,
+            onLesson = onLesson,
+            onTuner = onTuner,
+            onLockedModule = onLockedModule,
+        )
 
         // Darkens the Home behind the open menu; a tap on it closes the menu.
         AnimatedVisibility(
@@ -174,7 +191,13 @@ private fun MenuButton(open: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
-private fun HomeContent(userName: String, onLesson: (LessonId) -> Unit, onTuner: () -> Unit) {
+private fun HomeContent(
+    userName: String,
+    parts: PartsProgress,
+    onLesson: (LessonId) -> Unit,
+    onTuner: () -> Unit,
+    onLockedModule: () -> Unit,
+) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -200,20 +223,34 @@ private fun HomeContent(userName: String, onLesson: (LessonId) -> Unit, onTuner:
             )
         }
         HomeCatalog.modules.forEach { module ->
+            // Módulos 2 and 3 stay grey and closed until the three stars of "Partes do violão".
+            val locked = module.needsModuleOne && !parts.moduleOneDone
             DashedDivider()
             Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
-                Text(
-                    text = stringResource(module.title),
-                    style = MaterialTheme.typography.headlineSmall,
-                    color = MaterialTheme.colorScheme.inverseOnSurface,
-                )
-                module.lessons.forEach { card ->
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    if (locked) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_lock),
+                            contentDescription = stringResource(R.string.home_module_locked_label),
+                            tint = MaterialTheme.colorScheme.inverseOnSurface,
+                            modifier = Modifier.size(24.dp),
+                        )
+                    }
+                    Text(
+                        text = stringResource(module.title),
+                        style = MaterialTheme.typography.headlineSmall,
+                        color = MaterialTheme.colorScheme.inverseOnSurface,
+                    )
+                }
+                module.lessons.forEach { listed ->
+                    val card = if (listed.showsPartsProgress) listed.copy(done = parts.stars, stars = parts.stars) else listed
                     val onOpen: (() -> Unit)? = when {
+                        locked -> onLockedModule
                         card.opens != null -> { { onLesson(card.opens) } }
                         card.opensTuner -> onTuner
                         else -> null
                     }
-                    LessonCard(card, onOpen)
+                    LessonCard(card, onOpen, greyed = locked)
                 }
             }
         }
@@ -243,11 +280,12 @@ private fun DashedDivider() {
  * tapped; the others are only a drawing for now.
  */
 @Composable
-private fun LessonCard(card: HomeLessonCard, onOpen: (() -> Unit)?) {
+private fun LessonCard(card: HomeLessonCard, onOpen: (() -> Unit)?, greyed: Boolean = false) {
     val openLabel = stringResource(R.string.home_open_lesson)
     Column(
         Modifier
             .fillMaxWidth()
+            .then(if (greyed) Modifier.greyedOut() else Modifier)
             .height(257.dp)
             .clip(RoundedCornerShape(32.dp))
             .background(MaterialTheme.colorScheme.tertiaryContainer)
@@ -311,7 +349,7 @@ private fun LessonPhoto(@DrawableRes photo: Int?) {
     }
 }
 
-/** Three stars: none is earned yet (the Figma drawing has only the empty star). */
+/** Three stars: the earned ones are filled (yellow), the others empty. */
 @Composable
 private fun Stars(earned: Int) {
     val description = stringResource(R.string.home_lesson_stars, earned)
@@ -319,12 +357,24 @@ private fun Stars(earned: Int) {
         modifier = Modifier.semantics { contentDescription = description },
         horizontalArrangement = Arrangement.spacedBy(9.6.dp),
     ) {
-        repeat(3) {
+        repeat(3) { index ->
             Image(
-                painter = painterResource(R.drawable.ic_star_outline),
+                painter = painterResource(if (index < earned) R.drawable.ic_star_filled else R.drawable.ic_star_outline),
                 contentDescription = null,
                 modifier = Modifier.size(width = 20.9.dp, height = 19.3.dp),
             )
         }
     }
 }
+
+/** Grey and faded: a card of a module that is still closed. */
+private fun Modifier.greyedOut(): Modifier = drawWithCache {
+    val paint = Paint().apply { colorFilter = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) }) }
+    onDrawWithContent {
+        drawIntoCanvas { canvas ->
+            canvas.saveLayer(Rect(Offset.Zero, size), paint)
+            drawContent()
+            canvas.restore()
+        }
+    }
+}.alpha(0.5f)

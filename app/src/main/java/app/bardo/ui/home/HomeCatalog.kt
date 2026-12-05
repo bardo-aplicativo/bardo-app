@@ -19,7 +19,8 @@ object HomeCatalog {
                 // Decided on 2026-12-01: this card opens the tuner.
                 HomeLessonCard(R.string.home_level_basic, R.string.home_lesson_tuning, done = 1, total = 1, opensTuner = true),
                 // Decided on 2026-12-01: these two cards open lessons 1 and 2.
-                HomeLessonCard(R.string.home_level_basic, R.string.home_lesson_parts, done = 1, total = 3, opens = LessonId.LESSON_1),
+                // Decided on 2026-12-04: opens "Partes do violão"; its stars are the student's.
+                HomeLessonCard(R.string.home_level_basic, R.string.home_lesson_parts, done = 0, total = 3, opens = LessonId.LESSON_1, showsPartsProgress = true),
                 HomeLessonCard(R.string.home_level_basic, R.string.home_lesson_strings_frets_fingers, done = 1, total = 2, opens = LessonId.LESSON_2),
             ),
         ),
@@ -31,12 +32,14 @@ object HomeCatalog {
                 HomeLessonCard(R.string.home_level_intermediate, R.string.home_lesson_major_chords, done = 1, total = 6),
                 HomeLessonCard(R.string.home_level_intermediate, R.string.home_lesson_seventh_chords, done = 1, total = 5),
             ),
+            needsModuleOne = true,
         ),
         HomeModule(
             R.string.home_module_3,
             listOf(
                 HomeLessonCard(R.string.home_level_basic, R.string.home_lesson_children_songs, done = 1, total = null),
             ),
+            needsModuleOne = true,
         ),
     )
 }

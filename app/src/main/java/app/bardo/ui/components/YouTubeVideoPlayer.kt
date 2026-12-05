@@ -5,6 +5,7 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
@@ -54,6 +55,8 @@ fun YouTubeVideoPlayer(videoId: String, title: String, modifier: Modifier = Modi
                         settings.javaScriptEnabled = true
                         settings.domStorageEnabled = true
                         settings.mediaPlaybackRequiresUserGesture = true
+                        // Without this, Android's web view shows a black box in place of the video.
+                        webChromeClient = WebChromeClient()
                         webViewClient = object : WebViewClient() {
                             override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
                                 // Only the player itself failing counts, not a small file inside it.

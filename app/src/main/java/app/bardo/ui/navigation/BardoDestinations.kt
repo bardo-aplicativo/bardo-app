@@ -40,6 +40,9 @@ object BardoDestinations {
     /** The tuner: the "Afinando o violão" card and "Afinador" in the menu (CLAUDE.md, section 14). */
     const val TUNER = "tuner"
 
+    /** "Partes do violão" (Módulo 1): tutorials, "Sua vez!", exercise and "Lição Concluída!" (2026-12-04). */
+    const val PARTS = "lesson1/parts"
+
     /** Lessons 1 and 2: screens with a picture and a short text. */
     const val LESSON_ARG_NUMBER = "number"
     const val LESSON = "lesson/{$LESSON_ARG_NUMBER}"

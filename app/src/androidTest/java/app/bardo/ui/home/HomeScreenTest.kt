@@ -4,7 +4,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -14,9 +16,12 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import app.bardo.R
 import app.bardo.tutoring.lesson.LessonId
+import app.bardo.tutoring.lesson.PartsProgress
+import app.bardo.tutoring.lesson.PartsTutorial
 import app.bardo.ui.theme.BardoTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
+import org.junit.rules.Timeout
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -24,8 +29,14 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class HomeScreenTest {
 
-    @get:Rule
+    /** A stuck test fails after 2 minutes instead of holding the whole run until the CI gives up. */
+    @get:Rule(order = 0)
+    val timeout: Timeout = Timeout.seconds(120)
+
+    @get:Rule(order = 1)
     val rule = createComposeRule()
+
+    private val allStars = PartsTutorial.entries.fold(PartsProgress()) { p, t -> p.withWatched(t).withExerciseDone(t) }
 
     private fun text(id: Int, vararg args: Any) =
         InstrumentationRegistry.getInstrumentation().targetContext.getString(id, *args)
@@ -34,10 +45,11 @@ class HomeScreenTest {
     private val itemsTapped = mutableListOf<HomeMenuItem>()
     private val lessonsOpened = mutableListOf<LessonId>()
     private var tunerOpened = 0
+    private var lockedTaps = 0
 
     /** The Home with its menu working as in the app (the state lives here instead of a ViewModel). */
-    private fun showHome(userName: String?) = rule.setContent {
-        var state by remember { mutableStateOf(HomeUiState(userName = userName)) }
+    private fun showHome(userName: String?, parts: PartsProgress = PartsProgress()) = rule.setContent {
+        var state by remember { mutableStateOf(HomeUiState(userName = userName, parts = parts)) }
         BardoTheme {
             HomeScreen(
                 state = state,
@@ -47,6 +59,7 @@ class HomeScreenTest {
                 onSignOut = { signOuts++ },
                 onLesson = { lessonsOpened += it },
                 onTuner = { tunerOpened++ },
+                onLockedModule = { lockedTaps++ },
             )
         }
     }
@@ -95,15 +108,33 @@ class HomeScreenTest {
     }
 
     @Test
-    fun theMinorChordsCardOpensLesson3() {
-        showHome("bardo_o_pombo67")
+    fun theMinorChordsCardOpensLesson3AfterModule1() {
+        showHome("bardo_o_pombo67", parts = allStars)
         rule.onNodeWithText(text(R.string.home_lesson_minor_chords)).performScrollTo().performClick()
         assertEquals(listOf(LessonId.LESSON_3), lessonsOpened)
+        assertEquals(0, lockedTaps)
+    }
+
+    @Test
+    fun modules2And3StayClosedUntilTheThreeStars() {
+        showHome("bardo_o_pombo67", parts = PartsProgress().withWatched(PartsTutorial.BODY).withExerciseDone(PartsTutorial.BODY))
+        rule.onNodeWithText(text(R.string.home_lesson_minor_chords)).performScrollTo().performClick()
+        assertEquals(emptyList<LessonId>(), lessonsOpened)
+        assertEquals(1, lockedTaps)
+        rule.onAllNodesWithContentDescription(text(R.string.home_module_locked_label)).assertCountEquals(2)
+    }
+
+    @Test
+    fun thePartsCardShowsTheStudentsStars() {
+        showHome("bardo_o_pombo67", parts = PartsProgress().withWatched(PartsTutorial.BODY).withExerciseDone(PartsTutorial.BODY))
+        rule.onNodeWithContentDescription(text(R.string.home_lesson_stars, 1)).assertExists()
+        rule.onNodeWithText(text(R.string.home_lesson_parts)).performScrollTo().performClick()
+        assertEquals(listOf(LessonId.LESSON_1), lessonsOpened)
     }
 
     @Test
     fun aCardWithoutLessonIsStillOnlyADrawing() {
-        showHome("bardo_o_pombo67")
+        showHome("bardo_o_pombo67", parts = allStars)
         rule.onNodeWithText(text(R.string.home_lesson_major_chords)).performScrollTo().performClick()
         assertEquals(emptyList<LessonId>(), lessonsOpened)
     }

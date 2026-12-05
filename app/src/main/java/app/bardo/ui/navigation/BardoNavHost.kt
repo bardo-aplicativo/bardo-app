@@ -49,6 +49,7 @@ import app.bardo.ui.home.HomeMenuItem
 import app.bardo.ui.home.HomeRoute
 import app.bardo.ui.personalization.PersonalizationRoute
 import app.bardo.ui.lesson.LessonRoute
+import app.bardo.ui.parts.PartsRoute
 import app.bardo.ui.practice.Lesson3Route
 import app.bardo.ui.tuner.TunerRoute
 import app.bardo.ui.onboarding.OnboardingScreen
@@ -372,8 +373,11 @@ fun BardoNavHost(navController: NavHostController = rememberNavController()) {
                         goTo(D.SIGN_UP_START)
                     },
                     onDeleteFailed = { showMessage(resources.getString(R.string.delete_account_failed)) },
+                    onLockedModule = { showMessage(resources.getString(R.string.home_module_locked)) },
                     onLesson = { lesson ->
                         when (lesson) {
+                            // "Partes do violão" opens its tutorials (decided on 2026-12-04).
+                            LessonId.LESSON_1 -> navController.navigate(D.PARTS)
                             LessonId.LESSON_3 -> navController.navigate(D.PRACTICE_E_MINOR)
                             else -> navController.navigate(D.lesson(lesson.number))
                         }
@@ -382,6 +386,14 @@ fun BardoNavHost(navController: NavHostController = rememberNavController()) {
             }
 
             composable(D.PRACTICE_E_MINOR) { Lesson3Route() }
+
+            composable(D.PARTS) {
+                PartsRoute(
+                    // Guard: a second Back while leaving must not close the Home too.
+                    onLeave = { if (navController.currentDestination?.route == D.PARTS) navController.popBackStack() },
+                    onMessage = showMessage,
+                )
+            }
 
             composable(D.TUNER) {
                 TunerRoute(
