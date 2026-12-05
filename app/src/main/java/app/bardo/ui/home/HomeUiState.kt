@@ -1,5 +1,7 @@
 package app.bardo.ui.home
 
+import app.bardo.tutoring.lesson.PartsProgress
+
 /**
  * What the Home shows.
  *
@@ -12,6 +14,7 @@ package app.bardo.ui.home
  * @property deleting true while the account is being deleted: a second tap does nothing.
  * @property accountDeleted one-time signal: the account is gone, go back to the start of sign-up.
  * @property deleteFailed one-time signal: the server could not delete it (no internet?).
+ * @property parts the student's "Partes do violão": its stars, and whether Módulos 2 and 3 are open.
  */
 data class HomeUiState(
     val userName: String? = null,
@@ -22,6 +25,7 @@ data class HomeUiState(
     val deleting: Boolean = false,
     val accountDeleted: Boolean = false,
     val deleteFailed: Boolean = false,
+    val parts: PartsProgress = PartsProgress(),
 ) {
     /** The three lines: open the menu if it is closed, close it if it is open. */
     fun toggleMenu() = copy(menuOpen = !menuOpen)

@@ -18,6 +18,7 @@ import app.bardo.tutoring.lesson.LessonId
  * @param onTuner the "Afinando o violão" card was tapped.
  * @param onAccountDeleted after the TEMPORARY "Excluir conta": back to the start of sign-up.
  * @param onDeleteFailed the account could not be deleted (no internet?).
+ * @param onLockedModule a card of a module still closed was tapped.
  */
 @Composable
 fun HomeRoute(
@@ -27,9 +28,12 @@ fun HomeRoute(
     onTuner: () -> Unit,
     onAccountDeleted: () -> Unit = {},
     onDeleteFailed: () -> Unit = {},
+    onLockedModule: () -> Unit = {},
     vm: HomeViewModel = viewModel(factory = HomeViewModel.Factory),
 ) {
     val state by vm.state.collectAsState()
+    // Coming back from "Partes do violão" brings the Home back on screen: read the stars again.
+    LaunchedEffect(Unit) { vm.refreshParts() }
     LaunchedEffect(state.signedOut) {
         if (state.signedOut) {
             vm.onSignedOutHandled()
@@ -64,5 +68,6 @@ fun HomeRoute(
         onDeleteAccount = vm::askDelete,
         onLesson = { vm.closeMenu(); onLesson(it) },
         onTuner = { vm.closeMenu(); onTuner() },
+        onLockedModule = { vm.closeMenu(); onLockedModule() },
     )
 }

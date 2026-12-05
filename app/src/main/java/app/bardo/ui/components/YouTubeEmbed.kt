@@ -47,4 +47,85 @@ object YouTubeEmbed {
         </body>
         </html>
     """.trimIndent()
+
+    /**
+     * A page with YouTube's own player API (www.youtube.com/iframe_api), which tells the app when the
+     * video is ready, when it ends and when it fails, through the `Bardo` object the app gives the page
+     * ([SegmentPlayerBridge]). Plays only a stretch of the video: from [startFraction] to [endFraction]
+     * of its length, or from [startSeconds] to [endSeconds] when they are known (not null).
+     * YouTube's own controls stay as they are: nothing of the app is drawn over the player.
+     */
+    fun segmentHtml(
+        videoId: String,
+        startFraction: Double,
+        endFraction: Double,
+        startSeconds: Int? = null,
+        endSeconds: Int? = null,
+    ): String {
+        require(isValidId(videoId)) { "Not a YouTube video id: $videoId" }
+        require(startFraction in 0.0..1.0 && endFraction in 0.0..1.0 && startFraction < endFraction) { "Bad stretch" }
+        return """
+        <!DOCTYPE html>
+        <html>
+        <head>
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <style>
+        html, body { margin: 0; padding: 0; height: 100%; background: #000; overflow: hidden; }
+        #player { position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: 0; }
+        </style>
+        </head>
+        <body>
+        <div id="player"></div>
+        <script>
+        var START_F = $startFraction, END_F = $endFraction;
+        var START_S = ${startSeconds ?: -1}, END_S = ${endSeconds ?: -1};
+        var player = null, segStart = null, segEnd = null, finished = false;
+        function tell(name, value) { try { if (window.Bardo) Bardo[name](value === undefined ? 0 : value); } catch (e) {} }
+        function measure() {
+          if (segEnd !== null) return true;
+          var d = player.getDuration();
+          if (!d) return false;
+          segStart = START_S >= 0 ? START_S : d * START_F;
+          segEnd = END_S >= 0 ? END_S : d * END_F;
+          if (segEnd > d - 0.5) segEnd = Infinity; // the stretch goes to the end: wait for "ended"
+          return true;
+        }
+        function finish() { if (finished) return; finished = true; tell('ended'); }
+        function watch() {
+          if (!player || finished || !player.getCurrentTime) return;
+          if (!measure()) return;
+          if (segEnd !== Infinity && player.getCurrentTime() >= segEnd - 0.25) { player.pauseVideo(); finish(); }
+        }
+        function onYouTubeIframeAPIReady() {
+          player = new YT.Player('player', {
+            host: 'https://www.youtube-nocookie.com',
+            videoId: '$videoId',
+            width: '100%', height: '100%',
+            playerVars: { playsinline: 1, rel: 0, fs: 0, autoplay: 1, start: ${startSeconds ?: 0} },
+            events: {
+              onReady: function () {
+                tell('ready');
+                if (measure() && segStart > 1) player.seekTo(segStart, true);
+                player.playVideo();
+              },
+              onStateChange: function (e) {
+                if (e.data === 1 && segStart === null && measure() && segStart > 1 && player.getCurrentTime() < segStart - 1) {
+                  player.seekTo(segStart, true);
+                }
+                if (e.data === 0) finish();
+              },
+              onError: function (e) { tell('error', e.data); }
+            }
+          });
+          setInterval(watch, 400);
+        }
+        var tag = document.createElement('script');
+        tag.src = 'https://www.youtube.com/iframe_api';
+        tag.onerror = function () { tell('error', -1); };
+        document.head.appendChild(tag);
+        </script>
+        </body>
+        </html>
+        """.trimIndent()
+    }
 }

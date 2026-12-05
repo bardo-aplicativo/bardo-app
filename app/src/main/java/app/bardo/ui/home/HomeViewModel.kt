@@ -8,6 +8,8 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import app.bardo.account.AccountServices
 import app.bardo.account.AuthResult
 import app.bardo.tutoring.ForgetStudentUseCase
+import app.bardo.tutoring.lesson.PartsProgress
+import app.bardo.tutoring.lesson.PartsProgressUseCase
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -26,10 +28,19 @@ class HomeViewModel(
     userName: String?,
     private val signOut: suspend () -> Unit,
     private val deleteAccount: suspend () -> Boolean = { false },
+    private val loadParts: suspend () -> PartsProgress = { PartsProgress() },
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(HomeUiState(userName = userName))
     val state: StateFlow<HomeUiState> = _state.asStateFlow()
+
+    /** Reads the stars of "Partes do violão" again (each time the Home comes back on screen). */
+    fun refreshParts() {
+        viewModelScope.launch {
+            val parts = loadParts()
+            _state.update { it.copy(parts = parts) }
+        }
+    }
 
     fun toggleMenu() = _state.update { it.toggleMenu() }
 
@@ -93,6 +104,10 @@ class HomeViewModel(
                             known.clear()
                         }
                         deleted
+                    },
+                    loadParts = {
+                        val email = known.load()?.email
+                        email?.let { PartsProgressUseCase.forAccount(app, it).load() } ?: PartsProgress()
                     },
                 )
             }

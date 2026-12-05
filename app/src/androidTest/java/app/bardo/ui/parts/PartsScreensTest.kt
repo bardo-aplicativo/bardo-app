@@ -1,0 +1,124 @@
+package app.bardo.ui.parts
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import app.bardo.R
+import app.bardo.tutoring.lesson.ExerciseState
+import app.bardo.tutoring.lesson.PartsExerciseAnswer
+import app.bardo.tutoring.lesson.PartsProgress
+import app.bardo.tutoring.lesson.PartsTutorial
+import app.bardo.ui.theme.BardoTheme
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/** The screens of "Partes do violão" on a real Android screen. */
+@RunWith(AndroidJUnit4::class)
+class PartsScreensTest {
+
+    @get:Rule
+    val rule = createComposeRule()
+
+    private fun text(id: Int, vararg args: Any) =
+        InstrumentationRegistry.getInstrumentation().targetContext.getString(id, *args)
+
+    @Test
+    fun theThreeTutorialsAreListedWithTheirButtons() {
+        val watched = mutableListOf<PartsTutorial>()
+        val exercises = mutableListOf<PartsTutorial>()
+        rule.setContent {
+            BardoTheme {
+                PartsModuleScreen(PartsProgress(), onBack = {}, onWatch = { watched += it }, onExercises = { exercises += it })
+            }
+        }
+        rule.onNodeWithText(text(R.string.parts_tutorial_body_title)).assertIsDisplayed()
+        rule.onNodeWithText(text(R.string.parts_tutorial_neck_title)).performScrollTo()
+        rule.onNodeWithText(text(R.string.parts_tutorial_support_title)).performScrollTo()
+        rule.onAllNodesWithText(text(R.string.parts_watch))[0].performClick()
+        rule.onAllNodesWithText(text(R.string.parts_exercises))[0].performClick()
+        assertEquals(listOf(PartsTutorial.BODY), watched)
+        assertEquals(listOf(PartsTutorial.BODY), exercises)
+    }
+
+    @Test
+    fun yourTurnGoesOnOrPlaysTheVideoAgain() {
+        var ready = 0
+        var review = 0
+        rule.setContent { BardoTheme { YourTurnScreen(onReady = { ready++ }, onReview = { review++ }) } }
+        rule.onNodeWithText(text(R.string.parts_your_turn_title)).assertIsDisplayed()
+        rule.onNodeWithText(text(R.string.parts_ready)).performScrollTo().performClick()
+        rule.onNodeWithText(text(R.string.parts_review_link)).performScrollTo().performClick()
+        assertEquals(1, ready)
+        assertEquals(1, review)
+    }
+
+    @Test
+    fun aWrongAnswerShowsBoaTentativaAndCanBeTriedAgain() {
+        var reviews = 0
+        rule.setContent {
+            var state by remember { mutableStateOf(ExerciseState()) }
+            BardoTheme {
+                PartsExerciseScreen(
+                    tutorial = PartsTutorial.BODY,
+                    state = state,
+                    onBack = {},
+                    onChoose = { state = state.choose(it).showFeedback() },
+                    onContinue = {},
+                    onRetry = { state = state.retry() },
+                    onReview = { reviews++ },
+                )
+            }
+        }
+        rule.onNodeWithText(text(R.string.parts_answer_rosette)).performScrollTo().performClick()
+        rule.onNodeWithText(text(R.string.parts_wrong_title)).assertIsDisplayed()
+        rule.onNodeWithText(text(R.string.parts_review_content)).performClick()
+        assertEquals(1, reviews)
+        rule.onNodeWithText(text(R.string.parts_try_again)).performClick()
+        rule.onNodeWithText(text(R.string.parts_wrong_title)).assertDoesNotExist()
+    }
+
+    @Test
+    fun theRightAnswerShowsIssoMesmo() {
+        var continued = 0
+        rule.setContent {
+            BardoTheme {
+                PartsExerciseScreen(
+                    tutorial = PartsTutorial.BODY,
+                    state = ExerciseState().choose(PartsExerciseAnswer.BRIDGE).showFeedback(),
+                    onBack = {},
+                    onChoose = {},
+                    onContinue = { continued++ },
+                    onRetry = {},
+                    onReview = {},
+                )
+            }
+        }
+        rule.onNodeWithText(text(R.string.parts_right_title)).assertIsDisplayed()
+        rule.onNodeWithText(text(R.string.parts_continue)).performClick()
+        assertEquals(1, continued)
+    }
+
+    @Test
+    fun lessonDoneShowsThePercentAndBothButtons() {
+        var start = 0
+        var next = 0
+        rule.setContent { BardoTheme { LessonDoneScreen(percent = 33, onBackToStart = { start++ }, onNext = { next++ }) } }
+        rule.onNodeWithText(text(R.string.parts_done_title)).assertIsDisplayed()
+        rule.onNodeWithText(text(R.string.parts_done_percent, 33)).assertExists()
+        rule.onNodeWithText(text(R.string.parts_back_to_start)).performScrollTo().performClick()
+        rule.onNodeWithText(text(R.string.parts_next_lesson)).performScrollTo().performClick()
+        assertEquals(1, start)
+        assertEquals(1, next)
+    }
+}

@@ -45,4 +45,22 @@ class YouTubeEmbedTest {
     fun refusesSomethingThatIsNotAnId() {
         YouTubeEmbed.html("\"><script>alert(1)</script>")
     }
+
+    @Test
+    fun theStretchPageUsesYouTubesPlayerApiAndTellsTheApp() {
+        val page = YouTubeEmbed.segmentHtml("k7fqfSOpZgA", 0.5, 1.0)
+        assertTrue(page.contains("https://www.youtube.com/iframe_api"))
+        assertTrue(page.contains("host: 'https://www.youtube-nocookie.com'"))
+        assertTrue(page.contains("videoId: 'k7fqfSOpZgA'"))
+        assertTrue(page.contains("var START_F = 0.5, END_F = 1.0;"))
+        assertTrue(page.contains("var START_S = -1, END_S = -1;"))
+        assertTrue(page.contains("tell('ended')"))
+    }
+
+    @Test
+    fun exactMinutesWinOverTheHalves() {
+        val page = YouTubeEmbed.segmentHtml("k7fqfSOpZgA", 0.0, 0.5, startSeconds = 10, endSeconds = 95)
+        assertTrue(page.contains("var START_S = 10, END_S = 95;"))
+    }
 }
+

@@ -397,7 +397,7 @@ Decidido em 2026-11-22.
 - Só a aula 3 entra no BKT, pelas regras das seções 3 e 5: cada passada completa pelas cordas do Mi menor é uma tentativa.
 - A conclusão das aulas fica no modelo do aluno (`app.bardo.learner`), separada do BKT. Levá-la ao Supabase pede uma tabela nova (zona protegida, seção 7), no PR que implementar as aulas.
 - **Concluir as aulas 1 e 2** (decidido em 2026-12-01): o aluno toca em **"Concluir aula"**, na última tela. A conclusão fica no celular, um arquivo por conta (`app.bardo.learner.lesson`), e ainda não vai ao Supabase.
-- **A aula 3 abre sempre** (decidido em 2026-12-01), mesmo antes de concluir as aulas 1 e 2.
+- **A aula 3 só abre depois do Módulo 1** (decidido em 2026-12-04; antes, desde 2026-12-01, abria sempre): os Módulos 2 e 3 da Home ficam cinza e trancados até o aluno ter as 3 estrelas de "Partes do violão" (seção 15). A aula 1 conta como concluída junto com a 3ª estrela.
 
 ---
 
@@ -428,8 +428,9 @@ Implementado em 2026-12-01, a partir do Figma ("home", nó 656:618, e "Menu hamb
 | Quando aparece | Depois do questionário (primeira vez neste celular) ou depois de "Bem vindo de volta". Tomou o lugar da tela de teste do TarsosDSP, que saiu do app (seção 4). |
 | Ao abrir o app | Decidido em 2026-12-03: as telas de boas-vindas só aparecem na primeira vez. Quem já entrou neste celular e não tocou em "Sair" vai **do splash direto para a Home**, sem pedir a senha e sem "Bem vindo de volta" (`StartDestination`). A sessão fica salva no celular pelo supabase-kt e vale também sem internet (`AuthRepository.savedSessionEmail`). Depois de "Sair", o app volta a abrir em "Bem vindo de volta". |
 | "Olá, <nome>!" | O nome de usuário da conta que entrou, guardado no celular pelo login (`KnownAccountStore`). |
-| Cards | Decidido em 2026-12-01: **iguais ao Figma**, 7 cards em 3 módulos (`app.bardo.ui.home.HomeCatalog`). Os números ("1/3") e as estrelas não vêm do progresso do aluno. Quando as aulas existirem, os cards devem vir da Tutoria por um ViewModel. |
-| Cards que abrem algo | Decidido em 2026-12-01: **"Afinando o violão"** abre o **afinador** (seção 14), **"Partes do violão"** abre a **aula 1**, **"Cordas, casas e dedos"** abre a **aula 2** e **"Acordes menores"** (Módulo 2) abre a **aula 3** (Mi menor). Os outros cards continuam só desenho. |
+| Cards | Decidido em 2026-12-01: **iguais ao Figma**, 7 cards em 3 módulos (`app.bardo.ui.home.HomeCatalog`). Desde 2026-12-04, o card **"Partes do violão"** mostra as estrelas e o "0/3" do próprio aluno (seção 15); nos outros, os números e as estrelas ainda não vêm do progresso. |
+| Módulos trancados | Decidido em 2026-12-04: os **Módulos 2 e 3** ficam cinza, com um cadeado, até o aluno ter as **3 estrelas de "Partes do violão"**. Tocar num card deles mostra "Conclua o Módulo 1 (as 3 estrelas de Partes do violão) para abrir este módulo.". Os cards do Módulo 1 ficam sempre abertos. |
+| Cards que abrem algo | Decidido em 2026-12-01: **"Afinando o violão"** abre o **afinador** (seção 14), **"Partes do violão"** abre os **tutoriais de Partes do violão** (desde 2026-12-04, seção 15; antes abria a aula 1), **"Cordas, casas e dedos"** abre a **aula 2** e **"Acordes menores"** (Módulo 2) abre a **aula 3** (Mi menor). Os outros cards continuam só desenho. |
 | Fotos dos cards | Ainda não estão no app: no lugar delas aparece a cabeça do Pombo. Falta a equipe de Interface mandar os arquivos das fotos e dizer de onde vêm (licença, seção 4). |
 | Menu | As três linhas, no canto superior esquerdo, abrem o menu deslizando da esquerda, com um escurecimento sutil atrás; tocar nelas de novo, fora do menu ou no Voltar do celular fecha. |
 | Ícones do menu | Adicionados em 2026-12-04, do Figma ("Ícones e botões de navegação"): diapasão em "Afinador" (`ic_tuner`, nó 846:684), livro com nota em "Biblioteca" (`ic_library`, nó 846:579) e o símbolo do Bardo em "Perguntas frequentes" (`ic_faq`, nó 846:303). Mesmo cinza claro dos ícones de "Minha conta" e "Sair". |
@@ -455,4 +456,26 @@ Implementado em 2026-12-01, a partir do Figma ("Corda Ré selecionada", "Afinaç
 | Escolher a corda | Tocando na tarraxa. Começa na 6ª corda (mi grave). A troca é animada: as cores passam de uma corda para a outra, a tarraxa nova dá um pulinho e a corda nova treme, como se tivesse sido tocada. |
 | Desenho | A cabeça do violão no Figma é uma imagem com a corda Ré marcada. Ela foi redesenhada em vetor por camadas (`img_tuner_headstock`, `img_tuner_string_1…6`, `img_tuner_peg_1…6`) com `tools/trace_headstock.py`, para o app poder pintar qualquer corda. As letras das tarraxas são texto. A régua é desenhada pelo app (`TunerGauge`). |
 | "Como afinar?" e "Praticar" | Ainda não têm tela: mostram "… chega em breve.". |
+
+---
+
+## 15. Partes do violão: tutoriais, exercício e estrelas
+
+Implementado em 2026-12-04, a partir do Figma ("fluxo exercícios": módulo 837:520 e 849:1549; "Sua vez!" 841:750 e 849:1682; exercício 843:868 a 843:1444 e 851:281 a 857:734).
+O card **"Partes do violão"** da Home abre esta sequência no lugar da aula 1 antiga (`LessonRoute`, que continua no código).
+
+| Aspecto | Como está |
+|---|---|
+| Tutoriais | Três, nesta ordem (`app.bardo.tutoring.lesson.PartsTutorial`): **"O corpo do violão"**, **"A mão e o braço"** e **"Como apoiar o violão?"**. Cada card tem **"Assistir"** (ou o card inteiro) e **"Exercícios"**. |
+| Vídeos | "O corpo do violão" e "A mão e o braço" usam o mesmo vídeo, "Partes do violão" (`k7fqfSOpZgA`): **a 1ª metade e a 2ª metade**, medidas pelo player enquanto toca. **Provisório**: quando a equipe disser os minutos certos, trocar só em `PartsTutorial` (`startSeconds`/`endSeconds`). "Como apoiar o violão?" usa "Como segurar o violão" (`C0JeZ3-69QY`) inteiro. |
+| Player | `YouTubeSegmentPlayer` (`app.bardo.ui.components`), com a API oficial do YouTube no navegador interno (WebView), sem biblioteca nova. O vídeo ocupa a **tela toda, deitada**, e começa sozinho. Os controles são os do próprio YouTube: as regras do YouTube **não deixam o app desenhar nada por cima do player**, por isso o desenho do Figma com botões sobre o vídeo não foi feito. Para sair, o Voltar do celular. Sem internet ou se o vídeo não tocar: aviso, "Abrir no YouTube" e, depois, "Já assisti no YouTube". |
+| Depois do vídeo | **"Sua vez!"**: "Estou pronto!" vai para o exercício (só "O corpo do violão" tem) ou volta aos cards; "Clique aqui" passa o vídeo de novo. |
+| Exercício | Só em "O corpo do violão": "Como se chama esta peça presa no tampo, onde fica encaixado o rastilho?" Resposta certa: **Cavalete** (`PartsExerciseAnswer`). A resposta tocada fica verde (certa) ou laranja (errada) e sobe o aviso: "Isso mesmo!" → "Continuar" → **"Lição Concluída!"**; "Boa tentativa!" → "Tentar novamente" ou "Prefiro rever o conteúdo" (o vídeo). |
+| "Lição Concluída!" | O arco enche, animado, até a parte das 3 estrelas já ganhas (33%, 67% ou 100%). "Voltar ao início" volta aos cards; "Próxima aula" abre o vídeo do tutorial seguinte. |
+| Estrelas | "O corpo do violão": vídeo assistido até o fim **e** exercício certo. "A mão e o braço" e "Como apoiar o violão?": vídeo assistido até o fim. As estrelas aparecem no card da Home (`PartsProgress`). |
+| Ordem | Cada tutorial abre quando o anterior tem a estrela; tocar num tutorial trancado avisa "Assista ao tutorial anterior para abrir este.". |
+| Módulo 1 completo | **3 estrelas**: os Módulos 2 e 3 da Home abrem (seção 13) e a aula 1 conta como concluída. |
+| Onde fica o progresso | No celular, um arquivo por conta (`tutorials-<e-mail embaralhado>.json`, `app.bardo.learner.lesson`), como a conclusão das aulas. Ainda não vai ao Supabase (tabela nova, zona protegida). "Excluir conta (teste)" apaga esse arquivo também. Nada disso entra no BKT. |
+| Orientação | O vídeo fica sempre deitado; as outras telas viram com o celular (em pé ou deitado, se a rotação automática estiver ligada), com os dois layouts do Figma. |
+| Provisórios | As fotos dos cards (cabeça do Pombo no lugar, como na Home), o violão do exercício (redesenhado em vetor a partir da imagem do Figma com `tools/trace_flat_image.py`, as cordas podem parecer um pouco tracejadas) e a divisão do vídeo ao meio. |
 

@@ -30,8 +30,10 @@ private val Onest = FontFamily(
 
 /** Figma "Inter": the links "Crie uma." and "Entre aqui", and the top of the Home menu. */
 private val Inter = FontFamily(
+    variableFont(R.font.inter, FontWeight.Light),
     variableFont(R.font.inter, FontWeight.Normal),
     variableFont(R.font.inter, FontWeight.SemiBold),
+    variableFont(R.font.inter, FontWeight.Bold),
 )
 
 // Figma "Body" has letter spacing 2 (%), i.e. 0.02em.
@@ -68,3 +70,15 @@ val PegLetterStyle = TextStyle(fontFamily = Onest, fontWeight = FontWeight.SemiB
 
 /** Figma tuner: the small "6" and "1" next to the two E pegs (Onest Semi Bold 11). */
 val PegNumberStyle = TextStyle(fontFamily = Onest, fontWeight = FontWeight.SemiBold, fontSize = 11.sp, lineHeight = 11.sp)
+
+/** Figma "Partes do violão": the small buttons "Assistir", "Exercícios", "Próxima aula" and the "1/3" (Onest Semi Bold 13.57). */
+val SmallButtonStyle = TextStyle(fontFamily = Onest, fontWeight = FontWeight.SemiBold, fontSize = 13.57.sp, lineHeight = 16.sp)
+
+/** Figma "Lição Concluída!": the percentage under the arc (Inter Bold 26). */
+val PercentStyle = TextStyle(fontFamily = Inter, fontWeight = FontWeight.Bold, fontSize = 26.sp, lineHeight = 30.sp)
+
+/** Figma "Lição Concluída!": "de evolução!" (Inter Light 15.2). */
+val PercentCaptionStyle = TextStyle(fontFamily = Inter, fontWeight = FontWeight.Light, fontSize = 15.2.sp, lineHeight = 18.sp)
+
+/** Figma "Lição Concluída!": the congratulations text (Inter 20; "Parabéns!" in bold). */
+val CongratsStyle = TextStyle(fontFamily = Inter, fontWeight = FontWeight.Normal, fontSize = 20.sp, lineHeight = 26.sp)
