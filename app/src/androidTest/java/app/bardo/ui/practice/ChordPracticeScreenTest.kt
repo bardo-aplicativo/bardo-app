@@ -152,7 +152,7 @@ class ChordPracticeScreenTest {
             R.string.practice_place_fingers,
             text(R.string.practice_place_finger_item, 2, 5, 2) + text(R.string.practice_and) + text(R.string.practice_place_finger_item, 3, 4, 2),
         )
-        rule.onNodeWithText(fingers).assertIsDisplayed()
+        rule.onNodeWithText(fingers).performScrollTo().assertIsDisplayed()
         pluck(em.playOrder[0].expectedFrequencyHz)
         rule.onNodeWithText(text(R.string.practice_headline_correct)).performScrollTo().assertIsDisplayed()
         rule.onNodeWithText(text(R.string.practice_next)).performScrollTo().performClick()

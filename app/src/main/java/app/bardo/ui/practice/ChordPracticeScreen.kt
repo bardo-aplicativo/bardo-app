@@ -14,6 +14,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
@@ -55,6 +56,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
@@ -69,6 +71,9 @@ import app.bardo.tutoring.practice.StringFeedback
 import app.bardo.ui.components.AdaptivePanes
 import app.bardo.ui.components.BackArrowButton
 import app.bardo.ui.components.BardoPrimaryButton
+
+/** From this width on, the header of the practice fits in one line (title, "Rever o vídeo" and Tom). */
+private val WIDE_HEADER: Dp = 480.dp
 
 /**
  * Lesson 3, the practice: Mi menor string by string on an animated neck (Figma "Lição-video",
@@ -245,15 +250,30 @@ private fun PracticeNeck(
             Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                BackArrowButton(onClick = onExit)
-                Column(Modifier.weight(1f).padding(start = 12.dp)) {
-                    Text(stringResource(R.string.practice_title, state.chordSymbol), style = MaterialTheme.typography.headlineSmall, color = colors.inverseOnSurface)
-                    Text(fingerInstruction(state.strings), style = MaterialTheme.typography.bodyLarge)
-                    Text(stringResource(R.string.practice_instructions), style = MaterialTheme.typography.bodyMedium)
+            // Narrow (phone standing up): "Rever o vídeo" and Tom go to a line of their own, so the
+            // title is not squeezed into a thin column.
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                val wide = maxWidth >= WIDE_HEADER
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        BackArrowButton(onClick = onExit)
+                        Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                            Text(stringResource(R.string.practice_title, state.chordSymbol), style = MaterialTheme.typography.headlineSmall, color = colors.inverseOnSurface)
+                            Text(fingerInstruction(state.strings), style = MaterialTheme.typography.bodyLarge)
+                            Text(stringResource(R.string.practice_instructions), style = MaterialTheme.typography.bodyMedium)
+                        }
+                        if (wide) {
+                            TextButton(onClick = onWatchVideo) { Text(stringResource(R.string.practice_watch_video), color = colors.onTertiary) }
+                            TomHead(mood, Modifier.size(72.dp))
+                        }
+                    }
+                    if (!wide) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                            TextButton(onClick = onWatchVideo) { Text(stringResource(R.string.practice_watch_video), color = colors.onTertiary) }
+                            TomHead(mood, Modifier.size(56.dp))
+                        }
+                    }
                 }
-                TextButton(onClick = onWatchVideo) { Text(stringResource(R.string.practice_watch_video), color = colors.onTertiary) }
-                TomHead(mood, Modifier.size(72.dp))
             }
 
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
