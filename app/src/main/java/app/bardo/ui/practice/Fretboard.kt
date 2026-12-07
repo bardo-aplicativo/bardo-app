@@ -32,6 +32,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.launch
 import app.bardo.tutoring.practice.PracticeStringState
 import app.bardo.tutoring.practice.StringFeedback
 import app.bardo.ui.theme.FretboardColors
@@ -56,6 +57,9 @@ private const val FRETS_SHOWN = 3
  *
  * @param strings the six strings, from the 6th to the 1st (ChordPracticeState.strings).
  * @param description what the screen reader says for the whole neck.
+ * @param fingersShown the strings (indices) whose finger dot shows; null: all, popping in one after
+ *   the other. Used by the slow demonstration of the guided lesson.
+ * @param pluckKey each new value makes the strings in [plucked] vibrate (demonstration and play-along).
  */
 @Composable
 fun Fretboard(
@@ -65,6 +69,9 @@ fun Fretboard(
     volume: Float,
     description: String,
     modifier: Modifier = Modifier,
+    fingersShown: Set<Int>? = null,
+    pluckKey: Int = 0,
+    plucked: Set<Int> = emptySet(),
 ) {
     // One vibration per string, started each time that string gets a (new) result.
     val vibration = remember(strings.size) { List(strings.size) { Animatable(0f) } }
@@ -76,12 +83,24 @@ fun Fretboard(
             }
         }
     }
-    // The finger dots appear one after the other.
+    LaunchedEffect(pluckKey) {
+        if (pluckKey == 0) return@LaunchedEffect
+        plucked.forEach { i ->
+            launch {
+                vibration[i].snapTo(1f)
+                vibration[i].animateTo(0f, tween(durationMillis = 1100, easing = LinearEasing))
+            }
+        }
+    }
+    // The finger dots appear one after the other, or as [fingersShown] says.
     val fingered = strings.withIndex().filter { !it.value.isOpen }
     val dotScale = remember(strings.size) { List(strings.size) { Animatable(0f) } }
-    LaunchedEffect(Unit) {
-        fingered.forEach { (i, _) ->
-            dotScale[i].animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow))
+    val pop = spring<Float>(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow)
+    LaunchedEffect(fingersShown) {
+        if (fingersShown == null) {
+            fingered.forEach { (i, _) -> dotScale[i].animateTo(1f, pop) }
+        } else {
+            fingered.forEach { (i, _) -> launch { dotScale[i].animateTo(if (i in fingersShown) 1f else 0f, pop) } }
         }
     }
     val pulse by rememberInfiniteTransition(label = "current string").animateFloat(

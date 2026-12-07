@@ -24,6 +24,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -53,6 +54,9 @@ import app.bardo.ui.components.labelRes
  * the raw number, which the app does not show.
  *
  * "Tocar acorde em uma música" and "Próximo acorde" are not in the November slice: only Mi menor.
+ *
+ * @param onContinue in the guided lesson, "Continuar" goes on to the play-along; "Voltar à trilha"
+ *   becomes a link under the buttons.
  */
 @Composable
 fun LessonCompleteScreen(
@@ -60,6 +64,7 @@ fun LessonCompleteScreen(
     chordSymbol: String,
     onPlayAgain: () -> Unit,
     onBackToTrail: () -> Unit,
+    onContinue: (() -> Unit)? = null,
 ) {
     val colors = MaterialTheme.colorScheme
     val jump = remember { Animatable(0.6f) }
@@ -108,14 +113,30 @@ fun LessonCompleteScreen(
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally)) {
-                    Button(
-                        onClick = onBackToTrail,
-                        colors = ButtonDefaults.buttonColors(containerColor = colors.tertiaryContainer, contentColor = colors.inverseOnSurface),
-                    ) { Text(stringResource(R.string.lesson_complete_back_to_trail)) }
-                    Button(
-                        onClick = onPlayAgain,
-                        colors = ButtonDefaults.buttonColors(containerColor = colors.secondary, contentColor = colors.onSecondary),
-                    ) { Text(stringResource(R.string.practice_try_again)) }
+                    if (onContinue == null) {
+                        Button(
+                            onClick = onBackToTrail,
+                            colors = ButtonDefaults.buttonColors(containerColor = colors.tertiaryContainer, contentColor = colors.inverseOnSurface),
+                        ) { Text(stringResource(R.string.lesson_complete_back_to_trail)) }
+                        Button(
+                            onClick = onPlayAgain,
+                            colors = ButtonDefaults.buttonColors(containerColor = colors.secondary, contentColor = colors.onSecondary),
+                        ) { Text(stringResource(R.string.practice_try_again)) }
+                    } else {
+                        Button(
+                            onClick = onPlayAgain,
+                            colors = ButtonDefaults.buttonColors(containerColor = colors.tertiaryContainer, contentColor = colors.inverseOnSurface),
+                        ) { Text(stringResource(R.string.practice_try_again)) }
+                        Button(
+                            onClick = onContinue,
+                            colors = ButtonDefaults.buttonColors(containerColor = colors.secondary, contentColor = colors.onSecondary),
+                        ) { Text(stringResource(R.string.guided_continue)) }
+                    }
+                }
+                if (onContinue != null) {
+                    TextButton(onClick = onBackToTrail, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+                        Text(stringResource(R.string.lesson_complete_back_to_trail), color = colors.inverseOnSurface)
+                    }
                 }
             },
         )

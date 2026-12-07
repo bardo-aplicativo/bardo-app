@@ -328,7 +328,7 @@ O conteúdo de cada aula foi decidido em 2026-11-24.
 
 #### Aula 3 animada, como uma lição
 
-Implementado em 2026-12-05, a partir das telas de lição do Figma ("Lição-video", nós 824:660, 824:689 e 824:548; "Lição concluida", nó 824:1032), com o ritmo de uma aula de app de violão como referência (vídeo curto, prática guiada, resultado).
+Desde 2026-12-07, estas partes ficam dentro das sete etapas da aula guiada (abaixo). Implementado em 2026-12-05, a partir das telas de lição do Figma ("Lição-video", nós 824:660, 824:689 e 824:548; "Lição concluida", nó 824:1032), com o ritmo de uma aula de app de violão como referência (vídeo curto, prática guiada, resultado).
 
 | Parte | O que aparece |
 |---|---|
@@ -340,6 +340,31 @@ Implementado em 2026-12-05, a partir das telas de lição do Figma ("Lição-vid
 | O meio-círculo | Mostra a **faixa**, nunca o número (seção 5): um terço para "Não domina", dois terços para "Está aprendendo", cheio para "Domina". O "84% de evolução" do Figma é o número cru e não aparece. |
 | Fora da fatia | "Tocar acorde em uma música" e "Próximo acorde", do Figma, não aparecem: a fatia só tem o Mi menor. |
 | Provisório | O braço é desenhado pelo app (a imagem do Figma não pôde ser baixada daqui, e as cordas precisam se mexer uma a uma). As cores do braço ficam em `FretboardColors`. |
+
+#### Aula 3 guiada, em sete etapas
+
+Implementado em 2026-12-07, a partir das telas do Figma "Tela de lição" (nós 859:358 "Lição-pratica", 885:1905 "Lição-foco", 885:1531 "Lição-certo", 885:1588 "Lição-errado", 885:2229 "Lição-abafado" e 922:791 "Lição-errado-final"), com o ritmo de uma aula de app de violão como referência (etapas curtas, demonstração, prática guiada, resultado). Continua sendo a aula 3, aberta pelo card **"Acordes menores"**; não é uma tela nova nem um acorde novo.
+
+| Etapa | O que aparece | Microfone? | Entra no BKT? |
+|---|---|---|---|
+| 1. Objetivo | "Nesta aula você vai:" e **"Começar a aula"** (`LessonObjectiveScreen`). | Não | Não |
+| 2. Demonstração | O vídeo do Mi menor e "Agora vamos para a prática?" (`Lesson3IntroScreen`, como antes). | Não | Não |
+| 3. Posição dos dedos | O braço (`Fretboard`) mostra **devagar** o dedo 2, o dedo 3 e depois cada corda, da 6ª para a 1ª, vibrando (`ChordDemo`, 1,8 s por passo). **Iniciar / Pausar / Continuar / Repetir** e "Já montei o acorde". | Não | Não |
+| 4. Prática guiada | A conferência da afinação (uma vez por entrada na aula) e o Mi menor corda por corda, como antes, agora com o rosto do Tom (ouvindo, feliz, confuso) e as frases do Figma: "Estou te ouvindo, pode começar!", "Muito bem! Você fez certo!", "Ainda não foi, tente novamente!" e "Não consegui te ouvir, tente novamente!" (corda abafada). **Pausar** fecha o microfone até "Continuar". | Sim | Sim: é a única etapa avaliada |
+| 5. Resultado | "Lição Concluída!" ou "Boa tentativa!" com o meio-círculo da faixa, **"Tentar de novo"** e **"Continuar"**. Só aparece depois de uma tentativa. | Não | — |
+| 6. Tocar junto | O acorde inteiro numa batida lenta: um compasso para se preparar e quatro compassos com uma batida para baixo em cada tempo, a **60 tempos por minuto** (`PlayAlong`). As cordas vibram no tempo. A tela diz que **não é avaliada**. | Não | Não |
+| 7. Resumo | "O que você aprendeu", a faixa do Mi menor (nunca o número, seção 5), **"Continuar na trilha"** (volta à Home) e **"Repetir a aula"**. | Não | Não |
+
+| Aspecto | Decisão |
+|---|---|
+| Por que o resultado vem antes do "Tocar junto" | O resultado é da tentativa avaliada (etapa 4). O "Tocar junto" é a prática livre, que não é avaliada (seção 3): não há resultado para mostrar depois dele. |
+| Progresso e controles | Em cima de todas as etapas: "Etapa 3 de 7 · Posição dos dedos", uma barrinha por etapa e **"Etapa anterior" / "Próxima etapa"** (`GuidedLessonBar`). O Voltar do celular volta uma etapa. Sem tentativa, "Próxima etapa" na prática guiada pula o resultado. Voltar à prática guiada depois de uma tentativa começa uma tentativa nova. |
+| Quem decide | A ordem das etapas é da Tutoria (`app.bardo.tutoring.lesson.GuidedLessonStage`); a demonstração e a batida também (`ChordDemo`, `PlayAlong`). A tela é `app.bardo.ui.practice.Lesson3Route`. |
+| "Poxa, parece que você errou muitas vezes." | Depois de **3 resultados seguidos que não saíram certos** (contando "Repetir esta corda"; `ChordPracticeController.WRONG_IN_A_ROW_FOR_HELP`, **provisório**). "Preciso de ajuda!" volta à etapa 3; "Quero continuar tentando" fecha o aviso; o link volta à tela inicial. Não muda nada no BKT. |
+| "Oi! Você ainda está aqui?" (Figma "Aluno-parado") | **Não implementado**: depende do tempo sem toque até avisar o aluno, que está `⏳ PENDENTE` em `docs/componentes.md`, seção 3. |
+| Provisórios | A batida do "Tocar junto" (a equipe ainda não escolheu uma música; trocar só em `PlayAlong`); o tempo de cada passo da demonstração; o limite de 3 erros seguidos. O vídeo de referência da aula não pôde ser aberto daqui (o YouTube fica fora da rede desta sessão): o conteúdo segue a decisão da seção 11, não o vídeo. |
+| Desenhos | As cabeças do Tom (`img_tom_head_calm`, `img_tom_head_happy`, `img_tom_head_confused`) foram exportadas em vetor do Figma (nós 885:1817, 885:1845, 885:1876). Os ícones de pausar e repetir (`ic_pause`, `ic_replay`) foram desenhados para o app. |
+| Fora | Som de metrônomo, avaliar a batida, tocar junto com uma música e "Próximo acorde": fora da fatia (seções 3 e 11). |
 
 #### Conferência da afinação (aula 3)
 

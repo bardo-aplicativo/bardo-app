@@ -1,0 +1,118 @@
+package app.bardo.ui.practice
+
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import app.bardo.R
+import app.bardo.tutoring.lesson.ChordDemo
+import app.bardo.tutoring.practice.PracticeStringState
+import app.bardo.ui.components.AdaptivePanes
+import app.bardo.ui.components.BardoPrimaryButton
+import kotlinx.coroutines.delay
+
+/**
+ * Stage 3 of the guided lesson: the app shows, slowly, where each finger goes and then each string
+ * that sounds, from the 6th to the 1st ([ChordDemo]). "Iniciar", "Pausar" and "Repetir" control it.
+ * The microphone stays off: this is only to look at.
+ *
+ * @param strings the chord, as the practice shows it.
+ * @param onDone "Já montei o acorde": on to the guided practice.
+ */
+@Composable
+fun FingerPlacementScreen(strings: List<PracticeStringState>, onDone: () -> Unit, onExit: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val steps = remember(strings) { ChordDemo.steps(strings) }
+    var index by rememberSaveable { mutableIntStateOf(-1) }
+    var playing by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(playing, index) {
+        if (!playing) return@LaunchedEffect
+        delay(ChordDemo.STEP_MILLIS)
+        if (index < steps.lastIndex) index++ else playing = false
+    }
+    val step = steps.getOrNull(index)
+    val finished = index == steps.lastIndex && !playing
+
+    Surface(Modifier.fillMaxSize(), color = colors.tertiary, contentColor = colors.onTertiary) {
+        AdaptivePanes(
+            modifier = Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp),
+            start = {
+                LessonTitleRow(onExit)
+                Text(fingerInstruction(strings), style = MaterialTheme.typography.bodyLarge)
+                Fretboard(
+                    strings = strings,
+                    currentIndex = (step as? ChordDemo.Step.PlayString)?.index,
+                    listening = false,
+                    volume = 0f,
+                    description = stringResource(R.string.guided_fingers_neck_description, fingerInstruction(strings)),
+                    modifier = Modifier.fillMaxWidth().height(150.dp),
+                    fingersShown = if (index < 0) emptySet() else ChordDemo.fingersDown(steps, index),
+                    pluckKey = if (step is ChordDemo.Step.PlayString) index + 1 else 0,
+                    plucked = (step as? ChordDemo.Step.PlayString)?.let { setOf(it.index) } ?: emptySet(),
+                )
+            },
+            end = {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    TomHead(if (finished) TomMood.HAPPY else TomMood.CALM, Modifier.size(72.dp))
+                    if (index >= 0) {
+                        Text(
+                            stringResource(R.string.guided_fingers_step, index + 1, steps.size),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = colors.inverseOnSurface,
+                            modifier = Modifier.padding(start = 12.dp),
+                        )
+                    }
+                }
+                AnimatedContent(
+                    targetState = if (finished) null else step,
+                    transitionSpec = { (fadeIn() + slideInVertically { it / 3 }) togetherWith fadeOut() },
+                    label = "demo step",
+                ) { shown ->
+                    Text(
+                        when {
+                            finished -> stringResource(R.string.guided_fingers_done)
+                            shown is ChordDemo.Step.PlaceFinger -> stringResource(R.string.guided_fingers_place, shown.finger, shown.fret, shown.stringNumber)
+                            shown is ChordDemo.Step.PlayString -> stringResource(R.string.guided_fingers_play, shown.stringNumber, shown.noteName)
+                            else -> stringResource(R.string.guided_fingers_intro)
+                        },
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                }
+                DemoControls(
+                    playing = playing,
+                    started = index in 0 until steps.lastIndex,
+                    onPlay = {
+                        if (index !in 0 until steps.lastIndex) index = 0
+                        playing = true
+                    },
+                    onPause = { playing = false },
+                    onRestart = { index = 0; playing = true },
+                )
+                BardoPrimaryButton(text = stringResource(R.string.guided_fingers_ready), onClick = onDone)
+            },
+        )
+    }
+}

@@ -24,6 +24,7 @@ class ChordPracticeViewModel(createPractice: (CoroutineScope) -> ChordPracticeCo
     fun repeat() = practice.repeat()
     fun skip() = practice.skip()
     fun restart() = practice.restart()
+    fun dismissHelp() = practice.dismissHelp()
 
     override fun onCleared() = practice.pause()
 
