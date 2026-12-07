@@ -1,5 +1,8 @@
 package app.bardo.ui.practice
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -13,18 +16,24 @@ import app.bardo.tutoring.MasteryLevel
 import app.bardo.tutoring.lesson.ChordDemo
 import app.bardo.tutoring.lesson.GuidedLessonStage
 import app.bardo.tutoring.lesson.PlayAlong
+import app.bardo.tutoring.lesson.StepPlayback
 import app.bardo.tutoring.practice.PracticeStringState
 import app.bardo.ui.theme.BardoTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.Timeout
 import org.junit.runner.RunWith
 
 /** The stages of the guided lesson 3 that do not use the microphone, on a real Android screen. */
 @RunWith(AndroidJUnit4::class)
 class GuidedLessonScreensTest {
 
-    @get:Rule
+    /** A stuck test fails after 2 minutes instead of holding the whole run until the CI gives up. */
+    @get:Rule(order = 0)
+    val timeout: Timeout = Timeout.seconds(120)
+
+    @get:Rule(order = 1)
     val rule = createComposeRule()
 
     private fun text(id: Int, vararg args: Any) =
@@ -67,57 +76,76 @@ class GuidedLessonScreensTest {
         assertEquals(listOf("start"), calls)
     }
 
+    /**
+     * The demonstration, step by step. The clock is not used: the test moves the steps itself
+     * (each step's time and the buttons' rules are in StepPlaybackTest and ChordDemoTest).
+     */
     @Test
     fun theDemonstrationStartsPausesAndRepeatsSlowly() {
-        rule.mainClock.autoAdvance = false
-        rule.setContent { BardoTheme { FingerPlacementScreen(eMinor, onDone = { calls += "done" }, onExit = {}) } }
-        rule.mainClock.advanceTimeByFrame()
+        val steps = ChordDemo.steps(eMinor)
+        var playback by mutableStateOf(StepPlayback(steps.size))
+        rule.setContent {
+            BardoTheme {
+                FingerPlacementContent(
+                    eMinor, playback,
+                    onPlay = { playback = playback.play() },
+                    onPause = { playback = playback.pause() },
+                    onRestart = { playback = playback.restart() },
+                    onDone = { calls += "done" }, onExit = {},
+                )
+            }
+        }
         rule.onNodeWithText(text(R.string.guided_fingers_intro)).performScrollTo().assertIsDisplayed()
         rule.onNodeWithText(fingerText()).assertIsDisplayed()
 
         rule.onNodeWithText(text(R.string.guided_start)).performScrollTo().performClick()
-        rule.mainClock.advanceTimeBy(1_000)
         rule.onNodeWithText(text(R.string.guided_fingers_place, 2, 2, 5)).assertIsDisplayed()
 
-        rule.mainClock.advanceTimeBy(ChordDemo.STEP_MILLIS)
+        playback = playback.tick()
         rule.onNodeWithText(text(R.string.guided_fingers_place, 3, 2, 4)).assertIsDisplayed()
 
         rule.onNodeWithText(text(R.string.guided_pause)).performScrollTo().performClick()
-        rule.mainClock.advanceTimeBy(ChordDemo.STEP_MILLIS * 3)
-        rule.onNodeWithText(text(R.string.guided_fingers_place, 3, 2, 4)).assertIsDisplayed() // paused: same step
-
+        assertEquals(false, playback.playing)
         rule.onNodeWithText(text(R.string.guided_resume)).performScrollTo().performClick()
-        rule.mainClock.advanceTimeBy(ChordDemo.STEP_MILLIS + 500)
+        playback = playback.tick()
         rule.onNodeWithText(text(R.string.guided_fingers_play, 6, "Mi")).assertIsDisplayed()
 
         rule.onNodeWithText(text(R.string.guided_restart)).performScrollTo().performClick()
-        rule.mainClock.advanceTimeBy(500)
         rule.onNodeWithText(text(R.string.guided_fingers_place, 2, 2, 5)).assertIsDisplayed()
 
-        rule.mainClock.advanceTimeBy(ChordDemo.STEP_MILLIS * 9)
+        repeat(steps.size) { playback = playback.tick() }
         rule.onNodeWithText(text(R.string.guided_fingers_done)).assertIsDisplayed()
 
         rule.onNodeWithText(text(R.string.guided_fingers_ready)).performScrollTo().performClick()
         assertEquals(listOf("done"), calls)
     }
 
+    /** The play-along, beat by beat, without the clock (as above). */
     @Test
     fun thePlayAlongCountsInThenAsksForAStrumOnEveryBeat() {
-        rule.mainClock.autoAdvance = false
-        rule.setContent { BardoTheme { PlayAlongScreen(eMinor, onDone = { calls += "done" }, onExit = {}) } }
-        rule.mainClock.advanceTimeByFrame()
+        var playback by mutableStateOf(StepPlayback(PlayAlong.TOTAL_BEATS))
+        rule.setContent {
+            BardoTheme {
+                PlayAlongContent(
+                    eMinor, playback,
+                    onPlay = { playback = playback.play() },
+                    onPause = { playback = playback.pause() },
+                    onRestart = { playback = playback.restart() },
+                    onDone = { calls += "done" }, onExit = {},
+                )
+            }
+        }
         rule.onNodeWithText(text(R.string.guided_play_along_not_evaluated)).performScrollTo().assertIsDisplayed()
 
         rule.onNodeWithText(text(R.string.guided_start)).performScrollTo().performClick()
-        rule.mainClock.advanceTimeBy(300)
         rule.onNodeWithText(text(R.string.guided_play_along_count_in, 1)).assertIsDisplayed()
 
-        rule.mainClock.advanceTimeBy(PlayAlong.BEAT_MILLIS * 4)
+        repeat(PlayAlong.BEATS_PER_BAR) { playback = playback.tick() }
         rule.onNodeWithText(text(R.string.guided_play_along_strum, 1)).assertIsDisplayed()
         rule.onNodeWithText(text(R.string.guided_play_along_bar, 1, PlayAlong.PLAYING_BARS)).performScrollTo().assertIsDisplayed()
         rule.onNodeWithContentDescription(text(R.string.guided_play_along_beat, 1, PlayAlong.BEATS_PER_BAR)).assertExists()
 
-        rule.mainClock.advanceTimeBy(PlayAlong.BEAT_MILLIS * PlayAlong.TOTAL_BEATS)
+        repeat(PlayAlong.TOTAL_BEATS) { playback = playback.tick() }
         rule.onNodeWithText(text(R.string.guided_play_along_done)).assertIsDisplayed()
 
         rule.onNodeWithText(text(R.string.guided_continue)).performScrollTo().performClick()

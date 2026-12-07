@@ -18,12 +18,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
@@ -34,10 +29,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.bardo.R
 import app.bardo.tutoring.lesson.PlayAlong
+import app.bardo.tutoring.lesson.StepPlayback
 import app.bardo.tutoring.practice.PracticeStringState
 import app.bardo.ui.components.AdaptivePanes
 import app.bardo.ui.components.BardoPrimaryButton
-import kotlinx.coroutines.delay
 
 /**
  * Stage 6 of the guided lesson: the whole Mi menor on a slow beat ([PlayAlong]). One bar to get
@@ -51,17 +46,33 @@ import kotlinx.coroutines.delay
  */
 @Composable
 fun PlayAlongScreen(strings: List<PracticeStringState>, onDone: () -> Unit, onExit: () -> Unit) {
+    val playback = rememberStepPlayback(PlayAlong.TOTAL_BEATS, PlayAlong.BEAT_MILLIS)
+    PlayAlongContent(
+        strings = strings,
+        playback = playback.value,
+        onPlay = { playback.value = playback.value.play() },
+        onPause = { playback.value = playback.value.pause() },
+        onRestart = { playback.value = playback.value.restart() },
+        onDone = onDone,
+        onExit = onExit,
+    )
+}
+
+/** [PlayAlongScreen] showing the beat [playback] is on, without the clock (also for the tests). */
+@Composable
+internal fun PlayAlongContent(
+    strings: List<PracticeStringState>,
+    playback: StepPlayback,
+    onPlay: () -> Unit,
+    onPause: () -> Unit,
+    onRestart: () -> Unit,
+    onDone: () -> Unit,
+    onExit: () -> Unit,
+) {
     val colors = MaterialTheme.colorScheme
-    var beatIndex by rememberSaveable { mutableIntStateOf(-1) }
-    var playing by rememberSaveable { mutableStateOf(false) }
-    val last = PlayAlong.TOTAL_BEATS - 1
-    LaunchedEffect(playing, beatIndex) {
-        if (!playing) return@LaunchedEffect
-        delay(PlayAlong.BEAT_MILLIS)
-        if (beatIndex < last) beatIndex++ else playing = false
-    }
+    val beatIndex = playback.index
     val beat = beatIndex.takeIf { it >= 0 }?.let(PlayAlong::beat)
-    val finished = beatIndex == last && !playing
+    val finished = playback.finished
     val bounce = remember { Animatable(1f) }
     LaunchedEffect(beatIndex) {
         if (beat != null) {
@@ -113,14 +124,11 @@ fun PlayAlongScreen(strings: List<PracticeStringState>, onDone: () -> Unit, onEx
                     )
                 }
                 DemoControls(
-                    playing = playing,
-                    started = beatIndex in 0 until last,
-                    onPlay = {
-                        if (beatIndex !in 0 until last) beatIndex = 0
-                        playing = true
-                    },
-                    onPause = { playing = false },
-                    onRestart = { beatIndex = 0; playing = true },
+                    playing = playback.playing,
+                    started = playback.started,
+                    onPlay = onPlay,
+                    onPause = onPause,
+                    onRestart = onRestart,
                 )
                 BardoPrimaryButton(text = stringResource(R.string.guided_continue), onClick = onDone)
             },

@@ -16,23 +16,17 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.bardo.R
 import app.bardo.tutoring.lesson.ChordDemo
+import app.bardo.tutoring.lesson.StepPlayback
 import app.bardo.tutoring.practice.PracticeStringState
 import app.bardo.ui.components.AdaptivePanes
 import app.bardo.ui.components.BardoPrimaryButton
-import kotlinx.coroutines.delay
 
 /**
  * Stage 3 of the guided lesson: the app shows, slowly, where each finger goes and then each string
@@ -44,17 +38,35 @@ import kotlinx.coroutines.delay
  */
 @Composable
 fun FingerPlacementScreen(strings: List<PracticeStringState>, onDone: () -> Unit, onExit: () -> Unit) {
+    val steps = remember(strings) { ChordDemo.steps(strings) }
+    val playback = rememberStepPlayback(steps.size, ChordDemo.STEP_MILLIS)
+    FingerPlacementContent(
+        strings = strings,
+        playback = playback.value,
+        onPlay = { playback.value = playback.value.play() },
+        onPause = { playback.value = playback.value.pause() },
+        onRestart = { playback.value = playback.value.restart() },
+        onDone = onDone,
+        onExit = onExit,
+    )
+}
+
+/** [FingerPlacementScreen] showing the step [playback] is on, without the clock (also for the tests). */
+@Composable
+internal fun FingerPlacementContent(
+    strings: List<PracticeStringState>,
+    playback: StepPlayback,
+    onPlay: () -> Unit,
+    onPause: () -> Unit,
+    onRestart: () -> Unit,
+    onDone: () -> Unit,
+    onExit: () -> Unit,
+) {
     val colors = MaterialTheme.colorScheme
     val steps = remember(strings) { ChordDemo.steps(strings) }
-    var index by rememberSaveable { mutableIntStateOf(-1) }
-    var playing by rememberSaveable { mutableStateOf(false) }
-    LaunchedEffect(playing, index) {
-        if (!playing) return@LaunchedEffect
-        delay(ChordDemo.STEP_MILLIS)
-        if (index < steps.lastIndex) index++ else playing = false
-    }
+    val index = playback.index
     val step = steps.getOrNull(index)
-    val finished = index == steps.lastIndex && !playing
+    val finished = playback.finished
 
     Surface(Modifier.fillMaxSize(), color = colors.tertiary, contentColor = colors.onTertiary) {
         AdaptivePanes(
@@ -102,14 +114,11 @@ fun FingerPlacementScreen(strings: List<PracticeStringState>, onDone: () -> Unit
                     )
                 }
                 DemoControls(
-                    playing = playing,
-                    started = index in 0 until steps.lastIndex,
-                    onPlay = {
-                        if (index !in 0 until steps.lastIndex) index = 0
-                        playing = true
-                    },
-                    onPause = { playing = false },
-                    onRestart = { index = 0; playing = true },
+                    playing = playback.playing,
+                    started = playback.started,
+                    onPlay = onPlay,
+                    onPause = onPause,
+                    onRestart = onRestart,
                 )
                 BardoPrimaryButton(text = stringResource(R.string.guided_fingers_ready), onClick = onDone)
             },

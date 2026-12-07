@@ -23,13 +23,18 @@ import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.Timeout
 import org.junit.runner.RunWith
 
 /** The six strings of Mi menor, played into a pretend microphone, shown on a real Android screen. */
 @RunWith(AndroidJUnit4::class)
 class ChordPracticeScreenTest {
 
-    @get:Rule
+    /** A stuck test fails after 2 minutes instead of holding the whole run until the CI gives up. */
+    @get:Rule(order = 0)
+    val timeout: Timeout = Timeout.seconds(120)
+
+    @get:Rule(order = 1)
     val rule = createComposeRule()
 
     private fun text(id: Int, vararg args: Any) =
