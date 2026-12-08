@@ -29,4 +29,5 @@ dependencyResolutionManagement {
 
 rootProject.name = "Bardo"
 include(":app")
+include(":shared")
  

@@ -17,7 +17,7 @@ Projeto da disciplina de Design Digital, feito por equipes de estudantes de Desi
 
 **Stack:** Kotlin · Jetpack Compose · Android (minSdk a definir no `build.gradle`) · designs vindos do Figma via MCP · repositório `bardo-aplicativo/bardo-app` no GitHub · contas de usuário para salvar e sincronizar progresso.
 
-**Plataforma e licença:** só Android (iOS fora do escopo) · código aberto sob GPL-3.0. Ver seção 4.
+**Plataforma e licença:** Android; a versão para iPhone está em preparação desde 2026-12-08 (seção 16) · código aberto sob GPL-3.0. Ver seção 4.
 
 **Fatia de novembro:** três aulas, e o único acorde avaliado é o **Mi menor (Em)**. Não é Lá menor. Ver seção 11.
 
@@ -78,7 +78,7 @@ Decidido em 2026-11-06. O Bardo mantém o **TarsosDSP** para detectar notas e, p
 | Aspecto | Decisão |
 |---|---|
 | Motivo | O TarsosDSP já está validado com violão real, o prazo é curto e a licença combina com um projeto acadêmico aberto. |
-| Alternativa descartada | Reescrever o YIN em Kotlin puro. Só faria sentido para rodar em iOS, que está fora do escopo. |
+| Alternativa descartada | Reescrever o YIN em Kotlin puro. Só faria sentido para rodar em iOS, que estava fora do escopo. **Revisto em 2026-12-08:** o iPhone vai ter um YIN próprio, só no iOS; o Android continua com o TarsosDSP (seção 16). |
 | Fonte de áudio | `MediaRecorder.AudioSource.VOICE_RECOGNITION` (sem redução de ruído e sem ganho automático). |
 | 6ª corda (mi grave, ~82 Hz) | O microfone do celular capta mal abaixo de 100 Hz, então o erro de oitava não é bug. Como o app sabe a nota esperada, uma detecção em ~2× a frequência esperada conta como acerto. |
 | Implementação | `TarsosPitchDetector`, em `app.bardo.domain.audio`, implementa `PitchDetector`. Algoritmo padrão: YIN. |
@@ -209,6 +209,7 @@ Também vale para estas áreas:
 
 ### Pastas
 ```
+shared/src/commonMain/kotlin/app/bardo/   # o que serve ao Android e ao iPhone (seção 16), mesmos pacotes
 app/src/main/java/app/bardo/
 ├── domain/      # conhecimento de violão + audio/
 ├── tutoring/    # decisões pedagógicas
@@ -522,3 +523,19 @@ O card **"Partes do violão"** da Home abre esta sequência no lugar da aula 1 a
 | Fotos | Desde 2026-12-05, cada tutorial tem a foto mandada pela equipe (`img_tutorial_body`, `img_tutorial_neck`, `img_tutorial_support`). A de "A mão e o braço" veio pequena (334 px de largura) e pode parecer um pouco borrada. **Falta registrar de onde vêm as fotos** (licença, seção 4). |
 | Provisórios | O violão do exercício (redesenhado em vetor a partir da imagem do Figma com `tools/trace_flat_image.py`, as cordas podem parecer um pouco tracejadas) e a divisão do vídeo ao meio. |
 
+---
+
+## 16. Versão para iPhone (iOS)
+
+Aprovada pela equipe em 2026-12-08. Proposta, fases e pendências: `docs/decisao-versao-ios.md`.
+
+| Aspecto | Decisão |
+|---|---|
+| Caminho | **Kotlin Multiplatform**: um módulo `shared` com o que serve aos dois sistemas; o app Android (`app`) usa esse módulo e continua igual para o aluno. Um app em Swift separado foi descartado: seria escrever o BKT e a tutoria duas vezes. |
+| Fase 1 (2026-12-08) | O módulo `shared` foi criado e recebeu, **sem mudar uma linha**, o que já era Kotlin puro: o domínio (menos o áudio do Android e o `Tuner`), a tutoria, o BKT (`learner.bkt`) e as regras das contas. Os pacotes continuam os mesmos (`app.bardo.…`). |
+| Regra do `shared` | Nada de Android, Java (`java.*`, `@Synchronized`, `System`) ou iOS em `shared/src/commonMain`. O que precisa disso fica no app de cada sistema. |
+| O que ficou no app Android | O que usa Android ou Java: TarsosDSP e microfone, gravação em arquivo, `SharedPreferences`, Supabase (`BardoSupabase` lê o `BuildConfig`), datas (`java.time`) e as classes com `@Synchronized` (`StringStrikeListener`, `Tuner`, `LearnerRepository`, `InMemoryLearnerStore`, `ChordPracticeController`, `TuningCheckController`). Elas vão para o `shared` nas próximas fases, com teste do antes e depois. |
+| Testes | Continuam em `app/src/test`, sem mudança, e testam o código do `shared`. |
+| Sem Mac | A equipe não tem Mac. A CI compila o `shared` para iPhone numa máquina macOS do GitHub (`.github/workflows/ios.yml`). Ela só roda quando `shared/`, `gradle/` ou os arquivos `*.gradle.kts` mudam, porque, com o repositório privado, cada minuto de macOS conta como 10 minutos do plano gratuito do GitHub. |
+| Dependências novas | `org.jetbrains.kotlin.multiplatform` e `com.android.kotlin.multiplatform.library` (plugins do Gradle) e `kotlinx-coroutines-core`, que o app já usava (todos Apache 2.0). |
+| `⏳ PENDENTE` | Conta da Apple (gratuita ou paga), como instalar no iPhone sem Mac e a licença GPL-3.0 diante da App Store (`docs/decisao-versao-ios.md`, seção 6). Não publique nada na App Store antes dessas decisões. |
