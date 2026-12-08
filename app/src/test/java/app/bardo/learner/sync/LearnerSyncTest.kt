@@ -83,6 +83,20 @@ class LearnerSyncTest {
     }
 
     @Test
+    fun `a failed request in the browser (kotlin Error, not Exception) keeps the attempts for later`() = runBlocking {
+        play(2)
+        val browserOffline = object : AttemptUploader by server {
+            override suspend fun upload(attempt: PendingAttempt, userId: String) {
+                throw Error("Fail to fetch") // what Ktor throws in the browser without internet
+            }
+        }
+        assertEquals(0, LearnerSync(store, "user-1", browserOffline).sendPending())
+        assertEquals(listOf("id-1", "id-2"), store.pending().map { it.id })
+
+        assertEquals(2, sync.sendPending())
+    }
+
+    @Test
     fun `nothing is sent when another account or nobody is signed in`() = runBlocking {
         play(2)
         server.signedIn = "user-2"

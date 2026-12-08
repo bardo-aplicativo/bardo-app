@@ -17,12 +17,8 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-
-        // Account server (CLAUDE.md, section 10). The publishable key is public by design: it goes
-        // inside every APK and only allows what the database rules allow. The SECRET key
-        // (sb_secret_...) must never be written here, in the repository or in the app.
-        buildConfigField("String", "SUPABASE_URL", "\"https://xxbqftyhyehxlmsznakf.supabase.co\"")
-        buildConfigField("String", "SUPABASE_PUBLISHABLE_KEY", "\"sb_publishable_LiYS77CKS_xFCIWsYhQTwQ_7dmXpq1W\"")
+        // The account server's address and publishable key moved to the shared module
+        // (app.bardo.account.BardoSupabase), so the site uses the same ones (CLAUDE.md, section 10).
     }
 
     buildTypes {
@@ -38,12 +34,13 @@ android {
     }
     buildFeatures {
         compose = true
-        buildConfig = true
     }
 }
 
 dependencies {
     implementation(project(":shared"))
+    // The screens, shared with the site (CLAUDE.md, section 17).
+    implementation(project(":ui"))
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.compose.material3)
@@ -52,18 +49,10 @@ dependencies {
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
-    // Screens and navigation between them (Apache 2.0, compatible with GPL-3.0).
-    implementation(libs.androidx.lifecycle.viewmodel.compose)
-    implementation(libs.androidx.navigation.compose)
     // Pitch detection (GPL-3.0). Only the "core" module: "jvm" is for desktop and does not work on Android.
     implementation(libs.tarsos.dsp.core)
-    // Accounts on Supabase (CLAUDE.md, section 10): supabase-kt (MIT) and Ktor (Apache 2.0), both
-    // compatible with GPL-3.0. Never the Firebase SDK: its login part is closed source.
-    implementation(platform(libs.supabase.bom))
-    implementation(libs.supabase.auth)
-    // Tables (MIT, same BOM): the learner sync saves attempts and mastery (CLAUDE.md, section 10).
-    implementation(libs.supabase.postgrest)
-    implementation(libs.ktor.client.okhttp)
+    // Accounts on Supabase (CLAUDE.md, section 10): supabase-kt (MIT) and Ktor (Apache 2.0) now come
+    // from the shared module. Never the Firebase SDK: its login part is closed source.
     testImplementation(libs.junit)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)

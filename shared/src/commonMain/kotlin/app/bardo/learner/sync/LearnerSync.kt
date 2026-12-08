@@ -29,7 +29,7 @@ class LearnerSync(
             uploader.currentUserId()
         } catch (e: CancellationException) {
             throw e
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
             null
         }
         if (signedIn != ownerId) return 0
@@ -44,7 +44,7 @@ class LearnerSync(
                 throw e
             } catch (e: AttemptRejectedException) {
                 queue.markRejected(attempt.id)
-            } catch (e: Exception) {
+            } catch (e: Throwable) {
                 break // no internet or server problem: try again later, from this attempt
             }
         }

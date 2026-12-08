@@ -51,6 +51,15 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@v4
+      # O emulador precisa de cerca de 7,4 GB livres para o armazenamento do celular de teste.
+      # Com o Kotlin 2.3 e o Compose Multiplatform, o cache do Gradle cresceu e a máquina do
+      # GitHub ficou com 7,2 GB: o emulador nem ligava. Apagamos ferramentas que o Bardo não usa
+      # (.NET, Haskell, CodeQL, Swift) e já vêm instaladas na máquina.
+      - name: Liberar espaço em disco
+        run: |
+          df -h / | tail -1
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL /usr/share/swift
+          df -h / | tail -1
       - name: Habilitar aceleração do emulador
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules

@@ -23,6 +23,8 @@ kotlin {
     // The browser (the web version, module :web). Its tests run in Node.js, on the computer and in the CI.
     @OptIn(org.jetbrains.kotlin.gradle.ExperimentalWasmDsl::class)
     wasmJs {
+        // Calls from Kotlin to the browser (js("...")): stable enough for the Bardo, still marked experimental.
+        compilerOptions { optIn.add("kotlin.js.ExperimentalWasmJsInterop") }
         browser()
         nodejs()
     }
@@ -31,6 +33,25 @@ kotlin {
         commonMain.dependencies {
             // api: the shared classes show Flow and StateFlow to the apps.
             api(libs.kotlinx.coroutines.core)
+            // The learner files on the device are JSON (kotlinx.serialization, Apache 2.0).
+            implementation(libs.kotlinx.serialization.json)
+            // Dates of the practice reminder (Apache 2.0; supabase-kt already brings it into the app).
+            api(libs.kotlinx.datetime)
+            // Accounts and progress on Supabase (CLAUDE.md, section 10): supabase-kt (MIT) and Ktor
+            // (Apache 2.0), now shared by the Android app and the browser.
+            api(project.dependencies.platform(libs.supabase.bom))
+            api(libs.supabase.auth)
+            api(libs.supabase.postgrest)
+        }
+        // How each system talks to the internet (Ktor engines, Apache 2.0).
+        androidMain.dependencies {
+            implementation(libs.ktor.client.okhttp)
+        }
+        iosMain.dependencies {
+            implementation(libs.ktor.client.darwin)
+        }
+        wasmJsMain.dependencies {
+            implementation(libs.ktor.client.js)
         }
         // Run on the computer (JVM) and, in the CI, on the iPhone simulator: the same logic on both.
         commonTest.dependencies {
