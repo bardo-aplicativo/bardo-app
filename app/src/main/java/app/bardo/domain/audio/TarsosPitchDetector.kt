@@ -158,8 +158,8 @@ class TarsosPitchDetector(
         /** Value used in the TarsosDSP test screen. PROVISIONAL until measured on a real guitar. */
         const val DEFAULT_MIN_PROBABILITY = 0.85f
 
-        /** Value used in the TarsosDSP test screen. PROVISIONAL until measured on a real guitar. */
-        const val DEFAULT_SILENCE_RMS = 0.01f
+        /** The silence limit shared with the iPhone ([PitchDefaults.SILENCE_RMS]). PROVISIONAL. */
+        const val DEFAULT_SILENCE_RMS = PitchDefaults.SILENCE_RMS
 
         /** Level reported for digital silence (rms = 0). */
         const val SILENCE_DB = -120.0

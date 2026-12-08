@@ -1,5 +1,7 @@
 package app.bardo.tutoring.practice
 
+import app.bardo.concurrency.guarded
+import app.bardo.concurrency.newGuard
 import app.bardo.domain.Chord
 import app.bardo.domain.NoteMapper
 import app.bardo.domain.audio.MicrophoneError
@@ -9,6 +11,7 @@ import app.bardo.domain.audio.StringCheckResult
 import app.bardo.domain.audio.StringStrikeListener
 import app.bardo.learner.ChordAttempt
 import app.bardo.learner.StringAttempt
+import app.bardo.time.currentTimeMillis
 import app.bardo.tutoring.MasteryLevel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -17,6 +20,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlin.concurrent.Volatile
 
 /**
  * Lesson 3, step 4 (CLAUDE.md, section 11): the student plays the chord string by string, from the
@@ -39,8 +43,10 @@ class ChordPracticeController(
     private val detector: PitchDetector,
     private val scope: CoroutineScope,
     private val recordAttempt: suspend (ChordAttempt) -> MasteryLevel?,
-    private val clock: () -> Long = System::currentTimeMillis,
+    private val clock: () -> Long = ::currentTimeMillis,
 ) {
+    private val guard = newGuard()
+
     private val targets = chord.playOrder
     private val firstResults = arrayOfNulls<StringCheckResult>(targets.size)
 
@@ -64,61 +70,67 @@ class ChordPracticeController(
     }
 
     /** Opens the microphone and listens to the current string. The screen checks the permission first. */
-    @Synchronized
     fun start() {
-        val s = _state.value
-        if (s.phase == ChordPracticeState.Phase.FINISHED) return
-        _state.update { it.copy(micError = null) }
-        if (!micOn) {
-            micOn = true // before start: an immediate error must not be lost
-            detector.start(readings)
+        guard.guarded {
+            val s = _state.value
+            if (s.phase == ChordPracticeState.Phase.FINISHED) return
+            _state.update { it.copy(micError = null) }
+            if (!micOn) {
+                micOn = true // before start: an immediate error must not be lost
+                detector.start(readings)
+            }
+            if (s.phase == ChordPracticeState.Phase.IDLE) listenToCurrent()
         }
-        if (s.phase == ChordPracticeState.Phase.IDLE) listenToCurrent()
     }
 
     /** Closes the microphone (screen left or went to the background). [start] goes on from the same string. */
-    @Synchronized
     fun pause() {
-        closeMic()
-        _state.update { if (it.phase == ChordPracticeState.Phase.LISTENING) it.copy(phase = ChordPracticeState.Phase.IDLE, levelDb = null) else it }
+        guard.guarded {
+            closeMic()
+            _state.update { if (it.phase == ChordPracticeState.Phase.LISTENING) it.copy(phase = ChordPracticeState.Phase.IDLE, levelDb = null) else it }
+        }
     }
 
     /** "Próxima corda": after a result. */
-    @Synchronized
     fun next() {
-        if (_state.value.phase != ChordPracticeState.Phase.SHOWING_RESULT) return
-        advance()
+        guard.guarded {
+            if (_state.value.phase != ChordPracticeState.Phase.SHOWING_RESULT) return
+            advance()
+        }
     }
 
     /** "Repetir esta corda": after a result. The first result stays as the one the BKT sees. */
-    @Synchronized
     fun repeat() {
-        val index = _state.value.currentIndex ?: return
-        if (_state.value.phase != ChordPracticeState.Phase.SHOWING_RESULT) return
-        updateString(index) { it.copy(feedback = null, repeated = true) }
-        listenToCurrent()
+        guard.guarded {
+            val index = _state.value.currentIndex ?: return
+            if (_state.value.phase != ChordPracticeState.Phase.SHOWING_RESULT) return
+            updateString(index) { it.copy(feedback = null, repeated = true) }
+            listenToCurrent()
+        }
     }
 
     /** "Pular": while waiting for the pluck. */
-    @Synchronized
     fun skip() {
-        val index = _state.value.currentIndex ?: return
-        if (_state.value.phase != ChordPracticeState.Phase.LISTENING) return
-        updateString(index) { it.copy(skipped = true) }
-        advance()
+        guard.guarded {
+            val index = _state.value.currentIndex ?: return
+            if (_state.value.phase != ChordPracticeState.Phase.LISTENING) return
+            updateString(index) { it.copy(skipped = true) }
+            advance()
+        }
     }
 
     /** "Tentar de novo": a new attempt from the 6th string. */
-    @Synchronized
     fun restart() {
-        firstResults.fill(null)
-        wrongInARow = 0
-        _state.value = initialState()
-        if (micOn) listenToCurrent()
+        guard.guarded {
+            firstResults.fill(null)
+            wrongInARow = 0
+            _state.value = initialState()
+            if (micOn) listenToCurrent()
+        }
     }
 
-    private fun onResult(index: Int, result: StringCheckResult) = synchronized(this) {
-        if (_state.value.currentIndex != index || _state.value.phase != ChordPracticeState.Phase.LISTENING) return@synchronized
+    private fun onResult(index: Int, result: StringCheckResult) = guard.guarded {
+        if (_state.value.currentIndex != index || _state.value.phase != ChordPracticeState.Phase.LISTENING) return@guarded
         strike = null
         if (firstResults[index] == null) firstResults[index] = result
         updateString(index) { it.copy(feedback = StringFeedback.from(result)) }
@@ -129,15 +141,16 @@ class ChordPracticeController(
     }
 
     /** "Quero continuar tentando" or "Preciso de ajuda!": hides the offer and counts again from zero. */
-    @Synchronized
     fun dismissHelp() {
-        wrongInARow = 0
-        _state.update { it.copy(needsHelp = false) }
+        guard.guarded {
+            wrongInARow = 0
+            _state.update { it.copy(needsHelp = false) }
+        }
     }
 
     /** The microphone stopped: the screen shows the error and the student can try again. */
-    private fun onMicError(error: MicrophoneError) = synchronized(this) {
-        if (!micOn) return@synchronized
+    private fun onMicError(error: MicrophoneError) = guard.guarded {
+        if (!micOn) return@guarded
         micOn = false
         _state.update {
             it.copy(

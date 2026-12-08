@@ -1,5 +1,7 @@
 package app.bardo.tutoring.practice
 
+import app.bardo.concurrency.guarded
+import app.bardo.concurrency.newGuard
 import app.bardo.domain.GuitarString
 import app.bardo.domain.NoteMapper
 import app.bardo.domain.StringTarget
@@ -13,6 +15,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlin.concurrent.Volatile
 
 /**
  * Lesson 3, step 2 (CLAUDE.md, section 11): before the chord, the student plays the six open strings,
@@ -27,6 +30,7 @@ import kotlinx.coroutines.flow.update
  * - **Not an attempt:** nothing goes to the BKT or the attempt history.
  */
 class TuningCheckController(private val detector: PitchDetector) {
+    private val guard = newGuard()
 
     private val targets = GuitarString.entries.map { StringTarget.Play(it, fret = 0, finger = null) }
 
@@ -56,41 +60,44 @@ class TuningCheckController(private val detector: PitchDetector) {
     }
 
     /** Opens the microphone and listens to the current string. The screen checks the permission first. */
-    @Synchronized
     fun start() {
-        val phase = _state.value.phase
-        if (phase == TuningCheckState.Phase.PASSED || phase == TuningCheckState.Phase.NEEDS_TUNING) return
-        _state.update { it.copy(micError = null) }
-        openMic()
-        listenToCurrent()
+        guard.guarded {
+            val phase = _state.value.phase
+            if (phase == TuningCheckState.Phase.PASSED || phase == TuningCheckState.Phase.NEEDS_TUNING) return
+            _state.update { it.copy(micError = null) }
+            openMic()
+            listenToCurrent()
+        }
     }
 
     /** Closes the microphone. [start] goes on from the same string. */
-    @Synchronized
     fun pause() {
-        closeMic()
-        _state.update { if (it.phase == TuningCheckState.Phase.LISTENING) it.copy(phase = TuningCheckState.Phase.IDLE, levelDb = null) else it }
+        guard.guarded {
+            closeMic()
+            _state.update { if (it.phase == TuningCheckState.Phase.LISTENING) it.copy(phase = TuningCheckState.Phase.IDLE, levelDb = null) else it }
+        }
     }
 
     /** "Conferir de novo": after tuning, check again the strings that were out of tune. */
-    @Synchronized
     fun checkAgain() {
-        if (_state.value.phase != TuningCheckState.Phase.NEEDS_TUNING) return
-        val strings = _state.value.strings.map {
-            if (it.status == TuningStatus.OUT_OF_TUNE) it.copy(status = TuningStatus.NOT_CHECKED) else it
+        guard.guarded {
+            if (_state.value.phase != TuningCheckState.Phase.NEEDS_TUNING) return
+            val strings = _state.value.strings.map {
+                if (it.status == TuningStatus.OUT_OF_TUNE) it.copy(status = TuningStatus.NOT_CHECKED) else it
+            }
+            _state.update { it.copy(strings = strings, currentIndex = nextToCheck(strings, from = 0), phase = TuningCheckState.Phase.IDLE) }
+            openMic()
+            listenToCurrent()
         }
-        _state.update { it.copy(strings = strings, currentIndex = nextToCheck(strings, from = 0), phase = TuningCheckState.Phase.IDLE) }
-        openMic()
-        listenToCurrent()
     }
 
-    private fun onResult(index: Int, result: StringCheckResult) = synchronized(this) {
+    private fun onResult(index: Int, result: StringCheckResult) = guard.guarded {
         val s = _state.value
-        if (s.currentIndex != index || s.phase != TuningCheckState.Phase.LISTENING) return@synchronized
+        if (s.currentIndex != index || s.phase != TuningCheckState.Phase.LISTENING) return@guarded
         if (result is StringCheckResult.Wrong && result.type == StringErrorType.MUTED) {
             _state.update { it.copy(noClearNote = true) }
             listenToCurrent(keepNoClearNote = true)
-            return@synchronized
+            return@guarded
         }
         val status = if (result is StringCheckResult.Correct) TuningStatus.IN_TUNE else TuningStatus.OUT_OF_TUNE
         val strings = s.strings.mapIndexed { i, str -> if (i == index) str.copy(status = status) else str }
@@ -115,8 +122,8 @@ class TuningCheckController(private val detector: PitchDetector) {
     }
 
     /** The microphone stopped: the screen shows the error and the student can try again. */
-    private fun onMicError(error: MicrophoneError) = synchronized(this) {
-        if (!micOn) return@synchronized
+    private fun onMicError(error: MicrophoneError) = guard.guarded {
+        if (!micOn) return@guarded
         micOn = false
         _state.update {
             it.copy(

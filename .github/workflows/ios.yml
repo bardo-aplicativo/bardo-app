@@ -25,7 +25,7 @@ permissions:
 
 jobs:
   compilar-ios:
-    name: Parte comum compila para iPhone
+    name: Parte comum compila e passa nos testes no iPhone
     runs-on: macos-latest
     timeout-minutes: 30
     steps:
@@ -37,3 +37,9 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Compilar para iPhone (aparelho e simulador)
         run: bash ./gradlew :shared:compileKotlinIosArm64 :shared:compileKotlinIosSimulatorArm64 --stacktrace
+      # Os testes da parte comum (shared/src/commonTest) rodando no simulador do iPhone.
+      - name: Testes no simulador do iPhone
+        run: bash ./gradlew :shared:iosSimulatorArm64Test --stacktrace
+      - name: Resumo
+        if: always()
+        run: python3 .github/scripts/resumo_testes.py "Testes no simulador do iPhone" shared/build/test-results | tee -a "$GITHUB_STEP_SUMMARY"

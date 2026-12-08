@@ -1,5 +1,7 @@
 package app.bardo.learner
 
+import app.bardo.concurrency.guarded
+import app.bardo.concurrency.newGuard
 import app.bardo.domain.Chord
 import app.bardo.domain.ChordCatalog
 import app.bardo.learner.bkt.BktUpdater
@@ -19,15 +21,17 @@ class LearnerRepository(
     private val bkt: BktUpdater = BktUpdater(),
     private val chordById: (String) -> Chord? = ChordCatalog::byId,
 ) {
+    private val guard = newGuard()
 
     /** Saves [attempt], updates P(L) for its chord and returns the new band. */
-    @Synchronized
     fun recordAttempt(attempt: ChordAttempt): MasteryBand {
-        val chord = requireNotNull(chordById(attempt.chordId)) { "unknown chord ${attempt.chordId}" }
-        val record = AttemptRecord.from(attempt, chord)
-        val after = bkt.update(pKnownOf(attempt.chordId), record.correct)
-        store.save(record, after)
-        return MasteryBands.of(after)
+        guard.guarded {
+            val chord = requireNotNull(chordById(attempt.chordId)) { "unknown chord ${attempt.chordId}" }
+            val record = AttemptRecord.from(attempt, chord)
+            val after = bkt.update(pKnownOf(attempt.chordId), record.correct)
+            store.save(record, after)
+            return MasteryBands.of(after)
+        }
     }
 
     /** Current band for [chordId]; a chord never attempted starts from P(L0). */

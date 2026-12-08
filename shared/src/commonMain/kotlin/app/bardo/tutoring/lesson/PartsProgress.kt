@@ -1,5 +1,7 @@
 package app.bardo.tutoring.lesson
 
+import kotlin.math.roundToInt
+
 /**
  * Where the student is in "Partes do violão" (decided on 2026-12-04):
  *
@@ -26,7 +28,7 @@ data class PartsProgress(val watched: Set<PartsTutorial> = emptySet(), val exerc
     val moduleOneDone: Boolean get() = stars == PartsTutorial.entries.size
 
     /** 0 to 100: the part of the stars already earned (33, 67, 100). */
-    val percent: Int get() = Math.round(stars * 100.0 / PartsTutorial.entries.size).toInt()
+    val percent: Int get() = (stars * 100.0 / PartsTutorial.entries.size).roundToInt()
 
     fun withWatched(tutorial: PartsTutorial) = copy(watched = watched + tutorial)
 
