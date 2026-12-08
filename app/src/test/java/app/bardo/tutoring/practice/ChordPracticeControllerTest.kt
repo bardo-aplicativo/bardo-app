@@ -183,4 +183,36 @@ class ChordPracticeControllerTest {
         mic.listener!!.onError(MicrophoneError.PERMISSION_DENIED)
         assertEquals(MicrophoneError.PERMISSION_DENIED, state.micError)
     }
+
+    @Test
+    fun `three results in a row that are not right offer help, and a right one counts from zero`() {
+        practice.start()
+        pluck(null)                       // 6th muted
+        assertFalse(state.needsHelp)
+        practice.repeat(); pluck(null)    // again
+        assertFalse(state.needsHelp)
+        practice.repeat(); pluck(expected(0)) // right: counts from zero
+        assertFalse(state.needsHelp)
+        practice.next()
+        pluck(null); practice.repeat(); pluck(null); practice.repeat()
+        assertFalse(state.needsHelp)
+        pluck(GuitarString.FIFTH.openFrequencyHz) // 3rd wrong result in a row on the 5th string
+        assertTrue(state.needsHelp)
+        assertEquals(ChordPracticeController.WRONG_IN_A_ROW_FOR_HELP, 3)
+    }
+
+    @Test
+    fun `dismissing the help counts again from zero and try again clears it`() {
+        practice.start()
+        pluck(null); practice.repeat(); pluck(null); practice.repeat(); pluck(null)
+        assertTrue(state.needsHelp)
+        practice.dismissHelp()
+        assertFalse(state.needsHelp)
+        practice.repeat(); pluck(null)
+        assertFalse(state.needsHelp) // one wrong after the dismissal
+        practice.repeat(); pluck(null); practice.repeat(); pluck(null)
+        assertTrue(state.needsHelp)
+        practice.restart()
+        assertFalse(state.needsHelp)
+    }
 }

@@ -28,6 +28,9 @@ import kotlinx.coroutines.launch
  * - The first result of each string is what the BKT sees; "repeat" and "skip" are kept too.
  * - When every string was played, the attempt goes to [recordAttempt] (the learner model).
  *
+ * - After [WRONG_IN_A_ROW_FOR_HELP] results in a row that are not right (repeats count), [ChordPracticeState.needsHelp]
+ *   asks the screen to offer help (Figma "Lição-errado-final"); [dismissHelp] hides it.
+ *
  * Not here yet (docs/componentes.md, section 3, pending): "Não consegui te ouvir" after a time
  * without plucks, and ending the activity after 60 s of silence.
  */
@@ -45,6 +48,7 @@ class ChordPracticeController(
     val state: StateFlow<ChordPracticeState> = _state.asStateFlow()
 
     private var micOn = false
+    private var wrongInARow = 0
 
     @Volatile
     private var strike: StringStrikeListener? = null
@@ -108,6 +112,7 @@ class ChordPracticeController(
     @Synchronized
     fun restart() {
         firstResults.fill(null)
+        wrongInARow = 0
         _state.value = initialState()
         if (micOn) listenToCurrent()
     }
@@ -117,7 +122,17 @@ class ChordPracticeController(
         strike = null
         if (firstResults[index] == null) firstResults[index] = result
         updateString(index) { it.copy(feedback = StringFeedback.from(result)) }
-        _state.update { it.copy(phase = ChordPracticeState.Phase.SHOWING_RESULT, levelDb = null) }
+        wrongInARow = if (result is StringCheckResult.Correct) 0 else wrongInARow + 1
+        _state.update {
+            it.copy(phase = ChordPracticeState.Phase.SHOWING_RESULT, levelDb = null, needsHelp = wrongInARow >= WRONG_IN_A_ROW_FOR_HELP)
+        }
+    }
+
+    /** "Quero continuar tentando" or "Preciso de ajuda!": hides the offer and counts again from zero. */
+    @Synchronized
+    fun dismissHelp() {
+        wrongInARow = 0
+        _state.update { it.copy(needsHelp = false) }
     }
 
     /** The microphone stopped: the screen shows the error and the student can try again. */
@@ -204,4 +219,12 @@ class ChordPracticeController(
         currentIndex = 0,
         phase = ChordPracticeState.Phase.IDLE,
     )
+
+    companion object {
+        /**
+         * Results in a row that are not right before the screen offers help ("Poxa, parece que você
+         * errou muitas vezes."). **Provisional** (2026-12-07): to be reviewed with students.
+         */
+        const val WRONG_IN_A_ROW_FOR_HELP = 3
+    }
 }

@@ -6,47 +6,139 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import app.bardo.tutoring.lesson.GuidedLessonStage
+import app.bardo.tutoring.practice.ChordPracticeState
 import app.bardo.ui.components.LockToLandscape
 
-/** The parts of lesson 3, in order. */
-private enum class Lesson3Part { VIDEO, ASKING_TO_PRACTICE, TUNING_CHECK, PRACTICE }
-
 /**
- * Lesson 3 (CLAUDE.md, section 11), animated like a lesson (decided on 2026-12-05, from the Figma
- * "Lição" screens): the Mi menor video, "Agora vamos para a prática?", the tuning check, the
- * practice on the neck and "Lição Concluída!". The tuning check happens once per entry into the
- * lesson, not before every attempt. Shown in landscape.
+ * Lesson 3, guided (CLAUDE.md, section 11, "Aula 3 guiada"): seven short stages, in the order of
+ * [GuidedLessonStage], with the progress and "Etapa anterior" / "Próxima etapa" on top
+ * ([GuidedLessonBar]):
  *
- * @param onExit the back arrows and "Voltar à trilha": back to the home screen.
+ * 1. what the lesson teaches; 2. the Mi menor video and "Agora vamos para a prática?";
+ * 3. the slow demonstration of the fingers; 4. the tuning check (once per entry into the lesson) and
+ * the chord string by string with the microphone, the only evaluated stage; 5. the result;
+ * 6. the play-along, not evaluated; 7. what was learned.
+ *
+ * The order is decided by the Tutoring ([GuidedLessonStage.next], [GuidedLessonStage.previous]);
+ * this only shows the stage. The microphone is open only in stage 4. Shown in landscape.
+ *
+ * @param onExit the back arrows, "Voltar à trilha" and "Continuar na trilha": back to the home screen.
  */
 @Composable
-fun Lesson3Route(onExit: () -> Unit = {}) {
+fun Lesson3Route(
+    onExit: () -> Unit = {},
+    practiceVm: ChordPracticeViewModel = viewModel(factory = ChordPracticeViewModel.Factory),
+) {
     LockToLandscape() // the lesson screens open lying down (decided on 2026-12-03)
-    var part by rememberSaveable { mutableStateOf(Lesson3Part.VIDEO) }
+    var stage by rememberSaveable { mutableStateOf(GuidedLessonStage.OBJECTIVE) }
+    var askingToPractice by rememberSaveable { mutableStateOf(false) }
     var tuned by rememberSaveable { mutableStateOf(false) }
-    BackHandler(enabled = part == Lesson3Part.ASKING_TO_PRACTICE) { part = Lesson3Part.VIDEO }
+    val practice by practiceVm.state.collectAsState()
+    val hasResult = practice.summary != null
+    // The result stays on screen while it leaves, even after "Tentar de novo" cleared it.
+    val lastSummary = remember { mutableStateOf<ChordPracticeState.Summary?>(null) }
+    // The demonstration and the play-along show the chord clean, without the marks of an attempt.
+    val cleanStrings = remember(practice.strings) { practice.strings.map { it.copy(feedback = null, repeated = false, skipped = false) } }
 
-    AnimatedContent(
-        targetState = part,
-        transitionSpec = { (fadeIn() + slideInHorizontally { it / 3 }) togetherWith fadeOut() },
-        contentKey = { if (it == Lesson3Part.ASKING_TO_PRACTICE) Lesson3Part.VIDEO else it },
-        label = "lesson 3",
-    ) { current ->
-        when (current) {
-            Lesson3Part.VIDEO, Lesson3Part.ASKING_TO_PRACTICE -> Lesson3IntroScreen(
-                askingToPractice = part == Lesson3Part.ASKING_TO_PRACTICE,
-                onGoToPractice = { part = Lesson3Part.ASKING_TO_PRACTICE },
-                onStay = { part = Lesson3Part.VIDEO },
-                onContinue = { part = if (tuned) Lesson3Part.PRACTICE else Lesson3Part.TUNING_CHECK },
-                onExit = onExit,
-            )
-            Lesson3Part.TUNING_CHECK -> TuningCheckRoute(onPassed = { tuned = true; part = Lesson3Part.PRACTICE })
-            Lesson3Part.PRACTICE -> ChordPracticeRoute(onExit = onExit, onWatchVideo = { part = Lesson3Part.VIDEO })
+    fun goTo(target: GuidedLessonStage) {
+        // Coming back to the guided practice after an attempt starts a new attempt.
+        if (target == GuidedLessonStage.GUIDED_PRACTICE && practice.summary != null) practiceVm.restart()
+        askingToPractice = false
+        stage = target
+    }
+
+    LaunchedEffect(practice.summary) {
+        val summary = practice.summary ?: return@LaunchedEffect
+        lastSummary.value = summary
+        if (stage == GuidedLessonStage.GUIDED_PRACTICE) stage = GuidedLessonStage.RESULT
+    }
+    val previous = GuidedLessonStage.previous(stage, hasResult)
+    val next = GuidedLessonStage.next(stage, hasResult)
+    BackHandler(enabled = askingToPractice || previous != null) {
+        if (askingToPractice) askingToPractice = false else previous?.let(::goTo)
+    }
+
+    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.tertiary).safeDrawingPadding()) {
+        GuidedLessonBar(
+            stage = stage,
+            onPrevious = previous?.let { { goTo(it) } },
+            onNext = next?.let { { goTo(it) } },
+            modifier = Modifier.padding(top = 4.dp),
+        )
+        Box(Modifier.weight(1f)) {
+            AnimatedContent(
+                targetState = stage,
+                transitionSpec = {
+                    val forward = targetState > initialState
+                    (fadeIn() + slideInHorizontally { if (forward) it / 3 else -it / 3 }) togetherWith fadeOut()
+                },
+                label = "guided lesson 3",
+            ) { current ->
+                when (current) {
+                    GuidedLessonStage.OBJECTIVE -> LessonObjectiveScreen(onStart = { goTo(GuidedLessonStage.DEMONSTRATION) }, onExit = onExit)
+                    GuidedLessonStage.DEMONSTRATION -> Lesson3IntroScreen(
+                        askingToPractice = askingToPractice,
+                        onGoToPractice = { askingToPractice = true },
+                        onStay = { askingToPractice = false },
+                        onContinue = { goTo(GuidedLessonStage.FINGER_PLACEMENT) },
+                        onExit = onExit,
+                    )
+                    GuidedLessonStage.FINGER_PLACEMENT ->
+                        FingerPlacementScreen(cleanStrings, onDone = { goTo(GuidedLessonStage.GUIDED_PRACTICE) }, onExit = onExit)
+                    GuidedLessonStage.GUIDED_PRACTICE ->
+                        if (!tuned) {
+                            TuningCheckRoute(onPassed = { tuned = true })
+                        } else {
+                            ChordPracticeRoute(
+                                onExit = onExit,
+                                onWatchVideo = { goTo(GuidedLessonStage.DEMONSTRATION) },
+                                onNeedHelp = { goTo(GuidedLessonStage.FINGER_PLACEMENT) },
+                                showSummary = false,
+                                vm = practiceVm,
+                            )
+                        }
+                    GuidedLessonStage.RESULT -> lastSummary.value?.let { summary ->
+                        LessonCompleteScreen(
+                            summary = summary,
+                            chordSymbol = practice.chordSymbol,
+                            onPlayAgain = { goTo(GuidedLessonStage.GUIDED_PRACTICE) },
+                            onBackToTrail = onExit,
+                            onContinue = { goTo(GuidedLessonStage.PLAY_ALONG) },
+                        )
+                    }
+                    GuidedLessonStage.PLAY_ALONG -> PlayAlongScreen(cleanStrings, onDone = { goTo(GuidedLessonStage.SUMMARY) }, onExit = onExit)
+                    GuidedLessonStage.SUMMARY -> LessonSummaryScreen(
+                        chordSymbol = practice.chordSymbol,
+                        level = lastSummary.value?.level,
+                        onRepeatLesson = {
+                            if (practice.summary != null) practiceVm.restart()
+                            lastSummary.value = null
+                            goTo(GuidedLessonStage.OBJECTIVE)
+                        },
+                        onContinue = onExit,
+                        onExit = onExit,
+                    )
+                }
+            }
         }
     }
 }

@@ -15,6 +15,8 @@ data class ChordPracticeState(
     val summary: Summary? = null,
     /** The microphone stopped with this error; [ChordPracticeController.start] tries again. */
     val micError: MicrophoneError? = null,
+    /** Too many results in a row were not right: the screen offers help (ChordPracticeController.WRONG_IN_A_ROW_FOR_HELP). */
+    val needsHelp: Boolean = false,
 ) {
     val current: PracticeStringState? get() = currentIndex?.let(strings::get)
 

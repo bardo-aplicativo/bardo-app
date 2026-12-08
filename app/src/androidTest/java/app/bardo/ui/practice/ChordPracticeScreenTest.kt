@@ -23,13 +23,18 @@ import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.Timeout
 import org.junit.runner.RunWith
 
 /** The six strings of Mi menor, played into a pretend microphone, shown on a real Android screen. */
 @RunWith(AndroidJUnit4::class)
 class ChordPracticeScreenTest {
 
-    @get:Rule
+    /** A stuck test fails after 2 minutes instead of holding the whole run until the CI gives up. */
+    @get:Rule(order = 0)
+    val timeout: Timeout = Timeout.seconds(120)
+
+    @get:Rule(order = 1)
     val rule = createComposeRule()
 
     private fun text(id: Int, vararg args: Any) =
@@ -54,6 +59,8 @@ class ChordPracticeScreenTest {
     }
 
     private var videoAsked = 0
+    private var helpAsked = 0
+    private var paused = false
 
     private fun show() {
         rule.setContent {
@@ -64,6 +71,10 @@ class ChordPracticeScreenTest {
                     onNext = practice::next, onRepeat = practice::repeat, onSkip = practice::skip,
                     onTryAgain = { practice.restart(); practice.start() },
                     onWatchVideo = { videoAsked++ },
+                    paused = paused,
+                    onPause = { paused = true; practice.pause() },
+                    onNeedHelp = { helpAsked++; practice.dismissHelp() },
+                    onKeepTrying = practice::dismissHelp,
                 )
             }
         }
@@ -131,5 +142,45 @@ class ChordPracticeScreenTest {
         rule.onNodeWithText(text(R.string.lesson_complete_title)).performScrollTo().assertIsDisplayed()
         rule.onNodeWithText(text(R.string.lesson_complete_mastered)).performScrollTo().assertIsDisplayed()
         rule.onNodeWithText(text(R.string.mastery_band_mastered)).performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun theScreenSaysWhatTheFigmaSaysAndShowsWhereTheFingersGo() {
+        show()
+        rule.onNodeWithText(text(R.string.practice_headline_listening)).performScrollTo().assertIsDisplayed()
+        val fingers = text(
+            R.string.practice_place_fingers,
+            text(R.string.practice_place_finger_item, 2, 5, 2) + text(R.string.practice_and) + text(R.string.practice_place_finger_item, 3, 4, 2),
+        )
+        rule.onNodeWithText(fingers).performScrollTo().assertIsDisplayed()
+        pluck(em.playOrder[0].expectedFrequencyHz)
+        rule.onNodeWithText(text(R.string.practice_headline_correct)).performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText(text(R.string.practice_next)).performScrollTo().performClick()
+        pluck(null)
+        rule.onNodeWithText(text(R.string.practice_headline_not_heard)).performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun threeWrongResultsInARowOfferHelp() {
+        show()
+        pluck(null)
+        rule.onNodeWithText(text(R.string.practice_repeat)).performScrollTo().performClick()
+        pluck(null)
+        rule.onNodeWithText(text(R.string.practice_help_title)).assertDoesNotExist()
+        rule.onNodeWithText(text(R.string.practice_repeat)).performScrollTo().performClick()
+        pluck(null)
+        rule.onNodeWithText(text(R.string.practice_help_title)).performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText(text(R.string.practice_help_need_help)).performScrollTo().performClick()
+        assertEquals(1, helpAsked)
+        rule.onNodeWithText(text(R.string.practice_help_title)).assertDoesNotExist()
+    }
+
+    @Test
+    fun pausarClosesTheMicrophone() {
+        show()
+        rule.onNodeWithText(text(R.string.guided_pause)).performScrollTo().performClick()
+        rule.waitForIdle()
+        assertEquals(true, paused)
+        assertEquals(null, mic.listener)
     }
 }

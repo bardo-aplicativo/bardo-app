@@ -5,6 +5,7 @@ import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -13,8 +14,11 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -22,10 +26,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -38,16 +44,19 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
@@ -59,7 +68,12 @@ import app.bardo.tutoring.practice.ChordPracticeState
 import app.bardo.tutoring.practice.ChordPracticeState.Phase
 import app.bardo.tutoring.practice.PracticeStringState
 import app.bardo.tutoring.practice.StringFeedback
+import app.bardo.ui.components.AdaptivePanes
 import app.bardo.ui.components.BackArrowButton
+import app.bardo.ui.components.BardoPrimaryButton
+
+/** From this width on, the header of the practice fits in one line (title, "Rever o vídeo" and Tom). */
+private val WIDE_HEADER: Dp = 480.dp
 
 /**
  * Lesson 3, the practice: Mi menor string by string on an animated neck (Figma "Lição-video",
@@ -73,6 +87,8 @@ import app.bardo.ui.components.BackArrowButton
 fun ChordPracticeRoute(
     onExit: () -> Unit = {},
     onWatchVideo: () -> Unit = {},
+    onNeedHelp: () -> Unit = {},
+    showSummary: Boolean = true,
     vm: ChordPracticeViewModel = viewModel(factory = ChordPracticeViewModel.Factory),
 ) {
     val context = LocalContext.current
@@ -80,22 +96,24 @@ fun ChordPracticeRoute(
         mutableStateOf(ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED)
     }
     var askedOnce by remember { mutableStateOf(false) }
+    // "Pausar": the microphone stays closed until "Continuar", even when the app comes back.
+    var paused by rememberSaveable { mutableStateOf(false) }
     val askMic = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         hasMic = granted
         askedOnce = true
     }
 
     val lifecycleOwner = LocalLifecycleOwner.current
-    DisposableEffect(lifecycleOwner, hasMic) {
+    DisposableEffect(lifecycleOwner, hasMic, paused) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
-                Lifecycle.Event.ON_RESUME -> if (hasMic) vm.start()
+                Lifecycle.Event.ON_RESUME -> if (hasMic && !paused) vm.start()
                 Lifecycle.Event.ON_PAUSE -> vm.pause()
                 else -> Unit
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
-        if (hasMic && lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) vm.start()
+        if (hasMic && !paused && lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) vm.start()
         onDispose {
             lifecycleOwner.lifecycle.removeObserver(observer)
             vm.pause()
@@ -111,10 +129,16 @@ fun ChordPracticeRoute(
         onNext = vm::next,
         onRepeat = vm::repeat,
         onSkip = vm::skip,
-        onTryAgain = { vm.restart(); if (hasMic) vm.start() },
+        onTryAgain = { paused = false; vm.restart(); if (hasMic) vm.start() },
         onRetryMic = vm::start,
         onExit = onExit,
         onWatchVideo = onWatchVideo,
+        paused = paused,
+        onPause = { paused = true },
+        onResume = { paused = false },
+        onNeedHelp = { vm.dismissHelp(); onNeedHelp() },
+        onKeepTrying = vm::dismissHelp,
+        showSummary = showSummary,
     )
 }
 
@@ -132,8 +156,14 @@ fun ChordPracticeScreen(
     onRetryMic: () -> Unit = {},
     onExit: () -> Unit = {},
     onWatchVideo: () -> Unit = {},
+    paused: Boolean = false,
+    onPause: (() -> Unit)? = null,
+    onResume: () -> Unit = {},
+    onNeedHelp: () -> Unit = {},
+    onKeepTrying: () -> Unit = {},
+    showSummary: Boolean = true,
 ) {
-    val summary = state.summary
+    val summary = state.summary.takeIf { showSummary }
     AnimatedContent(
         targetState = summary,
         transitionSpec = { (fadeIn() + scaleIn(initialScale = 0.92f)) togetherWith fadeOut() },
@@ -142,8 +172,54 @@ fun ChordPracticeScreen(
         if (finished != null) {
             LessonCompleteScreen(summary = finished, chordSymbol = state.chordSymbol, onPlayAgain = onTryAgain, onBackToTrail = onExit)
         } else {
-            PracticeNeck(state, hasMic, micDenied, onAllowMic, onNext, onRepeat, onSkip, onRetryMic, onExit, onWatchVideo)
+            Box(Modifier.fillMaxSize()) {
+                PracticeNeck(state, hasMic, micDenied, onAllowMic, onNext, onRepeat, onSkip, onRetryMic, onExit, onWatchVideo, paused, onPause, onResume)
+                AnimatedVisibility(visible = state.needsHelp, enter = fadeIn() + scaleIn(initialScale = 0.9f), exit = fadeOut()) {
+                    NeedHelpOverlay(onNeedHelp = onNeedHelp, onKeepTrying = onKeepTrying, onExit = onExit)
+                }
+            }
         }
+    }
+}
+
+/**
+ * After several results in a row that were not right (Figma "Lição-errado-final"): "Preciso de
+ * ajuda!" goes back to the finger placement, "Quero continuar tentando" stays, and the link goes home.
+ */
+@Composable
+private fun NeedHelpOverlay(onNeedHelp: () -> Unit, onKeepTrying: () -> Unit, onExit: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Surface(Modifier.fillMaxSize(), color = colors.tertiary.copy(alpha = 0.95f), contentColor = colors.onTertiary) {
+        AdaptivePanes(
+            modifier = Modifier.fillMaxSize().safeDrawingPadding().padding(24.dp),
+            start = {
+                Box(
+                    Modifier.fillMaxWidth().widthIn(max = 260.dp).aspectRatio(1f).align(Alignment.CenterHorizontally)
+                        .background(colors.tertiaryContainer, CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    TomHead(TomMood.CONFUSED, Modifier.fillMaxSize().padding(16.dp))
+                }
+            },
+            end = {
+                Text(
+                    stringResource(R.string.practice_help_title),
+                    style = MaterialTheme.typography.headlineSmall,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                BardoPrimaryButton(text = stringResource(R.string.practice_help_need_help), onClick = onNeedHelp)
+                Button(
+                    onClick = onKeepTrying,
+                    modifier = Modifier.fillMaxWidth().height(56.dp),
+                    shape = RoundedCornerShape(32.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = colors.surfaceVariant, contentColor = colors.onSurfaceVariant),
+                ) { Text(stringResource(R.string.practice_help_keep_trying)) }
+                TextButton(onClick = onExit, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+                    Text(stringResource(R.string.practice_help_go_home), color = colors.secondary, textAlign = TextAlign.Center)
+                }
+            },
+        )
     }
 }
 
@@ -159,20 +235,45 @@ private fun PracticeNeck(
     onRetryMic: () -> Unit,
     onExit: () -> Unit,
     onWatchVideo: () -> Unit,
+    paused: Boolean,
+    onPause: (() -> Unit)?,
+    onResume: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
+    val mood = when {
+        state.phase != Phase.SHOWING_RESULT -> TomMood.CALM
+        state.current?.feedback == StringFeedback.CORRECT -> TomMood.HAPPY
+        else -> TomMood.CONFUSED
+    }
     Surface(Modifier.fillMaxSize(), color = colors.tertiary, contentColor = colors.onTertiary) {
         Column(
             Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                BackArrowButton(onClick = onExit)
-                Column(Modifier.weight(1f).padding(start = 12.dp)) {
-                    Text(stringResource(R.string.practice_title, state.chordSymbol), style = MaterialTheme.typography.headlineSmall, color = colors.inverseOnSurface)
-                    Text(stringResource(R.string.practice_instructions), style = MaterialTheme.typography.bodyMedium)
+            // Narrow (phone standing up): "Rever o vídeo" and Tom go to a line of their own, so the
+            // title is not squeezed into a thin column.
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                val wide = maxWidth >= WIDE_HEADER
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        BackArrowButton(onClick = onExit)
+                        Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                            Text(stringResource(R.string.practice_title, state.chordSymbol), style = MaterialTheme.typography.headlineSmall, color = colors.inverseOnSurface)
+                            Text(fingerInstruction(state.strings), style = MaterialTheme.typography.bodyLarge)
+                            Text(stringResource(R.string.practice_instructions), style = MaterialTheme.typography.bodyMedium)
+                        }
+                        if (wide) {
+                            TextButton(onClick = onWatchVideo) { Text(stringResource(R.string.practice_watch_video), color = colors.onTertiary) }
+                            TomHead(mood, Modifier.size(72.dp))
+                        }
+                    }
+                    if (!wide) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                            TextButton(onClick = onWatchVideo) { Text(stringResource(R.string.practice_watch_video), color = colors.onTertiary) }
+                            TomHead(mood, Modifier.size(56.dp))
+                        }
+                    }
                 }
-                TextButton(onClick = onWatchVideo) { Text(stringResource(R.string.practice_watch_video), color = colors.onTertiary) }
             }
 
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -198,7 +299,24 @@ private fun PracticeNeck(
                     Text(stringResource(if (micDenied) R.string.practice_mic_denied else R.string.practice_mic_needed), style = MaterialTheme.typography.bodyLarge)
                     Button(onClick = onAllowMic, colors = yellowButton()) { Text(stringResource(R.string.practice_mic_allow)) }
                 }
-                else -> state.current?.let { CurrentStringBar(state, it, onNext, onRepeat, onSkip) }
+                else -> {
+                    state.current?.let { CurrentStringBar(state, it, onNext, onRepeat, onSkip, paused) }
+                    if (onPause != null && state.current != null && state.phase != Phase.SHOWING_RESULT) {
+                        OutlinedButton(onClick = if (paused) onResume else onPause, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+                            Icon(
+                                painterResource(if (paused) R.drawable.ic_play else R.drawable.ic_pause),
+                                contentDescription = null,
+                                tint = colors.onTertiary,
+                                modifier = Modifier.size(14.dp),
+                            )
+                            Text(
+                                stringResource(if (paused) R.string.guided_resume else R.string.guided_pause),
+                                color = colors.onTertiary,
+                                modifier = Modifier.padding(start = 8.dp),
+                            )
+                        }
+                    }
+                }
             }
         }
     }
@@ -212,6 +330,7 @@ private fun CurrentStringBar(
     onNext: () -> Unit,
     onRepeat: () -> Unit,
     onSkip: () -> Unit,
+    paused: Boolean = false,
 ) {
     val colors = MaterialTheme.colorScheme
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -225,8 +344,13 @@ private fun CurrentStringBar(
                 transitionSpec = { (fadeIn() + slideInVertically { it / 2 }) togetherWith fadeOut() },
                 label = "string result",
             ) { feedback ->
-                if (feedback == null) {
+                if (feedback == null && paused) {
+                    Text(stringResource(R.string.practice_paused), style = MaterialTheme.typography.bodyLarge)
+                } else if (feedback == null) {
                     Column {
+                        if (state.phase == Phase.LISTENING) {
+                            Text(stringResource(R.string.practice_headline_listening), style = MaterialTheme.typography.titleMedium, color = colors.secondary)
+                        }
                         Text(stringResource(R.string.practice_listening), style = MaterialTheme.typography.bodyMedium)
                         val volume = stringResource(R.string.practice_volume)
                         LinearProgressIndicator(
@@ -237,7 +361,10 @@ private fun CurrentStringBar(
                         )
                     }
                 } else {
-                    Text(feedbackText(feedback), style = MaterialTheme.typography.bodyLarge, color = feedbackColor(feedback))
+                    Column {
+                        Text(stringResource(headlineRes(feedback)), style = MaterialTheme.typography.titleMedium, color = feedbackColor(feedback))
+                        Text(feedbackText(feedback), style = MaterialTheme.typography.bodyLarge, color = feedbackColor(feedback))
+                    }
                 }
             }
         }
@@ -269,6 +396,13 @@ private fun neckDescription(strings: List<PracticeStringState>): String {
             ?: if (string.skipped) res.getString(R.string.practice_skipped) else null
         listOfNotNull(res.getString(R.string.practice_string_name, string.stringNumber, string.noteName), hold, result).joinToString(", ")
     }
+}
+
+/** The big line of Figma "Lição-certo", "Lição-abafado" and "Lição-errado". */
+private fun headlineRes(feedback: StringFeedback): Int = when (feedback) {
+    StringFeedback.CORRECT -> R.string.practice_headline_correct
+    StringFeedback.MUTED -> R.string.practice_headline_not_heard
+    else -> R.string.practice_headline_try_again
 }
 
 private fun shortFeedbackRes(feedback: StringFeedback): Int = when (feedback) {
