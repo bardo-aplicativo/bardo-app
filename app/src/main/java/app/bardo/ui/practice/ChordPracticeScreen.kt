@@ -293,8 +293,9 @@ private fun PracticeNeck(
                 modifier = Modifier.fillMaxWidth().height(150.dp),
             )
 
+            val micError = state.micError // a local copy: the state comes from the shared module
             when {
-                state.micError != null -> MicrophoneErrorMessage(state.micError, onAllowMic, onRetryMic)
+                micError != null -> MicrophoneErrorMessage(micError, onAllowMic, onRetryMic)
                 !hasMic -> {
                     Text(stringResource(if (micDenied) R.string.practice_mic_denied else R.string.practice_mic_needed), style = MaterialTheme.typography.bodyLarge)
                     Button(onClick = onAllowMic, colors = yellowButton()) { Text(stringResource(R.string.practice_mic_allow)) }

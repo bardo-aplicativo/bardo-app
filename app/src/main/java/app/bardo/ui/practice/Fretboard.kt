@@ -144,8 +144,9 @@ fun Fretboard(
             // The circle on the right: which string to play, and how it came out.
             val center = Offset(nutX + markerRadius * 1.8f, y)
             val radius = markerRadius.coerceAtMost(gap * 0.42f)
+            val feedback = string.feedback // a local copy: the state comes from the shared module
             when {
-                string.feedback != null -> drawResult(center, radius, string.feedback)
+                feedback != null -> drawResult(center, radius, feedback)
                 isCurrent -> {
                     if (listening) {
                         drawCircle(FretboardColors.toPlay.copy(alpha = 0.35f * (1f - pulse)), radius * (1.3f + 0.6f * pulse), center)

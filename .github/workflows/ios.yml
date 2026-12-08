@@ -1,0 +1,39 @@
+# Confere que a parte comum do Bardo (módulo shared) compila para iPhone (docs/decisao-versao-ios.md).
+# Compilar para iPhone exige macOS, por isso este teste roda numa máquina macOS do GitHub.
+# O repositório é privado: no plano gratuito, cada minuto de macOS conta como 10 minutos do plano.
+# Por isso ele só roda quando o código comum ou a configuração do Gradle mudam.
+name: iPhone
+
+on:
+  pull_request:
+    paths:
+      - "shared/**"
+      - "gradle/**"
+      - "*.gradle.kts"
+      - ".github/workflows/ios.yml"
+  push:
+    branches: [main]
+    paths:
+      - "shared/**"
+      - "gradle/**"
+      - "*.gradle.kts"
+      - ".github/workflows/ios.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compilar-ios:
+    name: Parte comum compila para iPhone
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Compilar para iPhone (aparelho e simulador)
+        run: bash ./gradlew :shared:compileKotlinIosArm64 :shared:compileKotlinIosSimulatorArm64 --stacktrace
