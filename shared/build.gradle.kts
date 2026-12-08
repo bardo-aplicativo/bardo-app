@@ -11,6 +11,8 @@ kotlin {
         namespace = "app.bardo.shared"
         compileSdk = 37
         minSdk = 26
+        // The tests in commonTest also run on the computer (JVM), not only on the iPhone simulator.
+        withHostTest {}
     }
 
     // iPhone: real phones and the simulator on Apple-chip Macs. Compiling for them needs a Mac
@@ -22,6 +24,10 @@ kotlin {
         commonMain.dependencies {
             // api: the shared classes show Flow and StateFlow to the apps.
             api(libs.kotlinx.coroutines.core)
+        }
+        // Run on the computer (JVM) and, in the CI, on the iPhone simulator: the same logic on both.
+        commonTest.dependencies {
+            implementation(libs.kotlin.test)
         }
     }
 }

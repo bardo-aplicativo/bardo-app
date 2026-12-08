@@ -24,10 +24,12 @@ jobs:
           java-version: 21
       - uses: gradle/actions/setup-gradle@v4
       - name: Rodar testes unitários
-        run: bash ./gradlew testDebugUnitTest --stacktrace
+        run: bash ./gradlew testDebugUnitTest :shared:testAndroidHostTest --stacktrace
       - name: Resumo
         if: always()
-        run: python3 .github/scripts/resumo_testes.py "Testes unitários" app/build/test-results | tee -a "$GITHUB_STEP_SUMMARY"
+        run: |
+          python3 .github/scripts/resumo_testes.py "Testes unitários" app/build/test-results | tee -a "$GITHUB_STEP_SUMMARY"
+          python3 .github/scripts/resumo_testes.py "Testes da parte comum (Android e iPhone)" shared/build/test-results | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Guardar relatórios
         if: always()
         uses: actions/upload-artifact@v4
@@ -36,6 +38,7 @@ jobs:
           path: |
             app/build/test-results
             app/build/reports/tests
+            shared/build/test-results
 
   testes-instrumentados:
     name: Testes instrumentados (emulador Android)

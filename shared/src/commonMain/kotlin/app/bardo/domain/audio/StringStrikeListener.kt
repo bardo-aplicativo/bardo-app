@@ -1,5 +1,7 @@
 package app.bardo.domain.audio
 
+import app.bardo.concurrency.guarded
+import app.bardo.concurrency.newGuard
 import app.bardo.domain.StringTarget
 import kotlin.math.log10
 
@@ -23,29 +25,31 @@ class StringStrikeListener(
     private val target: StringTarget.Play,
     private val onResult: (StringCheckResult) -> Unit,
 ) : PitchDetector.Listener {
+    private val guard = newGuard()
 
     private var quietestDb: Double? = null
     private var readingsSincePluck: Int? = null
     private var done = false
 
-    @Synchronized
     override fun onReading(reading: PitchReading) {
-        if (done) return
-        val sincePluck = readingsSincePluck
-        if (sincePluck == null) {
-            val floor = quietestDb
-            if (floor == null || reading.levelDb < floor) quietestDb = reading.levelDb
-            val plucked = floor != null && reading.levelDb > SILENCE_DB && reading.levelDb - floor >= ONSET_RISE_DB
-            if (!plucked) return
-            readingsSincePluck = 0
-        } else {
-            readingsSincePluck = sincePluck + 1
-        }
+        guard.guarded {
+            if (done) return
+            val sincePluck = readingsSincePluck
+            if (sincePluck == null) {
+                val floor = quietestDb
+                if (floor == null || reading.levelDb < floor) quietestDb = reading.levelDb
+                val plucked = floor != null && reading.levelDb > SILENCE_DB && reading.levelDb - floor >= ONSET_RISE_DB
+                if (!plucked) return
+                readingsSincePluck = 0
+            } else {
+                readingsSincePluck = sincePluck + 1
+            }
 
-        if (reading.frequencyHz != null) {
-            finish(StringChecker.check(target, reading))
-        } else if (readingsSincePluck!! >= NO_CLEAR_NOTE_READINGS) {
-            finish(StringCheckResult.Wrong(StringErrorType.MUTED, null, target.expectedFrequencyHz))
+            if (reading.frequencyHz != null) {
+                finish(StringChecker.check(target, reading))
+            } else if (readingsSincePluck!! >= NO_CLEAR_NOTE_READINGS) {
+                finish(StringCheckResult.Wrong(StringErrorType.MUTED, null, target.expectedFrequencyHz))
+            }
         }
     }
 
@@ -56,7 +60,7 @@ class StringStrikeListener(
 
     companion object {
         /** Same silence limit the detector already uses (CLAUDE.md, section 4), in decibels. */
-        val SILENCE_DB: Double = 20.0 * log10(TarsosPitchDetector.DEFAULT_SILENCE_RMS.toDouble())
+        val SILENCE_DB: Double = 20.0 * log10(PitchDefaults.SILENCE_RMS.toDouble())
 
         /**
          * PROVISIONAL, confirm in the real guitar test (docs/teste-tarsos.md).
