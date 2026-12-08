@@ -50,11 +50,28 @@ kotlin {
 // here when compiling, in the format of Compose resources (CLAUDE.md, section 17).
 val appRes = rootProject.layout.projectDirectory.dir("app/src/main/res")
 val collectAppResources = tasks.register<Sync>("collectAppResources") {
+    // Gradle does not see changes inside the filter below: bump this when the text rules change.
+    inputs.property("androidTextRules", 2)
     from(appRes.dir("values")) {
         include("strings.xml")
         into("values")
-        // Android writes a percent sign as %% in texts with numbers; Compose resources keep it as is.
-        filter { line -> line.replace("%%", "%") }
+        // strings.xml is written for Android, which reads a few signs differently from Compose
+        // resources (those only know \n, \t, \uXXXX and \\). So each text is turned into what
+        // Android shows: %% is a percent sign, \" \' \@ \? are the sign itself, and quotes around
+        // the whole text only keep its spaces (practice_and is " e ").
+        filter { line ->
+            val parts = Regex("""^(\s*<string\b[^>]*>)(.*)(</string>\s*)$""").find(line)
+            if (parts == null) {
+                line
+            } else {
+                var text = parts.groupValues[2].replace("%%", "%")
+                if (text.length >= 2 && text.startsWith("\"") && text.endsWith("\"") && !text.endsWith("\\\"")) {
+                    text = text.substring(1, text.length - 1)
+                }
+                text = Regex("""\\(["'@?])""").replace(text) { it.groupValues[1] }
+                parts.groupValues[1] + text + parts.groupValues[3]
+            }
+        }
     }
     from(appRes.dir("drawable")) {
         exclude("ic_launcher_*")
