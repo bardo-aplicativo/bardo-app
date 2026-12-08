@@ -10,9 +10,11 @@ on:
   pull_request:
     paths:
       - "shared/**"
+      - "ui/**"
       - "web/**"
       - "app/src/main/res/values/strings.xml"
       - "app/src/main/res/drawable/**"
+      - "app/src/main/res/drawable-nodpi/**"
       - "app/src/main/res/font/**"
       - "gradle/**"
       - "*.gradle.kts"
@@ -23,9 +25,11 @@ on:
     branches: [main]
     paths:
       - "shared/**"
+      - "ui/**"
       - "web/**"
       - "app/src/main/res/values/strings.xml"
       - "app/src/main/res/drawable/**"
+      - "app/src/main/res/drawable-nodpi/**"
       - "app/src/main/res/font/**"
       - "gradle/**"
       - "*.gradle.kts"
