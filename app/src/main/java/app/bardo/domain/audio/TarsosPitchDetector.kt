@@ -155,8 +155,8 @@ class TarsosPitchDetector(
     }.flowOn(Dispatchers.IO)
 
     companion object {
-        /** Value used in the TarsosDSP test screen. PROVISIONAL until measured on a real guitar. */
-        const val DEFAULT_MIN_PROBABILITY = 0.85f
+        /** The confidence limit shared with the browser and the iPhone ([PitchDefaults.MIN_PROBABILITY]). PROVISIONAL. */
+        const val DEFAULT_MIN_PROBABILITY = PitchDefaults.MIN_PROBABILITY
 
         /** The silence limit shared with the iPhone ([PitchDefaults.SILENCE_RMS]). PROVISIONAL. */
         const val DEFAULT_SILENCE_RMS = PitchDefaults.SILENCE_RMS

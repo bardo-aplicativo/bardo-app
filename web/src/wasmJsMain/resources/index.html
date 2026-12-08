@@ -1,0 +1,39 @@
+<!doctype html>
+<!--
+  The page of the Bardo in the browser (CLAUDE.md, section 17). The app draws itself inside #bardo.
+  The two texts below appear before the app has loaded, so they cannot come from strings.xml.
+  The colour is the dark teal of the theme (BardoTealDark), so the page does not flash white.
+-->
+<html lang="pt-BR">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#186066">
+    <title>Bardo</title>
+    <style>
+        html, body { margin: 0; height: 100%; overflow: hidden; background: #186066; }
+        #bardo { position: fixed; inset: 0; }
+        #loading {
+            position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+            padding: 24px; box-sizing: border-box; text-align: center;
+            color: #ffffff; font: 18px/1.4 system-ui, -apple-system, sans-serif;
+        }
+    </style>
+    <script>
+        // If the browser cannot run the app (old Safari without WebAssembly GC, for example), say so
+        // instead of leaving "Carregando…" forever.
+        function bardoFailed() {
+            var l = document.getElementById('loading');
+            if (l) l.textContent = 'Não deu para abrir o Bardo neste navegador. No iPhone, atualize para o iOS 18.2 ou mais novo. No computador ou no Android, use o Chrome, o Firefox ou o Safari atualizados.';
+        }
+        window.addEventListener('error', bardoFailed);
+        window.addEventListener('unhandledrejection', bardoFailed);
+        if (typeof WebAssembly !== 'object') window.addEventListener('DOMContentLoaded', bardoFailed);
+    </script>
+    <script src="bardo.js" defer></script>
+</head>
+<body>
+    <div id="bardo"></div>
+    <div id="loading">Carregando o Bardo…</div>
+</body>
+</html>

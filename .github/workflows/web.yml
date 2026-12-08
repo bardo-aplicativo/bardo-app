@@ -1,0 +1,81 @@
+# O Bardo no navegador (CLAUDE.md, seção 17): compila o site, roda os testes da parte comum no
+# navegador (Node.js) e publica no Netlify (https://tourmaline-narwhal-8d28f3.netlify.app).
+# - Num PR: publica uma prévia em https://pr-<número>--tourmaline-narwhal-8d28f3.netlify.app
+# - Na main: publica no endereço principal.
+# A chave do Netlify fica nos segredos do repositório (NETLIFY_AUTH_TOKEN), nunca no código.
+# Sem a chave, o site é compilado e testado, mas não é publicado.
+name: Site
+
+on:
+  pull_request:
+    paths:
+      - "shared/**"
+      - "web/**"
+      - "app/src/main/res/values/strings.xml"
+      - "app/src/main/res/drawable/**"
+      - "app/src/main/res/font/**"
+      - "gradle/**"
+      - "*.gradle.kts"
+      - "gradle.properties"
+      - "kotlin-js-store/**"
+      - ".github/workflows/web.yml"
+  push:
+    branches: [main]
+    paths:
+      - "shared/**"
+      - "web/**"
+      - "app/src/main/res/values/strings.xml"
+      - "app/src/main/res/drawable/**"
+      - "app/src/main/res/font/**"
+      - "gradle/**"
+      - "*.gradle.kts"
+      - "gradle.properties"
+      - "kotlin-js-store/**"
+      - ".github/workflows/web.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Duas publicações ao mesmo tempo no mesmo endereço: a mais nova vence.
+concurrency:
+  group: site-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  site:
+    name: Site compila, passa nos testes e é publicado
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      # Os testes da parte comum (shared/src/commonTest) rodando como no navegador.
+      - name: Testes da parte comum no navegador
+        run: bash ./gradlew :shared:wasmJsNodeTest --stacktrace
+      - name: Resumo dos testes
+        if: always()
+        run: python3 .github/scripts/resumo_testes.py "Testes da parte comum no navegador" shared/build/test-results/wasmJsNodeTest | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Compilar o site
+        run: bash ./gradlew :web:wasmJsBrowserDistribution --stacktrace
+      - name: Publicar no Netlify
+        env:
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+          SITE: tourmaline-narwhal-8d28f3
+          DIR: web/build/dist/wasmJs/productionExecutable
+        run: |
+          if [ -z "$NETLIFY_AUTH_TOKEN" ]; then
+            echo "Sem a chave NETLIFY_AUTH_TOKEN nos segredos do repositório: o site não foi publicado." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            npx --yes netlify-cli@27.20.1 deploy --dir "$DIR" --site "$SITE" --alias "pr-${{ github.event.number }}" --message "PR ${{ github.event.number }}"
+            echo "Prévia do site: https://pr-${{ github.event.number }}--$SITE.netlify.app" | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            npx --yes netlify-cli@27.20.1 deploy --dir "$DIR" --site "$SITE" --prod --message "main ${GITHUB_SHA::7}"
+            echo "Site publicado: https://$SITE.netlify.app" | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
