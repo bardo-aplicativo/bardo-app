@@ -1,4 +1,4 @@
-// The part of the Bardo that serves both Android and iPhone (docs/decisao-versao-ios.md, phase 1):
+// The part of the Bardo that serves Android, iPhone and the browser (docs/decisao-versao-ios.md, phase 1):
 // guitar knowledge, pedagogy, the learner model (BKT) and accounts, in plain Kotlin.
 // Nothing here may use Android, Java or iOS classes: those stay in each app.
 plugins {
@@ -19,6 +19,13 @@ kotlin {
     // (or the macOS machines of the CI); on Linux and Windows they are skipped.
     iosArm64()
     iosSimulatorArm64()
+
+    // The browser (the web version, module :web). Its tests run in Node.js, on the computer and in the CI.
+    @OptIn(org.jetbrains.kotlin.gradle.ExperimentalWasmDsl::class)
+    wasmJs {
+        browser()
+        nodejs()
+    }
 
     sourceSets {
         commonMain.dependencies {

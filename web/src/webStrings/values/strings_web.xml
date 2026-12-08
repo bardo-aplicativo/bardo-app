@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Texts only the web version shows (CLAUDE.md, section 17). The other texts come from the Android app
+     (app/src/main/res/values/strings.xml), so there is one copy of each. -->
+<resources>
+    <string name="web_mic_denied">O navegador bloqueou o microfone. Libere o microfone nas configurações deste site e toque em “Permitir o microfone”.</string>
+    <string name="web_mic_busy">Não deu para abrir o microfone. Feche outros apps ou abas que estejam usando o microfone e tente de novo.</string>
+    <string name="web_mic_unsupported">Este navegador não deixa o Bardo ouvir o violão. Use o Safari, o Chrome ou o Firefox atualizados.</string>
+</resources>

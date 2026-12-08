@@ -13,6 +13,7 @@ navigationCompose = "2.9.7"
 supabase = "3.5.0"
 ktor = "3.4.0"
 coroutines = "1.10.2"
+composeMultiplatform = "1.9.3"
 
 [libraries]
 tarsos-dsp-core = { group = "be.tarsos.dsp", name = "core", version.ref = "tarsosDsp" }
@@ -44,4 +45,5 @@ android-application = { id = "com.android.application", version.ref = "agp" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 kotlin-multiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }
 android-kotlin-multiplatform-library = { id = "com.android.kotlin.multiplatform.library", version.ref = "agp" }
+compose-multiplatform = { id = "org.jetbrains.compose", version.ref = "composeMultiplatform" }
 

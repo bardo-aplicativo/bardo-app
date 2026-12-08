@@ -17,7 +17,7 @@ Projeto da disciplina de Design Digital, feito por equipes de estudantes de Desi
 
 **Stack:** Kotlin · Jetpack Compose · Android (minSdk a definir no `build.gradle`) · designs vindos do Figma via MCP · repositório `bardo-aplicativo/bardo-app` no GitHub · contas de usuário para salvar e sincronizar progresso.
 
-**Plataforma e licença:** Android; a versão para iPhone está em preparação desde 2026-12-08 (seção 16) · código aberto sob GPL-3.0. Ver seção 4.
+**Plataforma e licença:** Android; a versão para iPhone está em preparação desde 2026-12-08 (seção 16); no navegador, por enquanto só o afinador, em https://tourmaline-narwhal-8d28f3.netlify.app (seção 17) · código aberto sob GPL-3.0. Ver seção 4.
 
 **Fatia de novembro:** três aulas, e o único acorde avaliado é o **Mi menor (Em)**. Não é Lá menor. Ver seção 11.
 
@@ -83,7 +83,7 @@ Decidido em 2026-11-06. O Bardo mantém o **TarsosDSP** para detectar notas e, p
 | 6ª corda (mi grave, ~82 Hz) | O microfone do celular capta mal abaixo de 100 Hz, então o erro de oitava não é bug. Como o app sabe a nota esperada, uma detecção em ~2× a frequência esperada conta como acerto. |
 | Implementação | `TarsosPitchDetector`, em `app.bardo.domain.audio`, implementa `PitchDetector`. Algoritmo padrão: YIN. |
 | Dependência | `be.tarsos.dsp:core:2.5`, do repositório Maven `https://mvn.0110.be/releases`. Só o módulo `core`: o `jvm` serve para computador e não funciona no Android. |
-| Valores provisórios | Confiança mínima `0.85`, em `TarsosPitchDetector`, e silêncio abaixo de RMS `0.01`, em `PitchDefaults` (desde 2026-12-08, o mesmo valor para Android e iPhone; o `TarsosPitchDetector` usa esse); tolerâncias de `30` cents (corda certa) e `80` cents (quase certa), em `StringChecker`; subida de `6` dB para perceber um toque novo e `20` leituras (cerca de meio segundo) para achar uma nota clara depois do toque, em `StringStrikeListener`. Trocar pelos medidos no roteiro com violão real. |
+| Valores provisórios | Confiança mínima `0.85` e silêncio abaixo de RMS `0.01`, em `PitchDefaults` (desde 2026-12-08, os mesmos valores para Android, iPhone e navegador; o `TarsosPitchDetector` usa esses); tolerâncias de `30` cents (corda certa) e `80` cents (quase certa), em `StringChecker`; subida de `6` dB para perceber um toque novo e `20` leituras (cerca de meio segundo) para achar uma nota clara depois do toque, em `StringStrikeListener`. Trocar pelos medidos no roteiro com violão real. |
 
 Regras:
 - O arquivo `LICENSE` (GPL-3.0) fica na raiz do repositório.
@@ -210,6 +210,7 @@ Também vale para estas áreas:
 ### Pastas
 ```
 shared/src/commonMain/kotlin/app/bardo/   # o que serve ao Android e ao iPhone (seção 16), mesmos pacotes
+web/                                     # o Bardo no navegador (seção 17)
 app/src/main/java/app/bardo/
 ├── domain/      # conhecimento de violão + audio/
 ├── tutoring/    # decisões pedagógicas
@@ -540,3 +541,23 @@ Aprovada pela equipe em 2026-12-08. Proposta, fases e pendências: `docs/decisao
 | Sem Mac | A equipe não tem Mac. A CI compila o `shared` para iPhone e roda os testes dele no simulador do iPhone, numa máquina macOS do GitHub (`.github/workflows/ios.yml`). Às vezes o GitHub não acha uma máquina macOS livre e cancela o teste sem rodar: basta rodar de novo. Ela só roda quando `shared/`, `gradle/` ou os arquivos `*.gradle.kts` mudam, porque, com o repositório privado, cada minuto de macOS conta como 10 minutos do plano gratuito do GitHub. |
 | Dependências novas | `org.jetbrains.kotlin.multiplatform` e `com.android.kotlin.multiplatform.library` (plugins do Gradle) e `kotlinx-coroutines-core`, que o app já usava (todos Apache 2.0). |
 | `⏳ PENDENTE` | Conta da Apple (gratuita ou paga), como instalar no iPhone sem Mac e a licença GPL-3.0 diante da App Store (`docs/decisao-versao-ios.md`, seção 6). Não publique nada na App Store antes dessas decisões. |
+
+---
+
+## 17. Versão para navegador (site)
+
+Decidido em 2026-12-08: o Bardo também roda no navegador, em **https://tourmaline-narwhal-8d28f3.netlify.app**, a partir do mesmo código (seção 16). Um site abre no iPhone (Safari) sem App Store, sem Mac e sem conta da Apple.
+
+| Aspecto | Decisão |
+|---|---|
+| O que já tem | **Só o afinador** (seção 14), que abre direto, sem login. As outras telas vêm em PRs seguintes. |
+| Como funciona | Módulo `web`: Compose Multiplatform compilado para WebAssembly (`wasmJs`). A lógica vem do `shared`, que também compila para o navegador (`Guard` e relógio próprios, em `shared/src/wasmJsMain`). |
+| Detecção de notas | O TarsosDSP (Java) não roda no navegador. O `shared` ganhou um YIN em Kotlin comum (`YinPitch` e `SlidingPitchAnalyzer`, em `app.bardo.domain.audio`), feito passo a passo como o YIN do TarsosDSP: um teste confere que os dois dão **a mesma nota e a mesma confiança** (`YinPitchMatchesTarsosTest`). Serve também ao iPhone (fase 2). **O Android continua com o TarsosDSP.** Falta validar com violão real no navegador, como em `docs/teste-tarsos.md`. |
+| Microfone | `BrowserPitchDetector` (`web`), pela Web Audio API, com cancelamento de eco, redução de ruído e ganho automático desligados, como o `VOICE_RECOGNITION` do Android. O navegador só abre o microfone num site `https` e depois de um toque: o afinador mostra **"Permitir o microfone"**. Ao trocar de aba, o microfone fecha e o botão volta. |
+| Textos, desenhos e fontes | Vêm do app Android (`app/src/main/res`), copiados na hora de compilar (`web/build.gradle.kts`): uma cópia só de cada. Os textos que só o site mostra ficam em `web/src/webStrings/values/strings_web.xml`. Os dois avisos de `web/src/wasmJsMain/resources/index.html` ("Carregando o Bardo…" e o de navegador antigo) aparecem antes de o app carregar, por isso não vêm do `strings.xml`. |
+| Telas copiadas (provisório) | As telas do afinador e o tema estão **copiados** em `web/src/commonMain` (cada arquivo diz de onde veio). Mudou um, mude o outro. A cópia some quando as telas passarem para um módulo comum ao Android e ao navegador (fase 3 da seção 16). |
+| Navegadores | Chrome, Firefox e Safari atualizados. No iPhone, **iOS 18.2 ou mais novo** (o Kotlin no navegador depende de um recurso recente do Safari); nos mais antigos aparece um aviso. No iPhone, o site não consegue travar a tela deitada. |
+| Publicação | `.github/workflows/web.yml`: testa a parte comum no navegador (Node.js), compila o site e publica no **Netlify** com a Netlify CLI (MIT, só na CI). Na `main`, no endereço principal; num PR, numa prévia (`https://pr-<número>--tourmaline-narwhal-8d28f3.netlify.app`). A chave fica nos segredos do repositório (`NETLIFY_AUTH_TOKEN`), **nunca** no código ou em conversa. Sem a chave, o site é compilado mas não publicado. |
+| Dependências novas | Compose Multiplatform (`org.jetbrains.compose`, JetBrains, Apache 2.0), já previsto na fase 3 da seção 16. Na compilação do site, o Node.js e o Binaryen são baixados pelo Gradle, e os pacotes JavaScript vêm pelo npm (`kotlin.js.yarn=false`, `kotlin-js-store/`). |
+| Fora, por enquanto | Login e contas, aulas, Home, progresso e BKT no site. Contas no navegador pedem o supabase-kt para navegador (dependência, zona protegida). |
+
