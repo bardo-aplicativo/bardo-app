@@ -24,7 +24,7 @@ class SpectrumPeaksTest {
     }
 
     @Test
-    fun `two notes a semitone apart are both found, to within a few cents`() {
+    fun `two notes a semitone apart are both found to within a few cents`() {
         val g3 = GuitarString.THIRD.openFrequencyHz
         val gSharp3 = GuitarString.THIRD.frequencyAt(1)
         val peaks = SpectrumPeaks.find(tones(g3 to 0.3, gSharp3 to 0.15), rate)
@@ -40,7 +40,7 @@ class SpectrumPeaksTest {
     }
 
     @Test
-    fun `the Mi menor notes with their harmonics are right, with a G sharp they are wrong`() {
+    fun `the Mi menor notes with their harmonics are right and with a G sharp they are wrong`() {
         val em = ChordCatalog.E_MINOR
         fun strum(vararg extra: Double): List<SpectralPeak> {
             val notes = em.playOrder.map { it.expectedFrequencyHz } + extra.toList()
