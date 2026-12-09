@@ -64,7 +64,7 @@ São 6 telas e 1 aviso sobreposto, na ordem em que o aluno passa por elas. Cada 
 | 3 | Apresentação do acorde | Nome do acorde, diagrama com dedos, X e O, dica "toque uma corda por vez" e botão Começar | Único |
 | 4 | Exercício corda por corda | Diagrama, as 6 cordas com seus estados, corda da vez em destaque, barra de volume e ações (repetir, pular, recomeçar) | Aguardando; Ouvindo; Certa; Errada, uma variação para cada motivo (corda solta, outra nota, abafada, quase certa) |
 | 5 | Resumo do acorde | Resultado de cada corda, total de acertos e botões para refazer as erradas ou seguir | Todas certas; algumas erradas |
-| 6 | Prática livre | Convite para tocar o acorde inteiro, com o aviso de que esta etapa não é avaliada, e botão Concluir | Único |
+| 6 | Prática livre | Convite para tocar o acorde inteiro, com o aviso de que esta etapa não é avaliada, e botão Concluir. **Revisto em 2026-12-09:** virou o "Tocar junto" avaliado, com o tempo (CLAUDE.md, seções 3 e 11) | Único |
 | — | Aviso de áudio (sobreposto às telas 2 e 4) | Mensagem curta quando o ambiente está barulhento ou o app não ouve nada | Ambiente barulhento; nenhum som detectado |
 
 ## Fora da v1, e quando voltar ao acorde inteiro

@@ -2,8 +2,8 @@ package app.bardo.tutoring.lesson
 
 /**
  * "Tocar junto" of the guided lesson 3: the whole chord on a slow beat, one strum down on every beat.
- * Not evaluated and the microphone stays off (CLAUDE.md, section 3: rhythm is out of the first
- * version). The app only shows the beat; it never says if the strum was right.
+ * Since 2026-12-09 it is evaluated (CLAUDE.md, section 3): the chords scroll sideways along the neck
+ * and the app checks each strum and its time ([app.bardo.tutoring.rhythm.TimedStrumController]).
  *
  * **Provisional:** the team has not chosen a song for this part (the reference video could not be
  * read from here). Until then it is this plain beat: one bar to get ready, then four bars of four

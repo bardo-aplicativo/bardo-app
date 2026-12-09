@@ -15,9 +15,10 @@ import app.bardo.R
 import app.bardo.tutoring.MasteryLevel
 import app.bardo.tutoring.lesson.ChordDemo
 import app.bardo.tutoring.lesson.GuidedLessonStage
-import app.bardo.tutoring.lesson.PlayAlong
 import app.bardo.tutoring.lesson.StepPlayback
 import app.bardo.tutoring.practice.PracticeStringState
+import app.bardo.tutoring.rhythm.BeatResult
+import app.bardo.tutoring.rhythm.TimedStrumState
 import app.bardo.ui.theme.BardoTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -120,36 +121,73 @@ class GuidedLessonScreensTest {
         assertEquals(listOf("done"), calls)
     }
 
-    /** The play-along, beat by beat, without the clock (as above). */
-    @Test
-    fun thePlayAlongCountsInThenAsksForAStrumOnEveryBeat() {
-        var playback by mutableStateOf(StepPlayback(PlayAlong.TOTAL_BEATS))
-        rule.setContent {
-            BardoTheme {
-                PlayAlongContent(
-                    eMinor, playback,
-                    onPlay = { playback = playback.play() },
-                    onPause = { playback = playback.pause() },
-                    onRestart = { playback = playback.restart() },
-                    onDone = { calls += "done" }, onExit = {},
-                )
-            }
+    private fun timed(phase: TimedStrumState.Phase, beats: List<BeatResult> = List(16) { BeatResult.PENDING }, summary: TimedStrumState.Summary? = null) =
+        TimedStrumState(chordSymbol = "Em", phase = phase, beats = beats, summary = summary)
+
+    private fun setTimed(state: TimedStrumState, hasMic: Boolean = true) = rule.setContent {
+        BardoTheme {
+            TimedStrumScreen(
+                state = state,
+                strumBeatSeconds = (4 until 20).map { it.toDouble() },
+                songSeconds = { 0.5 },
+                hasMic = hasMic,
+                micDenied = false,
+                onAllowMic = { calls += "mic" },
+                onStart = { calls += "start" },
+                onStop = { calls += "stop" },
+                onTryAgain = { calls += "again" },
+                onDone = { calls += "done" },
+                onExit = {},
+            )
         }
-        rule.onNodeWithText(text(R.string.guided_play_along_not_evaluated)).performScrollTo().assertIsDisplayed()
+    }
 
-        rule.onNodeWithText(text(R.string.guided_start)).performScrollTo().performClick()
-        rule.onNodeWithText(text(R.string.guided_play_along_count_in, 1)).assertIsDisplayed()
+    /** The lesson in time, before it starts: it says it is evaluated and "Começar" starts it. */
+    @Test
+    fun theChordInTimeSaysItIsEvaluatedAndStartsOnCommand() {
+        setTimed(timed(TimedStrumState.Phase.READY))
+        rule.onNodeWithText(text(R.string.timed_strum_evaluated)).performScrollTo().assertIsDisplayed()
+        rule.onNodeWithContentDescription(text(R.string.timed_strum_lane_description, "Em")).assertExists()
+        rule.onNodeWithText(text(R.string.timed_strum_start)).performScrollTo().performClick()
+        assertEquals(listOf("start"), calls)
+    }
 
-        repeat(PlayAlong.BEATS_PER_BAR) { playback = playback.tick() }
-        rule.onNodeWithText(text(R.string.guided_play_along_strum, 1)).assertIsDisplayed()
-        rule.onNodeWithText(text(R.string.guided_play_along_bar, 1, PlayAlong.PLAYING_BARS)).performScrollTo().assertIsDisplayed()
-        rule.onNodeWithContentDescription(text(R.string.guided_play_along_beat, 1, PlayAlong.BEATS_PER_BAR)).assertExists()
+    @Test
+    fun withoutTheMicrophoneTheChordInTimeAsksForIt() {
+        setTimed(timed(TimedStrumState.Phase.READY), hasMic = false)
+        rule.onNodeWithText(text(R.string.timed_strum_mic_needed)).performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText(text(R.string.practice_mic_allow)).performScrollTo().performClick()
+        assertEquals(listOf("mic"), calls)
+    }
 
-        repeat(PlayAlong.TOTAL_BEATS) { playback = playback.tick() }
-        rule.onNodeWithText(text(R.string.guided_play_along_done)).assertIsDisplayed()
+    /** While playing: the count to get ready, the beats so far and "Parar". */
+    @Test
+    fun whilePlayingTheChordInTimeCountsInAndCanStop() {
+        val beats = listOf(BeatResult.RIGHT, BeatResult.LATE) + List(14) { BeatResult.PENDING }
+        setTimed(timed(TimedStrumState.Phase.PLAYING, beats))
+        rule.onNodeWithText(text(R.string.timed_strum_count_in, 1)).assertIsDisplayed()
+        rule.onNodeWithContentDescription(text(R.string.timed_strum_progress, 1, 16)).assertExists()
+        rule.onNodeWithText(text(R.string.timed_strum_stop)).performScrollTo().performClick()
+        assertEquals(listOf("stop"), calls)
+    }
 
+    /** A right pass: "Lição Concluída!", how many beats, the band and the buttons. */
+    @Test
+    fun aRightPassInTimeShowsTheBand() {
+        setTimed(timed(TimedStrumState.Phase.FINISHED, summary = TimedStrumState.Summary(13, 16, correct = true, level = MasteryLevel.LEARNING)))
+        rule.onNodeWithText(text(R.string.lesson_complete_title)).performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText(text(R.string.timed_strum_summary, 13, 16)).performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText(text(R.string.mastery_band_learning)).performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText(text(R.string.practice_try_again)).performScrollTo().performClick()
         rule.onNodeWithText(text(R.string.guided_continue)).performScrollTo().performClick()
-        assertEquals(listOf("done"), calls)
+        assertEquals(listOf("again", "done"), calls)
+    }
+
+    @Test
+    fun aPassUnder80PercentSaysHowMuchIsNeeded() {
+        setTimed(timed(TimedStrumState.Phase.FINISHED, summary = TimedStrumState.Summary(10, 16, correct = false, level = MasteryLevel.NOT_MASTERED)))
+        rule.onNodeWithText(text(R.string.lesson_complete_title_retry)).performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText(text(R.string.timed_strum_summary_wrong, 80)).performScrollTo().assertIsDisplayed()
     }
 
     @Test

@@ -90,4 +90,19 @@ class FileLearnerStoreTest {
         assertNull(store.pKnown(chord.id))
         assertTrue(folder.root.resolve("learner").list()!!.any { it.startsWith("user-1.json.damaged-") })
     }
+
+    @Test
+    fun `a pass in time is one attempt for the BKT, saved with no strings`() {
+        // Decided in 2026-12-09 (CLAUDE.md, section 5): right with 80% of the beats right and in time.
+        val repo = LearnerRepository(open())
+        repo.recordAttempt(ChordAttempt(chord.id, emptyList(), 30L, strums = StrumAttempt(16, 13)))
+        repo.recordAttempt(ChordAttempt(chord.id, emptyList(), 40L, strums = StrumAttempt(16, 12)))
+
+        val pending = open().pending()
+        assertEquals(listOf(true, false), pending.map { it.record.correct })
+        assertTrue(pending.all { it.record.strings.isEmpty() })
+        // The same numbers as string by string: one right from 0.10 gives 0.3571, then one wrong.
+        assertEquals(0.3571, pending[0].pKnownAfter, 1e-4)
+        assertEquals(LearnerRepository(open()).bandOf(chord.id), MasteryBand.NOT_MASTERED)
+    }
 }
