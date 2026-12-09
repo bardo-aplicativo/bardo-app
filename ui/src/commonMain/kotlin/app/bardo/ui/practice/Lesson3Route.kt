@@ -36,10 +36,10 @@ import app.bardo.ui.components.LockToLandscape
  * 1. what the lesson teaches; 2. the Mi menor video and "Agora vamos para a prática?";
  * 3. the slow demonstration of the fingers; 4. the tuning check (once per entry into the lesson) and
  * the chord string by string with the microphone, the only evaluated stage; 5. the result;
- * 6. the play-along, not evaluated; 7. what was learned.
+ * 6. the chord in time, scrolling sideways ([TimedStrumRoute]), evaluated too; 7. what was learned.
  *
  * The order is decided by the Tutoring ([GuidedLessonStage.next], [GuidedLessonStage.previous]);
- * this only shows the stage. The microphone is open only in stage 4. Shown in landscape.
+ * this only shows the stage. The microphone is open only in stages 4 and 6. Shown in landscape.
  *
  * @param onExit the back arrows, "Voltar à trilha" and "Continuar na trilha": back to the home screen.
  */
@@ -47,16 +47,18 @@ import app.bardo.ui.components.LockToLandscape
 fun Lesson3Route(
     onExit: () -> Unit = {},
     practiceVm: ChordPracticeViewModel = viewModel(factory = ChordPracticeViewModel.Factory),
+    timedVm: TimedStrumViewModel = viewModel(factory = TimedStrumViewModel.Factory),
 ) {
     LockToLandscape() // the lesson screens open lying down (decided on 2026-12-03)
     var stage by rememberSaveable { mutableStateOf(GuidedLessonStage.OBJECTIVE) }
     var askingToPractice by rememberSaveable { mutableStateOf(false) }
     var tuned by rememberSaveable { mutableStateOf(false) }
     val practice by practiceVm.state.collectAsState()
+    val timed by timedVm.state.collectAsState()
     val hasResult = practice.summary != null
     // The result stays on screen while it leaves, even after "Tentar de novo" cleared it.
     val lastSummary = remember { mutableStateOf<ChordPracticeState.Summary?>(null) }
-    // The demonstration and the play-along show the chord clean, without the marks of an attempt.
+    // The demonstration shows the chord clean, without the marks of an attempt.
     val cleanStrings = remember(practice.strings) { practice.strings.map { it.copy(feedback = null, repeated = false, skipped = false) } }
 
     fun goTo(target: GuidedLessonStage) {
@@ -125,13 +127,15 @@ fun Lesson3Route(
                             onContinue = { goTo(GuidedLessonStage.PLAY_ALONG) },
                         )
                     }
-                    GuidedLessonStage.PLAY_ALONG -> PlayAlongScreen(cleanStrings, onDone = { goTo(GuidedLessonStage.SUMMARY) }, onExit = onExit)
+                    GuidedLessonStage.PLAY_ALONG -> TimedStrumRoute(onDone = { goTo(GuidedLessonStage.SUMMARY) }, onExit = onExit, vm = timedVm)
                     GuidedLessonStage.SUMMARY -> LessonSummaryScreen(
                         chordSymbol = practice.chordSymbol,
-                        level = lastSummary.value?.level,
+                        // The band after the latest attempt: the pass in time comes after the string by string one.
+                        level = timed.summary?.level ?: lastSummary.value?.level,
                         onRepeatLesson = {
                             if (practice.summary != null) practiceVm.restart()
                             lastSummary.value = null
+                            timedVm.reset()
                             goTo(GuidedLessonStage.OBJECTIVE)
                         },
                         onContinue = onExit,

@@ -65,6 +65,7 @@ o aluno monta o acorde, toca as cordas uma a uma e o app confere cada uma.
 
 > Fora da v1: avaliar o acorde tocado de uma vez, troca de acordes no tempo da música, ritmo e batida.
 > A "prática livre" do acorde inteiro, no fim do exercício, **não é avaliada**. O código não deve fingir que avalia.
+> (Revisto em 2026-12-09, abaixo: o acorde inteiro e o tempo passaram a ser avaliados na etapa 6 da aula 3; a troca de acordes continua fora.)
 
 **Revisto em 2026-12-09**, a pedido da equipe: o app também vai avaliar o **acorde inteiro tocado de uma vez** (rasgueado) e **cobrar o tempo**, numa aula em rolagem lateral (os acordes vêm andando pelo braço do violão, no estilo dos jogos de ritmo, na horizontal). A conferência corda por corda continua na aula 3.
 
@@ -73,7 +74,9 @@ o aluno monta o acorde, toca as cordas uma a uma e o app confere cada uma.
 | Detecção do acorde inteiro | `ChordStrumListener` e `ChordStrumChecker`, em `app.bardo.domain.audio`. O app sabe qual acorde espera: não reconhece acordes, só confere este. Pelo som bruto do microfone (`PitchDetector.Listener.onSamples`), acha as frequências que se destacam (`SpectrumPeaks`): **uma nota fora do acorde** (dedo na casa errada, corda errada; ex.: Sol♯ no lugar do Sol, o Mi maior) deixa o acorde errado; **uma corda que não soou** também, mas só as cordas cuja nota nenhuma outra corda faz (no Mi menor, a 5ª e a 3ª). A 6ª corda (grave demais para o microfone do celular, seção 4) e as cordas que repetem um harmônico de uma corda mais grave não são conferidas uma a uma. |
 | Quando o aluno tocou | Pela subida do volume, com precisão de poucos milissegundos (`Strum.atSeconds`). O resultado do acorde chega cerca de meio segundo depois do toque. |
 | Valores provisórios | Nota fora do acorde até `20` dB abaixo do pico mais alto; corda soou se a nota está até `35` dB abaixo; pico precisa se destacar `12` dB do som em volta; toque novo com subida de `6` dB. Trocar pelos medidos com gravações de violão de verdade. |
-| `⏳ PENDENTE` | O que conta como tentativa no BKT numa aula com tempo (seção 5), a tolerância de tempo (quanto antes ou depois da batida ainda vale) e o atraso do microfone de cada celular. Até decidir, a detecção do acorde inteiro **não entra no BKT** e nenhuma tela a usa. |
+| Tentativa e tempo | Decidido em 2026-12-09, a pedido da equipe: na aula com tempo, **a passada inteira é uma tentativa** do BKT (`StrumAttempt`), certa se **80%** das batidas saíram com o acorde certo e no tempo; o tempo vale até **0,15 s** antes ou depois da batida (`StrumTiming`). Um toque a mais de meio tempo de qualquer batida é ignorado; a primeira batida perto de um tempo decide esse tempo; um tempo sem toque conta como perdido. Parar no meio não conta como tentativa. Detalhes na seção 5. |
+| Onde aparece | Etapa 6 da aula 3, **"Tocar junto"** (seção 11): os acordes vêm da direita, pelo braço do violão deitado, até a linha amarela (`TimedStrumScreen`, `app.bardo.tutoring.rhythm.TimedStrumController`). |
+| `⏳ PENDENTE` | O atraso do microfone de cada celular: até medir, vale `0,05` s para todos (`StrumTiming.INPUT_LATENCY_SECONDS`, provisório). |
 
 Detalhes da decisão e lista de telas: `docs/decisao-corda-por-corda.md`.
 
@@ -126,7 +129,8 @@ O que conta como tentativa:
 - **Uma tentativa** é uma passada completa pelas cordas do acorde, até a tela de resumo.
 - **Acerto:** todas as cordas que devem soar saíram certas na primeira vez, sem "repetir esta corda" nem "pular".
 - **Erro:** qualquer outra coisa.
-- "Refazer só as erradas" e a prática livre **não contam** como tentativa.
+- "Refazer só as erradas" **não conta** como tentativa.
+- **Na aula com tempo** (decidido em 2026-12-09, seção 3): a passada inteira pelos 16 tempos é **uma tentativa**. **Acerto:** pelo menos 80% dos tempos com o acorde certo e dentro de 0,15 s da batida (`StrumAttempt.MIN_PERCENT`). **Erro:** qualquer outra coisa. Parar no meio não conta. A tentativa é gravada sem resultados por corda.
 
 Atualização após cada tentativa (não alterar sem aprovação, ver seção 7):
 
@@ -308,7 +312,7 @@ O Lá menor e o Dó maior continuam no `ChordCatalog` para os testes e para as p
 |---|---|---|---|
 | 1 | Segurar o instrumento e conhecer as partes do violão | Não | Não: só marca progresso |
 | 2 | As cordas, a leitura do desenho do acorde e a afinação | Não | Não: só marca progresso |
-| 3 | Mi menor e a prática: o aluno monta o acorde e toca corda por corda (seção 3); no fim, a prática livre, que não é avaliada | Sim | Sim: atualiza o domínio do Mi menor |
+| 3 | Mi menor e a prática: o aluno monta o acorde e toca corda por corda (seção 3); no fim, o acorde inteiro no tempo, com os acordes passando pelo braço (desde 2026-12-09) | Sim | Sim: atualiza o domínio do Mi menor |
 
 O conteúdo de cada aula foi decidido em 2026-11-24.
 
@@ -364,19 +368,19 @@ Implementado em 2026-12-07, a partir das telas do Figma "Tela de lição" (nós 
 | 3. Posição dos dedos | O braço (`Fretboard`) mostra **devagar** o dedo 2, o dedo 3 e depois cada corda, da 6ª para a 1ª, vibrando (`ChordDemo`, 1,8 s por passo). **Iniciar / Pausar / Continuar / Repetir** e "Já montei o acorde". | Não | Não |
 | 4. Prática guiada | A conferência da afinação (uma vez por entrada na aula) e o Mi menor corda por corda, como antes, agora com o rosto do Tom (ouvindo, feliz, confuso) e as frases do Figma: "Estou te ouvindo, pode começar!", "Muito bem! Você fez certo!", "Ainda não foi, tente novamente!" e "Não consegui te ouvir, tente novamente!" (corda abafada). **Pausar** fecha o microfone até "Continuar". | Sim | Sim: é a única etapa avaliada |
 | 5. Resultado | "Lição Concluída!" ou "Boa tentativa!" com o meio-círculo da faixa, **"Tentar de novo"** e **"Continuar"**. Só aparece depois de uma tentativa. | Não | — |
-| 6. Tocar junto | O acorde inteiro numa batida lenta: um compasso para se preparar e quatro compassos com uma batida para baixo em cada tempo, a **60 tempos por minuto** (`PlayAlong`). As cordas vibram no tempo. A tela diz que **não é avaliada**. | Não | Não |
+| 6. Tocar junto | Revisto em 2026-12-09, a pedido da equipe: o braço do violão deitado, com os acordes **vindo da direita até a linha amarela**, no estilo dos jogos de ritmo (`TimedStrumScreen`). Um compasso para se preparar (1, 2, 3, 4) e quatro compassos com uma batida para baixo em cada tempo, a **60 tempos por minuto** (`PlayAlong`). O app ouve cada batida (seção 3): o acorde fica verde-azulado (certo e no tempo), amarelo (cedo ou atrasado) ou vermelho (acorde errado ou perdido). No fim, quantas batidas saíram certas e a faixa. **"Começar"** abre o microfone; **"Parar"** encerra sem contar. | Sim | Sim: a passada inteira é uma tentativa (seção 5) |
 | 7. Resumo | "O que você aprendeu", a faixa do Mi menor (nunca o número, seção 5), **"Continuar na trilha"** (volta à Home) e **"Repetir a aula"**. | Não | Não |
 
 | Aspecto | Decisão |
 |---|---|
-| Por que o resultado vem antes do "Tocar junto" | O resultado é da tentativa avaliada (etapa 4). O "Tocar junto" é a prática livre, que não é avaliada (seção 3): não há resultado para mostrar depois dele. |
+| Por que o resultado vem antes do "Tocar junto" | O resultado é da tentativa corda por corda (etapa 4). O "Tocar junto" mostra o próprio resultado no fim da passada; o resumo (etapa 7) mostra a faixa depois da última tentativa. |
 | Progresso e controles | Em cima de todas as etapas: "Etapa 3 de 7 · Posição dos dedos", uma barrinha por etapa e **"Etapa anterior" / "Próxima etapa"** (`GuidedLessonBar`). O Voltar do celular volta uma etapa. Sem tentativa, "Próxima etapa" na prática guiada pula o resultado. Voltar à prática guiada depois de uma tentativa começa uma tentativa nova. |
 | Quem decide | A ordem das etapas é da Tutoria (`app.bardo.tutoring.lesson.GuidedLessonStage`); a demonstração e a batida também (`ChordDemo`, `PlayAlong`). A tela é `app.bardo.ui.practice.Lesson3Route`. |
 | "Poxa, parece que você errou muitas vezes." | Depois de **3 resultados seguidos que não saíram certos** (contando "Repetir esta corda"; `ChordPracticeController.WRONG_IN_A_ROW_FOR_HELP`, **provisório**). "Preciso de ajuda!" volta à etapa 3; "Quero continuar tentando" fecha o aviso; o link volta à tela inicial. Não muda nada no BKT. |
 | "Oi! Você ainda está aqui?" (Figma "Aluno-parado") | **Não implementado**: depende do tempo sem toque até avisar o aluno, que está `⏳ PENDENTE` em `docs/componentes.md`, seção 3. |
 | Provisórios | A batida do "Tocar junto" (a equipe ainda não escolheu uma música; trocar só em `PlayAlong`); o tempo de cada passo da demonstração; o limite de 3 erros seguidos. O vídeo de referência da aula não pôde ser aberto daqui (o YouTube fica fora da rede desta sessão): o conteúdo segue a decisão da seção 11, não o vídeo. |
 | Desenhos | As cabeças do Tom (`img_tom_head_calm`, `img_tom_head_happy`, `img_tom_head_confused`) foram exportadas em vetor do Figma (nós 885:1817, 885:1845, 885:1876). Os ícones de pausar e repetir (`ic_pause`, `ic_replay`) foram desenhados para o app. |
-| Fora | Som de metrônomo, avaliar a batida, tocar junto com uma música e "Próximo acorde": fora da fatia (seções 3 e 11). |
+| Fora | Som de metrônomo, conferir se a batida foi para baixo ou para cima, tocar junto com uma música e "Próximo acorde": fora da fatia (seções 3 e 11). |
 
 #### Conferência da afinação (aula 3)
 

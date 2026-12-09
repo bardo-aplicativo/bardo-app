@@ -23,7 +23,7 @@ enum class GuidedLessonStage {
     /** How the attempt came out, the band, and "Tentar de novo". Only after an attempt. */
     RESULT,
 
-    /** The whole chord on a slow beat. Not evaluated: the microphone is off. */
+    /** The whole chord in time, scrolling sideways (decided in 2026-12-09). Evaluated: one pass is one attempt. */
     PLAY_ALONG,
 
     /** What was learned, "Repetir a aula" and "Continuar na trilha". */

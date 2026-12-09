@@ -102,6 +102,15 @@ o dedo uma casa fora, a 4ª corda solta e a 5ª ou a 3ª abafada saíram errados
 (`ChordStrumScenariosTest`). A 4ª corda abafada não é percebida: a nota dela é a mesma de um harmônico da
 6ª. Os valores são **provisórios** até as gravações com violão de verdade.
 
+**Na aula com tempo** (etapa 6 da aula 3, `TimedStrumController`, em `app.bardo.tutoring.rhythm`), cada
+rasgueado vira um momento da música: o app anota, a cada pedaço de som, a que horas ele chegou (o mais cedo
+de todos, para um pedaço atrasado não empurrar os toques), desconta o atraso do microfone (`0,05` s,
+provisório, `StrumTiming.INPUT_LATENCY_SECONDS`) e entrega ao `StrumScorer`, que liga o toque à batida mais
+perto (até meio tempo de distância). Dentro de `0,15` s da batida, ele está no tempo. Uma batida sem toque
+só conta como perdida depois de `0,15 + 0,7` s, o tempo de o resultado do último toque chegar. Quando a
+música acaba, a passada vira **uma tentativa** (`StrumAttempt`, certa com 80% das batidas certas e no tempo)
+e vai ao BKT. Em som sintetizado, 16 de 16 toques no tempo saíram certos (`TimedStrumControllerTest`).
+
 ## 3. Quando o áudio não entende nada
 
 | Situação | Como o áudio sinaliza | O que a tela faz |

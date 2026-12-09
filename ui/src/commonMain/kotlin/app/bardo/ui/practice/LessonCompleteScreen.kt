@@ -145,7 +145,7 @@ fun LessonCompleteScreen(
 
 /** Half a ring that fills up to the band, with the band's name inside. */
 @Composable
-private fun MasteryGauge(level: MasteryLevel, chordSymbol: String, modifier: Modifier = Modifier) {
+internal fun MasteryGauge(level: MasteryLevel, chordSymbol: String, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
     val target = when (level) {
         MasteryLevel.NOT_MASTERED -> 1f / 3f
