@@ -1,5 +1,7 @@
 package app.bardo.domain.audio
 
+import kotlin.math.roundToInt
+
 /**
  * [PitchDetector] for the browser: the microphone through the Web Audio API and the YIN of
  * [SlidingPitchAnalyzer] (the same windows and filters as TarsosPitchDetector on Android).
@@ -29,6 +31,7 @@ class BrowserPitchDetector : PitchDetector {
                     val a = analyzer ?: SlidingPitchAnalyzer(sampleRate.toFloat()).also { analyzer = it }
                     val n = sampleCount(h)
                     for (i in 0 until n) hop[i] = sampleAt(h, i).toFloat()
+                    listener.onSamples(hop, n, sampleRate.roundToInt())
                     a.add(hop, n).forEach(listener::onReading)
                 }
             },

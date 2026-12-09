@@ -66,6 +66,15 @@ o aluno monta o acorde, toca as cordas uma a uma e o app confere cada uma.
 > Fora da v1: avaliar o acorde tocado de uma vez, troca de acordes no tempo da música, ritmo e batida.
 > A "prática livre" do acorde inteiro, no fim do exercício, **não é avaliada**. O código não deve fingir que avalia.
 
+**Revisto em 2026-12-09**, a pedido da equipe: o app também vai avaliar o **acorde inteiro tocado de uma vez** (rasgueado) e **cobrar o tempo**, numa aula em rolagem lateral (os acordes vêm andando pelo braço do violão, no estilo dos jogos de ritmo, na horizontal). A conferência corda por corda continua na aula 3.
+
+| Aspecto | Decisão |
+|---|---|
+| Detecção do acorde inteiro | `ChordStrumListener` e `ChordStrumChecker`, em `app.bardo.domain.audio`. O app sabe qual acorde espera: não reconhece acordes, só confere este. Pelo som bruto do microfone (`PitchDetector.Listener.onSamples`), acha as frequências que se destacam (`SpectrumPeaks`): **uma nota fora do acorde** (dedo na casa errada, corda errada; ex.: Sol♯ no lugar do Sol, o Mi maior) deixa o acorde errado; **uma corda que não soou** também, mas só as cordas cuja nota nenhuma outra corda faz (no Mi menor, a 5ª e a 3ª). A 6ª corda (grave demais para o microfone do celular, seção 4) e as cordas que repetem um harmônico de uma corda mais grave não são conferidas uma a uma. |
+| Quando o aluno tocou | Pela subida do volume, com precisão de poucos milissegundos (`Strum.atSeconds`). O resultado do acorde chega cerca de meio segundo depois do toque. |
+| Valores provisórios | Nota fora do acorde até `20` dB abaixo do pico mais alto; corda soou se a nota está até `35` dB abaixo; pico precisa se destacar `12` dB do som em volta; toque novo com subida de `6` dB. Trocar pelos medidos com gravações de violão de verdade. |
+| `⏳ PENDENTE` | O que conta como tentativa no BKT numa aula com tempo (seção 5), a tolerância de tempo (quanto antes ou depois da batida ainda vale) e o atraso do microfone de cada celular. Até decidir, a detecção do acorde inteiro **não entra no BKT** e nenhuma tela a usa. |
+
 Detalhes da decisão e lista de telas: `docs/decisao-corda-por-corda.md`.
 
 ---

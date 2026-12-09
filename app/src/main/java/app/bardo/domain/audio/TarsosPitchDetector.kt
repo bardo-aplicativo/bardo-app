@@ -64,7 +64,8 @@ class TarsosPitchDetector(
                 return@launch
             }
             try {
-                diagnostics(algorithm).collect { listener.onReading(toReading(it, minProbability, silenceRms)) }
+                diagnostics(algorithm) { samples, count -> listener.onSamples(samples, count, sampleRate) }
+                    .collect { listener.onReading(toReading(it, minProbability, silenceRms)) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: SecurityException) {
@@ -85,10 +86,15 @@ class TarsosPitchDetector(
     /**
      * Raw readings with diagnostics, used by the TarsosDSP test screen.
      * Collecting the flow keeps the microphone open; cancelling it closes the microphone.
+     * [onSamples] receives each hop of new samples (in -1..1, the array is reused) before its reading:
+     * the whole chord is checked from the raw sound (ChordStrumListener).
      */
     // The screen only starts collecting after the microphone permission is granted.
     @SuppressLint("MissingPermission")
-    fun diagnostics(algorithm: PitchAlgorithm = this.algorithm): Flow<PitchDiagnostics> = flow {
+    fun diagnostics(
+        algorithm: PitchAlgorithm = this.algorithm,
+        onSamples: ((FloatArray, Int) -> Unit)? = null,
+    ): Flow<PitchDiagnostics> = flow {
         val minBytes = AudioRecord.getMinBufferSize(
             sampleRate,
             AudioFormat.CHANNEL_IN_MONO,
@@ -110,6 +116,7 @@ class TarsosPitchDetector(
         val detector = algorithm.toTarsos().getDetector(sampleRate.toFloat(), bufferSize)
         val window = FloatArray(bufferSize) // sliding window that gets analyzed
         val hop = ShortArray(hopSize) // new samples of each read
+        val fresh = FloatArray(hopSize) // the same new samples, in -1..1, for onSamples
 
         try {
             record.startRecording()
@@ -128,7 +135,9 @@ class TarsosPitchDetector(
                 System.arraycopy(window, hopSize, window, 0, bufferSize - hopSize)
                 for (i in 0 until hopSize) {
                     window[bufferSize - hopSize + i] = hop[i] / 32768f
+                    fresh[i] = window[bufferSize - hopSize + i]
                 }
+                onSamples?.invoke(fresh, hopSize)
 
                 // Copy, so the algorithm cannot change our window.
                 val start = System.nanoTime()
