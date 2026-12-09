@@ -21,5 +21,12 @@ interface PitchDetector {
          * Called at most once per [start]. The default ignores it.
          */
         fun onError(error: MicrophoneError) {}
+
+        /**
+         * The raw sound, for what a single note is not enough to check (a whole chord, [ChordStrumListener]):
+         * [count] new samples in -1..1, about every 23 ms, before the reading made from them. The array
+         * is reused: copy what you keep. The default ignores it.
+         */
+        fun onSamples(samples: FloatArray, count: Int, sampleRate: Int) {}
     }
 }

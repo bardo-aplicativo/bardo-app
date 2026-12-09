@@ -79,6 +79,29 @@ casa fora, dedo sem apertar e corda abafada saíram com o erro certo em todos os
 (`StringDetectionScenariosTest`). Os valores continuam **provisórios**: confirmar no roteiro de teste com
 violão real (`docs/teste-tarsos.md`).
 
+### O acorde inteiro de uma vez (rasgueado)
+
+Decidido em 2026-12-09 (CLAUDE.md, seção 3). `ChordStrumListener` recebe o som bruto do microfone
+(`PitchDetector.Listener.onSamples`, cerca de 1.024 amostras a cada 23 ms) e devolve um `Strum` por
+rasgueado: **quando** começou (`atSeconds`, em segundos desde que começou a escutar) e **como saiu**
+(`StrumCheck`):
+
+| Resultado | Quando |
+|---|---|
+| `Correct` | Todas as notas ouvidas são do acorde (ou harmônicos delas) e as cordas que dá para conferir soaram |
+| `Wrong(extraNotesHz, silentStrings)` | Uma nota fora do acorde (dedo na casa errada, corda errada) ou uma corda que não soou (abafada, não tocada) |
+| `NotHeard` | Nenhuma nota clara: todas as cordas abafadas, ou só barulho |
+
+Diferente da conferência corda por corda, ele **continua escutando**: um resultado por rasgueado, para
+tocar junto no tempo. O resultado chega cerca de meio segundo depois do toque (o app precisa de 0,35 s
+de som para separar notas a meio tom de distância).
+
+Em sons de violão sintetizados (cordas até 20 cents desafinadas, rasgueado rápido ou lento, para baixo ou
+para cima, volumes e barulho diferentes), o Mi menor certo saiu certo em 30 de 30 casos e o Mi maior,
+o dedo uma casa fora, a 4ª corda solta e a 5ª ou a 3ª abafada saíram errados em 30 de 30
+(`ChordStrumScenariosTest`). A 4ª corda abafada não é percebida: a nota dela é a mesma de um harmônico da
+6ª. Os valores são **provisórios** até as gravações com violão de verdade.
+
 ## 3. Quando o áudio não entende nada
 
 | Situação | Como o áudio sinaliza | O que a tela faz |
