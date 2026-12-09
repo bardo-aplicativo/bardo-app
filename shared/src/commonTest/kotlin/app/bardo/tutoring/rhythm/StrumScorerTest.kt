@@ -14,7 +14,7 @@ class StrumScorerTest {
     private val wrong = StrumCheck.Wrong(listOf(207.7), listOf(GuitarString.THIRD))
 
     @Test
-    fun `within 0,15 s of the beat is in time, further is early or late`() {
+    fun `within 150 ms of the beat is in time and further is early or late`() {
         val s = scorer()
         assertEquals(0, s.strum(4.14, StrumCheck.Correct))
         assertEquals(1, s.strum(4.84, StrumCheck.Correct))
@@ -26,7 +26,7 @@ class StrumScorerTest {
     }
 
     @Test
-    fun `the first strum of a beat decides it, and strums far from any beat are ignored`() {
+    fun `the first strum of a beat decides it and strums far from any beat are ignored`() {
         val s = scorer()
         s.strum(5.3, StrumCheck.Correct)               // late for beat 2
         assertNull(s.strum(5.02, StrumCheck.Correct))   // same beat: ignored
