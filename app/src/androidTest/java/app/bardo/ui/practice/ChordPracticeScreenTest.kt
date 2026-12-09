@@ -54,7 +54,7 @@ class ChordPracticeScreenTest {
     private fun pluck(hz: Double?) {
         mic.listener!!.onReading(PitchReading(null, -60.0))
         if (hz == null) repeat(25) { mic.listener!!.onReading(PitchReading(null, -20.0)) }
-        else mic.listener!!.onReading(PitchReading(hz, -20.0))
+        else repeat(6) { mic.listener?.onReading(PitchReading(hz, -20.0)) } // a string rings for a while; the mic may close at the end
         rule.waitForIdle()
     }
 

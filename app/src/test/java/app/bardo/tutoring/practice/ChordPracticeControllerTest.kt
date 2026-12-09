@@ -44,7 +44,8 @@ class ChordPracticeControllerTest {
     /** The student plucks the current string and the microphone hears [hz] (null: no clear note). */
     private fun pluck(hz: Double?) {
         mic.play(quiet)
-        if (hz == null) repeat(25) { mic.play(PitchReading(null, -20.0)) } else mic.play(PitchReading(hz, -20.0))
+        // A string rings for a while: the listener waits for a steady note after the attack.
+        if (hz == null) repeat(25) { mic.play(PitchReading(null, -20.0)) } else repeat(6) { mic.play(PitchReading(hz, -20.0)) }
     }
 
     private fun expected(i: Int) = em.playOrder[i].expectedFrequencyHz

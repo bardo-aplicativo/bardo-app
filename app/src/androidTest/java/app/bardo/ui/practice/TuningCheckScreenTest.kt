@@ -45,7 +45,7 @@ class TuningCheckScreenTest {
 
     private fun pluck(hz: Double) {
         mic.listener!!.onReading(PitchReading(null, -60.0))
-        mic.listener!!.onReading(PitchReading(hz, -20.0))
+        repeat(6) { mic.listener?.onReading(PitchReading(hz, -20.0)) } // a string rings for a while; the mic may close at the end
         rule.waitForIdle()
     }
 

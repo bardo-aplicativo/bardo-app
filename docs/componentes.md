@@ -50,20 +50,34 @@ provisório de 0,85) e a comparação com a nota esperada acontece no `StringChe
 | `start()` | Tela | Ao entrar na conferência da afinação ou na corda da vez |
 | `stop()` | Tela | Ao sair da tela, ao ir para segundo plano, ao terminar a tentativa |
 | Perceber que o aluno tocou a corda | **Áudio** | O volume sobe de novo (a corda anterior pode continuar soando) |
-| Conferir a corda | **Áudio** | Logo depois do toque, com a **primeira nota clara** ouvida |
+| Conferir a corda | **Áudio** | Logo depois do toque, quando a nota fica **estável** (cerca de 0,08 s) |
 | Mostrar o resultado | Tela | Assim que o resultado da corda chega |
 
 A tela **não** adivinha quando o aluno tocou nem qual leitura vale: ela liga o microfone, espera o
 resultado da corda e mostra. Enquanto espera, mostra o estado "Ouvindo" e a barra de volume.
 
 **No código:** `StringStrikeListener`, em `app.bardo.domain.audio`, recebe as leituras de uma corda e
-devolve um resultado. Valores provisórios: um toque novo é o volume subir **6 dB** acima do momento mais
-baixo desde que começou a escutar (e acima do silêncio); se **20 leituras** (cerca de meio segundo)
-passarem depois do toque sem nota clara, a corda conta como abafada (`MUTED`).
+devolve um resultado. Revisto em 2026-12-09, porque a corda anterior, ainda soando, fazia cordas certas
+saírem erradas e escondia toques mais fracos:
 
-A regra "primeira nota clara depois do toque" é **provisória**: confirmar no roteiro de teste com
-violão real (`docs/teste-tarsos.md`). Se a leitura pular de nota logo depois do toque, troca-se
-por "nota que ficou estável por um tempo".
+- **O que já estava soando:** as notas ouvidas no começo (cerca de 0,14 s) são as cordas anteriores.
+  Ouvi-las de novo depois do toque não é erro do aluno: o app continua esperando.
+- **Toque novo:** o volume sobe **3 dB** acima do mais baixo das últimas 8 leituras (cerca de 0,2 s),
+  acima do silêncio. Se a própria nota esperada ainda estava soando ("Repetir esta corda"), precisa
+  subir **6 dB**. Um toque mais fraco, escondido pela corda anterior, também conta se a nota certa
+  aparecer estável.
+- **Ataque:** as 2 leituras logo depois do toque ainda têm o som de antes e são puladas.
+- **Nota estável:** a nota certa conta com 2 leituras seguidas que concordam; outra nota precisa de 3
+  para a corda sair errada. Dizer "errou" pede mais certeza que dizer "acertou".
+- **Sem nota clara:** se **20 leituras** (cerca de meio segundo) passarem depois do toque sem nota
+  estável, a corda conta como abafada (`MUTED`). Se só as cordas anteriores foram ouvidas, o toque é
+  esquecido e o app espera o próximo.
+
+Em sons de violão sintetizados (com o grave fraco do microfone do celular), as cordas certas saíram certas
+em 72 de 72 casos, contra 37 de 72 com a regra anterior ("primeira nota clara depois do toque"); dedo uma
+casa fora, dedo sem apertar e corda abafada saíram com o erro certo em todos os casos
+(`StringDetectionScenariosTest`). Os valores continuam **provisórios**: confirmar no roteiro de teste com
+violão real (`docs/teste-tarsos.md`).
 
 ## 3. Quando o áudio não entende nada
 
