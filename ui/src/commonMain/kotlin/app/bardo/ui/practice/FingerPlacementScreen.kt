@@ -16,6 +16,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -27,11 +29,13 @@ import app.bardo.tutoring.lesson.StepPlayback
 import app.bardo.tutoring.practice.PracticeStringState
 import app.bardo.ui.components.AdaptivePanes
 import app.bardo.ui.components.BardoPrimaryButton
+import app.bardo.ui.sound.ChordSounds
 
 /**
  * Stage 3 of the guided lesson: the app shows, slowly, where each finger goes and then each string
  * that sounds, from the 6th to the 1st ([ChordDemo]). "Iniciar", "Pausar" and "Repetir" control it.
- * The microphone stays off: this is only to look at.
+ * The microphone stays off: this is only to look at, and to listen to (revised in 2026-12-10): each
+ * string sounds as it vibrates, and the whole chord at the end ([ChordSounds]).
  *
  * @param strings the chord, as the practice shows it.
  * @param onDone "Já montei o acorde": on to the guided practice.
@@ -40,12 +44,28 @@ import app.bardo.ui.components.BardoPrimaryButton
 fun FingerPlacementScreen(strings: List<PracticeStringState>, onDone: () -> Unit, onExit: () -> Unit) {
     val steps = remember(strings) { ChordDemo.steps(strings) }
     val playback = rememberStepPlayback(steps.size, ChordDemo.STEP_MILLIS)
+    val sounds = remember(strings) { ChordSounds.of(strings) }
+    DisposableEffect(sounds) { onDispose { sounds.release() } }
+    val now = playback.value
+    val step = steps.getOrNull(now.index)
+    LaunchedEffect(now.index, now.playing) {
+        if (now.playing && step is ChordDemo.Step.PlayString) sounds.pluck(step.stringNumber)
+    }
+    LaunchedEffect(now.finished) {
+        if (now.finished) sounds.strum()
+    }
     FingerPlacementContent(
         strings = strings,
-        playback = playback.value,
-        onPlay = { playback.value = playback.value.play() },
+        playback = now,
+        onPlay = {
+            sounds.prepare()
+            playback.value = playback.value.play()
+        },
         onPause = { playback.value = playback.value.pause() },
-        onRestart = { playback.value = playback.value.restart() },
+        onRestart = {
+            sounds.prepare()
+            playback.value = playback.value.restart()
+        },
         onDone = onDone,
         onExit = onExit,
     )

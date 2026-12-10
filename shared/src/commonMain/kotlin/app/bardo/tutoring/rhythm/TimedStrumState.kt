@@ -2,16 +2,19 @@ package app.bardo.tutoring.rhythm
 
 import app.bardo.domain.audio.MicrophoneError
 import app.bardo.tutoring.MasteryLevel
+import app.bardo.tutoring.lesson.PlayAlong
 
 /**
  * What the lesson that scrolls sideways shows ([TimedStrumController]).
  *
- * @property beats one result per beat that asks for a strum, in order.
+ * @property round which of the three rounds of "Tocar junto" this is (revised in 2026-12-10).
+ * @property beats one result per beat that asks for a strum in [round], in order.
  * @property lastBeat the beat the last strum went to, for the big feedback; null before the first.
  * @property levelDb the microphone volume, for the bar; null with the microphone closed.
  */
 data class TimedStrumState(
     val chordSymbol: String,
+    val round: PlayAlong.Round,
     val phase: Phase,
     val beats: List<BeatResult>,
     val lastBeat: Int? = null,

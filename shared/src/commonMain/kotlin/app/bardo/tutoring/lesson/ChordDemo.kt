@@ -10,8 +10,11 @@ import app.bardo.tutoring.practice.PracticeStringState
  */
 object ChordDemo {
 
-    /** How long each step stays on screen: slow, so the student can follow with the guitar. */
-    const val STEP_MILLIS = 1_800L
+    /**
+     * How long each step stays on screen: slow, so the student can follow with the guitar, and long
+     * enough for each string to ring (revised in 2026-12-10, from 1,8 s: it was too fast).
+     */
+    const val STEP_MILLIS = 2_500L
 
     sealed interface Step {
         /** Put [finger] on [fret] of the string at [index] (index in the practice strings). */

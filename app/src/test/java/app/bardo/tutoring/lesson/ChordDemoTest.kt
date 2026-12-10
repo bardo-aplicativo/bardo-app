@@ -42,6 +42,6 @@ class ChordDemoTest {
 
     @Test
     fun `slow enough to follow with the guitar`() {
-        assert(ChordDemo.STEP_MILLIS >= 1_000L)
+        assert(ChordDemo.STEP_MILLIS >= 2_000L)
     }
 }

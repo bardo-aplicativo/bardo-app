@@ -15,6 +15,7 @@ import app.bardo.R
 import app.bardo.tutoring.MasteryLevel
 import app.bardo.tutoring.lesson.ChordDemo
 import app.bardo.tutoring.lesson.GuidedLessonStage
+import app.bardo.tutoring.lesson.PlayAlong
 import app.bardo.tutoring.lesson.StepPlayback
 import app.bardo.tutoring.practice.PracticeStringState
 import app.bardo.tutoring.rhythm.BeatResult
@@ -121,14 +122,18 @@ class GuidedLessonScreensTest {
         assertEquals(listOf("done"), calls)
     }
 
-    private fun timed(phase: TimedStrumState.Phase, beats: List<BeatResult> = List(16) { BeatResult.PENDING }, summary: TimedStrumState.Summary? = null) =
-        TimedStrumState(chordSymbol = "Em", phase = phase, beats = beats, summary = summary)
+    private fun timed(
+        phase: TimedStrumState.Phase,
+        beats: List<BeatResult> = List(16) { BeatResult.PENDING },
+        summary: TimedStrumState.Summary? = null,
+        round: PlayAlong.Round = PlayAlong.Round.ON_YOUR_OWN,
+    ) = TimedStrumState(chordSymbol = "Em", round = round, phase = phase, beats = beats, summary = summary)
 
     private fun setTimed(state: TimedStrumState, hasMic: Boolean = true) = rule.setContent {
         BardoTheme {
             TimedStrumScreen(
                 state = state,
-                strumBeatSeconds = (4 until 20).map { it.toDouble() },
+                strumBeatSeconds = PlayAlong.strumSeconds(state.round),
                 songSeconds = { 0.5 },
                 hasMic = hasMic,
                 micDenied = false,
@@ -136,6 +141,8 @@ class GuidedLessonScreensTest {
                 onStart = { calls += "start" },
                 onStop = { calls += "stop" },
                 onTryAgain = { calls += "again" },
+                onListenAgain = { calls += "listen" },
+                onSkip = { calls += "skip" },
                 onDone = { calls += "done" },
                 onExit = {},
             )
@@ -150,6 +157,26 @@ class GuidedLessonScreensTest {
         rule.onNodeWithContentDescription(text(R.string.timed_strum_lane_description, "Em")).assertExists()
         rule.onNodeWithText(text(R.string.timed_strum_start)).performScrollTo().performClick()
         assertEquals(listOf("start"), calls)
+    }
+
+    /** Round 1: the app plays the Mi menor; it needs no microphone, and the student can skip to round 3. */
+    @Test
+    fun theFirstRoundOnlyListensAndCanBeSkipped() {
+        setTimed(timed(TimedStrumState.Phase.READY, List(8) { BeatResult.PENDING }, round = PlayAlong.Round.LISTEN), hasMic = false)
+        rule.onNodeWithText(text(R.string.timed_strum_round, 1, 3, text(R.string.timed_strum_round_listen))).assertIsDisplayed()
+        rule.onNodeWithText(text(R.string.timed_strum_listen_body, PlayAlong.BEATS_PER_MINUTE)).performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText(text(R.string.timed_strum_start)).performScrollTo().performClick()
+        rule.onNodeWithText(text(R.string.timed_strum_skip)).performScrollTo().performClick()
+        assertEquals(listOf("start", "skip"), calls)
+    }
+
+    /** Round 3, before it starts: "Ouvir o Mi menor de novo" goes back to round 1. */
+    @Test
+    fun theRoundOnYourOwnCanGoBackToListening() {
+        setTimed(timed(TimedStrumState.Phase.READY))
+        rule.onNodeWithText(text(R.string.timed_strum_round, 3, 3, text(R.string.timed_strum_round_on_your_own))).assertIsDisplayed()
+        rule.onNodeWithText(text(R.string.timed_strum_listen_again)).performScrollTo().performClick()
+        assertEquals(listOf("listen"), calls)
     }
 
     @Test

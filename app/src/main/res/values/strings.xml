@@ -236,6 +236,16 @@
     <string name="timed_strum_summary">%1$d de %2$d batidas certas e no tempo.</string>
     <string name="timed_strum_summary_correct">Você tocou o acorde no tempo. Muito bem!</string>
     <string name="timed_strum_summary_wrong">Para valer, acerte %1$d%% das batidas. Tente de novo, sem pressa.</string>
+    <string name="timed_strum_round">Rodada %1$d de %2$d · %3$s</string>
+    <string name="timed_strum_round_listen">Ouça</string>
+    <string name="timed_strum_round_with_sound">Toque junto com o Bardo</string>
+    <string name="timed_strum_round_on_your_own">Agora é com você</string>
+    <string name="timed_strum_listen_body">Ouça como o Mi menor deve soar. Quando cada acorde chegar na linha amarela, o Bardo toca uma batida para baixo: %1$d tempos por minuto. Só ouça e acompanhe com os olhos.</string>
+    <string name="timed_strum_with_sound_body">Agora toque junto com o Bardo: uma batida para baixo quando cada acorde chegar na linha amarela. O seu violão deve soar igual ao dele. Esta rodada não é avaliada.</string>
+    <string name="timed_strum_skip">Pular para a minha vez</string>
+    <string name="timed_strum_listen_again">Ouvir o Mi menor de novo</string>
+    <string name="timed_strum_listening">Ouça o Mi menor…</string>
+    <string name="timed_strum_play_with_bardo">Toque junto com o Bardo!</string>
     <string name="timed_strum_lane_description">Braço do violão com o acorde %1$s vindo até a linha amarela</string>
     <string name="guided_summary_title">O que você aprendeu</string>
     <string name="guided_summary_item_fingers">Montar o Mi menor: dedos 2 e 3 na casa 2, na 5ª e na 4ª corda.</string>

@@ -8,6 +8,7 @@ import app.bardo.domain.audio.PitchDefaults
 import app.bardo.domain.audio.PitchDetector
 import app.bardo.learner.ChordAttempt
 import app.bardo.tutoring.MasteryLevel
+import app.bardo.tutoring.lesson.PlayAlong
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -24,6 +25,8 @@ import kotlin.test.fail
  * The lesson that scrolls sideways, from the microphone's sound to the attempt: synthesized strums
  * ([GuitarSignal]) go through the controller as the microphone delivers them, on a clock the test moves.
  * The microphone delivers each piece of sound [MIC_DELAY] after it was played, as a phone does.
+ * Most tests are on the evaluated round ([PlayAlong.Round.ON_YOUR_OWN]); the last ones on the rounds
+ * where the app plays the reference chord.
  */
 class TimedStrumControllerTest {
     private val em = ChordCatalog.E_MINOR
@@ -40,14 +43,22 @@ class TimedStrumControllerTest {
     }
 
     private val mic = FakeMic()
-    private val controller = TimedStrumController(
+
+    /** When the app strummed the reference chord, on the test's clock. */
+    private val sounded = mutableListOf<Double>()
+
+    private fun newController(firstRound: PlayAlong.Round) = TimedStrumController(
         chord = em,
         detector = mic,
         scope = scope,
         recordAttempt = { synchronized(recorded) { recorded += it }; MasteryLevel.LEARNING },
+        sound = { synchronized(sounded) { sounded += synchronized(this) { now } } },
+        firstRound = firstRound,
         clock = { synchronized(this) { now } },
         timeMillis = { 1_000L },
     )
+
+    private val controller = newController(PlayAlong.Round.ON_YOUR_OWN)
 
     @AfterTest
     fun tearDown() = scope.cancel()
@@ -178,6 +189,77 @@ class TimedStrumControllerTest {
         assertEquals(TimedStrumState.Phase.READY, state.phase)
         assertEquals(MicrophoneError.PERMISSION_DENIED, state.micError)
         assertTrue(recorded.isEmpty())
+    }
+
+    @Test
+    fun `the lesson starts with the round where the app plays and the student listens`() {
+        val fresh = newController(PlayAlong.Round.entries.first())
+        assertEquals(PlayAlong.Round.LISTEN, fresh.state.value.round)
+        assertEquals(8, fresh.state.value.beats.size)
+    }
+
+    @Test
+    fun `listening, the app strums the chord on every beat, the microphone stays closed and nothing is recorded`() {
+        val listen = newController(PlayAlong.Round.LISTEN)
+        setNow(0.0)
+        listen.start()
+        val beats = PlayAlong.strumSeconds(PlayAlong.Round.LISTEN)
+        // the clock goes on in steps of 10 ms, as the screen's frames would
+        var t = 0.0
+        while (t <= beats.last() + 0.05) {
+            setNow(t)
+            val due = beats.count { it <= t }
+            waitFor("the strum of beat $due") { synchronized(sounded) { sounded.size } >= due }
+            t += 0.01
+        }
+        assertEquals(8, synchronized(sounded) { sounded.size })
+        synchronized(sounded) { sounded.toList() }.zip(beats).forEach { (played, beat) ->
+            assertTrue(played - beat in 0.0..0.03, "strum at $played for the beat at $beat")
+        }
+        waitFor("every beat shown as played") { listen.state.value.beats.all { it == BeatResult.PLAYED_BY_BARDO } }
+
+        setNow(listen.endSeconds + 0.1)
+        waitFor("the next round") { listen.state.value.round == PlayAlong.Round.WITH_SOUND }
+        assertEquals(TimedStrumState.Phase.READY, listen.state.value.phase)
+        assertEquals(0, mic.starts)
+        Thread.sleep(100)
+        assertTrue(recorded.isEmpty())
+    }
+
+    @Test
+    fun `after playing with the sound comes the round on your own, which opens the microphone`() {
+        val together = newController(PlayAlong.Round.WITH_SOUND)
+        setNow(0.0)
+        together.start()
+        assertEquals(0, mic.starts)
+        setNow(together.endSeconds + 0.1)
+        waitFor("the round on your own") { together.state.value.round == PlayAlong.Round.ON_YOUR_OWN }
+        assertEquals(16, together.state.value.beats.size)
+        assertTrue(recorded.isEmpty())
+
+        setNow(100.0)
+        together.start()
+        assertEquals(1, mic.starts)
+        assertEquals(0, synchronized(sounded) { sounded.size }, "every strum came too late, so they stayed quiet")
+    }
+
+    @Test
+    fun `a strum the app reaches too late stays quiet`() {
+        val listen = newController(PlayAlong.Round.LISTEN)
+        setNow(0.0)
+        listen.start()
+        setNow(PlayAlong.strumSeconds(PlayAlong.Round.LISTEN)[2] + 0.01) // the first two beats long gone
+        waitFor("the third strum") { synchronized(sounded) { sounded.size } == 1 }
+        waitFor("three beats shown as played") { listen.state.value.beats.count { it == BeatResult.PLAYED_BY_BARDO } == 3 }
+    }
+
+    @Test
+    fun `listen again and skip to your own turn`() {
+        controller.listenAgain()
+        assertEquals(PlayAlong.Round.LISTEN, controller.state.value.round)
+        controller.skipToOwnTurn()
+        assertEquals(PlayAlong.Round.ON_YOUR_OWN, controller.state.value.round)
+        assertEquals(TimedStrumState.Phase.READY, controller.state.value.phase)
     }
 
     private companion object {

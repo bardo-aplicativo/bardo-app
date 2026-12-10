@@ -27,9 +27,14 @@ import kotlin.time.TimeSource
 
 /**
  * The lesson that scrolls sideways (decided in 2026-12-09, CLAUDE.md, section 3): the chord comes
- * along the guitar neck on the beat of [PlayAlong] (one bar to get ready, then four bars of one
- * strum down per beat) and the student strums it in time. The microphone hears each strum
- * ([ChordStrumListener]) and [StrumScorer] matches it to its beat.
+ * along the guitar neck on the beat of [PlayAlong] (one bar to get ready, then one strum down per
+ * beat) and the student strums it in time. The microphone hears each strum ([ChordStrumListener])
+ * and [StrumScorer] matches it to its beat.
+ *
+ * - **The rounds** (revised in 2026-12-10, [PlayAlong.Round]): first the app plays the reference
+ *   chord ([ReferenceSound]) on every beat and the student listens; then they play together; then
+ *   the student plays alone. In the rounds with sound the microphone stays closed (it would hear
+ *   the app) and nothing is recorded. When a round with sound ends, the next one waits for "Começar".
  *
  * - **The clock:** the track starts at [start]; [songSeconds] says where it is, for the screen to
  *   move the chords. The sound's own time is turned into the track's with the moment each piece of
@@ -44,24 +49,31 @@ class TimedStrumController(
     private val detector: PitchDetector,
     private val scope: CoroutineScope,
     private val recordAttempt: suspend (ChordAttempt) -> MasteryLevel?,
+    private val sound: ReferenceSound = ReferenceSound.NONE,
+    firstRound: PlayAlong.Round = PlayAlong.Round.entries.first(),
     private val clock: () -> Double = monotonicSeconds(),
     private val timeMillis: () -> Long = ::currentTimeMillis,
 ) {
     private val guard = newGuard()
 
     val beatSeconds: Double = PlayAlong.BEAT_MILLIS / 1000.0
-    private val countInBeats = PlayAlong.COUNT_IN_BARS * PlayAlong.BEATS_PER_BAR
 
-    /** When each beat that asks for a strum comes, in seconds since the track started. */
-    val strumBeatSeconds: List<Double> = (countInBeats until PlayAlong.TOTAL_BEATS).map { it * beatSeconds }
-
-    /** When the track is over: the last beat, plus the time its check takes to arrive. */
-    val endSeconds: Double = strumBeatSeconds.last() + StrumTiming.TOLERANCE_SECONDS + StrumTiming.RESULT_DELAY_SECONDS + 0.1
-
-    private val _state = MutableStateFlow(readyState())
+    private val _state = MutableStateFlow(readyState(firstRound))
     val state: StateFlow<TimedStrumState> = _state.asStateFlow()
 
-    private var scorer = newScorer()
+    private val round: PlayAlong.Round get() = _state.value.round
+
+    /** When each beat that asks for a strum comes in the current round, in seconds since the round started. */
+    val strumBeatSeconds: List<Double> get() = PlayAlong.strumSeconds(round)
+
+    /**
+     * When the current round is over: in a round with sound, the last strum rings for a beat; in the
+     * evaluated one, the last beat plus the time its check takes to arrive.
+     */
+    val endSeconds: Double get() = endSeconds(round)
+
+    private var scorer = newScorer(firstRound)
+    private var bardoPlayed = 0
     private var startedAt: Double? = null
     private var micOn = false
     private var ticker: Job? = null
@@ -70,40 +82,56 @@ class TimedStrumController(
     /** Where the track is, in seconds since it started (negative never); null when not playing. */
     fun songSeconds(): Double? = guard.guarded { startedAt?.let { clock() - it } }
 
-    /** "Começar": the bar to get ready starts now, and the microphone opens. The screen checks the permission first. */
+    /**
+     * "Começar": the bar to get ready of the current round starts now. In the evaluated round the
+     * microphone opens (the screen checks the permission first); in a round with sound it stays closed.
+     */
     fun start() {
         guard.guarded {
             if (_state.value.phase == TimedStrumState.Phase.PLAYING) return
+            val round = round
             pass++
-            scorer = newScorer()
+            scorer = newScorer(round)
+            bardoPlayed = 0
             startedAt = clock()
-            _state.value = readyState().copy(phase = TimedStrumState.Phase.PLAYING)
-            micOn = true // before start: an immediate error must not be lost
-            detector.start(Listener(pass))
+            _state.value = readyState(round).copy(phase = TimedStrumState.Phase.PLAYING)
+            if (round.evaluated) {
+                micOn = true // before start: an immediate error must not be lost
+                detector.start(Listener(pass))
+            }
             val thisPass = pass
+            val every = if (round.withSound) SOUND_TICK_MILLIS else TICK_MILLIS
             ticker = scope.launch {
                 while (isActive) {
-                    delay(TICK_MILLIS)
+                    delay(every)
                     if (!tick(thisPass)) break
                 }
             }
         }
     }
 
-    /** The screen left or went to the background: the pass ends without an attempt. */
+    /** The screen left or went to the background: the round stops (with no attempt) and waits to start again. */
     fun pause() {
         guard.guarded {
             if (_state.value.phase != TimedStrumState.Phase.PLAYING) return
             stopPlaying()
-            _state.value = readyState()
+            _state.value = readyState(round)
         }
     }
 
-    /** "Tentar de novo" after a pass: back to the start, waiting for "Começar". */
-    fun reset() {
+    /** "Tentar de novo" after the evaluated round: again, on your own, waiting for "Começar". */
+    fun reset() = goTo(PlayAlong.Round.ON_YOUR_OWN)
+
+    /** "Ouvir de novo": back to the first round, where the app plays the chord. */
+    fun listenAgain() = goTo(PlayAlong.Round.entries.first())
+
+    /** "Pular para a minha vez": straight to the evaluated round, without the rounds with sound. */
+    fun skipToOwnTurn() = goTo(PlayAlong.Round.ON_YOUR_OWN)
+
+    private fun goTo(round: PlayAlong.Round) {
         guard.guarded {
             stopPlaying()
-            _state.value = readyState()
+            _state.value = readyState(round)
         }
     }
 
@@ -145,16 +173,48 @@ class TimedStrumController(
         val start = startedAt
         if (pass != passNumber || start == null || _state.value.phase != TimedStrumState.Phase.PLAYING) return false
         val now = clock() - start
-        scorer.passTime(now)
-        _state.update { it.copy(beats = scorer.beats) }
-        if (now < endSeconds) return true
-        finish()
+        val round = round
+        if (round.withSound) {
+            playDueStrums(round, now)
+        } else {
+            scorer.passTime(now)
+            _state.update { it.copy(beats = scorer.beats) }
+        }
+        if (now < endSeconds(round)) return true
+        if (round.evaluated) finish() else finishWithSound(round)
         false
+    }
+
+    /**
+     * Strums the reference chord on every beat that came. A beat that the ticker reached too late
+     * (the app was busy) goes quiet rather than out of time, but still shows as played.
+     */
+    private fun playDueStrums(round: PlayAlong.Round, now: Double) {
+        val beats = PlayAlong.strumSeconds(round)
+        var changed = false
+        while (bardoPlayed < beats.size && beats[bardoPlayed] <= now) {
+            if (now - beats[bardoPlayed] <= LATEST_SOUND_SECONDS) {
+                try {
+                    sound.strum()
+                } catch (e: Exception) {
+                    // no sound this beat; the round goes on
+                }
+            }
+            bardoPlayed++
+            changed = true
+        }
+        if (changed) _state.update { s -> s.copy(beats = List(s.beats.size) { if (it < bardoPlayed) BeatResult.PLAYED_BY_BARDO else BeatResult.PENDING }) }
+    }
+
+    /** A round with sound is over: the next round waits for "Começar". Nothing is recorded. */
+    private fun finishWithSound(round: PlayAlong.Round) {
+        stopPlaying(cancelTicker = false)
+        _state.value = readyState(round.next ?: round)
     }
 
     private fun finish() {
         stopPlaying(cancelTicker = false)
-        val strums = StrumAttempt(beats = strumBeatSeconds.size, onTimeAndRight = scorer.onTimeAndRight)
+        val strums = StrumAttempt(beats = PlayAlong.strumSeconds(PlayAlong.Round.ON_YOUR_OWN).size, onTimeAndRight = scorer.onTimeAndRight)
         val attempt = ChordAttempt(chordId = chord.id, strings = emptyList(), timestampMillis = timeMillis(), strums = strums)
         _state.update {
             it.copy(
@@ -179,7 +239,7 @@ class TimedStrumController(
     private fun onMicError(passNumber: Int, error: MicrophoneError) = guard.guarded {
         if (pass != passNumber) return
         stopPlaying()
-        _state.value = readyState().copy(micError = error)
+        _state.value = readyState(round).copy(micError = error)
     }
 
     private fun stopPlaying(cancelTicker: Boolean = true) {
@@ -193,17 +253,29 @@ class TimedStrumController(
         }
     }
 
-    private fun newScorer() = StrumScorer(strumBeatSeconds, beatSeconds)
+    private fun newScorer(round: PlayAlong.Round) = StrumScorer(PlayAlong.strumSeconds(round), beatSeconds)
 
-    private fun readyState() = TimedStrumState(
+    private fun endSeconds(round: PlayAlong.Round): Double {
+        val last = PlayAlong.strumSeconds(round).last()
+        return if (round.evaluated) last + StrumTiming.TOLERANCE_SECONDS + StrumTiming.RESULT_DELAY_SECONDS + 0.1 else last + beatSeconds
+    }
+
+    private fun readyState(round: PlayAlong.Round) = TimedStrumState(
         chordSymbol = chord.symbol,
+        round = round,
         phase = TimedStrumState.Phase.READY,
-        beats = List(strumBeatSeconds.size) { BeatResult.PENDING },
+        beats = List(round.strumBeats) { BeatResult.PENDING },
     )
 
     companion object {
         /** How often the track checks for missed beats and the end. */
         const val TICK_MILLIS = 50L
+
+        /** How often a round with sound checks for the next beat: the strum must come on the beat. */
+        const val SOUND_TICK_MILLIS = 5L
+
+        /** A reference strum that would come this much after its beat is not played. */
+        const val LATEST_SOUND_SECONDS = 0.08
 
         /** The app's steady clock, in seconds, which the phone's own clock changes do not move. */
         fun monotonicSeconds(): () -> Double {
