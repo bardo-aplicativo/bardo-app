@@ -102,6 +102,15 @@ o dedo uma casa fora, a 4ª corda solta e a 5ª ou a 3ª abafada saíram errados
 (`ChordStrumScenariosTest`). A 4ª corda abafada não é percebida: a nota dela é a mesma de um harmônico da
 6ª. Os valores são **provisórios** até as gravações com violão de verdade.
 
+**Revisto em 2026-12-10**, depois de a equipe ver o acorde certo sair errado num celular: o microfone do
+celular ouve pouco grave, e a 5ª corda (si, 123 Hz) chegava fraca demais e era dada como "não soou". Agora
+uma corda conta como tocada pela nota dela **ou por um dos 4 primeiros harmônicos que só ela faz** (a 5ª,
+pelo de 370 Hz; a 3ª, pelos de 392 e 784 Hz). Num celular simulado que corta o grave em 150, 200 ou 300 Hz,
+com cordas soando por segundos, até 20 cents desafinadas, som estourado e eco, o Mi menor certo saiu certo
+em 23 ou 24 de 24 rasgueados (antes, 20 de 24 no primeiro celular, e 55 de 80 com o corte em 200 Hz), e os
+erros (Mi maior, casa errada, corda solta, corda abafada) continuaram saindo errados
+(`ChordStrumPhoneScenariosTest`).
+
 **Na aula com tempo** (etapa 6 da aula 3, `TimedStrumController`, em `app.bardo.tutoring.rhythm`), cada
 rasgueado vira um momento da música: o app anota, a cada pedaço de som, a que horas ele chegou (o mais cedo
 de todos, para um pedaço atrasado não empurrar os toques), desconta o atraso do microfone (`0,05` s,
