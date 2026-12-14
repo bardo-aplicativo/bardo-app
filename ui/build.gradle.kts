@@ -83,6 +83,12 @@ val collectAppResources = tasks.register<Sync>("collectAppResources") {
     from(appRes.dir("font")) {
         into("font")
     }
+    // The sounds of the lessons (guitar notes, the play-along track, the interface), read with
+    // Res.readBytes("files/sounds/…") on Android and on the site. Sources and licenses: docs/creditos-sons.md.
+    from(layout.projectDirectory.dir("src/commonMain/sounds")) {
+        include("*.wav")
+        into("files/sounds")
+    }
     // Texts that only the site shows.
     from(layout.projectDirectory.dir("src/webStrings"))
     into(layout.buildDirectory.dir("appResources"))

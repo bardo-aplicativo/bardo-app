@@ -8,14 +8,14 @@ import kotlinx.coroutines.CoroutineScope
 
 /**
  * The Mi menor in time, with the real microphone, the learner model of the signed-in account and
- * [sound], the reference Mi menor that the Interface plays in the rounds with sound.
+ * [sound], the reference Mi menor and the play-along track that the Interface plays.
  */
 object EMinorTimedStrum {
     val chord = ChordCatalog.E_MINOR
 
     fun create(
         scope: CoroutineScope,
-        sound: ReferenceSound,
+        sound: TrackPlayer,
         detector: PitchDetector = BardoDevice.microphone(),
     ): TimedStrumController = TimedStrumController(
         chord = chord,

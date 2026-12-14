@@ -1,6 +1,8 @@
 package app.bardo.tutoring.lesson
 
 import app.bardo.tutoring.lesson.PlayAlong.Round
+import app.bardo.tutoring.lesson.PlayAlong.Speed
+import app.bardo.tutoring.lesson.PlayAlong.TrackSound
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -11,9 +13,9 @@ import org.junit.Test
 class PlayAlongTest {
 
     @Test
-    fun `one and a half seconds per beat at 40 beats per minute`() {
-        assertEquals(40, PlayAlong.BEATS_PER_MINUTE)
-        assertEquals(1_500L, PlayAlong.BEAT_MILLIS)
+    fun `three speeds, 75, 100 and 125 percent of 40 beats per minute`() {
+        assertEquals(listOf(30, 40, 50), Speed.entries.map { it.beatsPerMinute })
+        assertEquals(listOf(2_000L, 1_500L, 1_200L), Speed.entries.map { it.beatMillis })
     }
 
     @Test
@@ -63,8 +65,35 @@ class PlayAlongTest {
 
     @Test
     fun `the strums come on the beats after the bar to get ready`() {
-        assertEquals(listOf(6.0, 7.5, 9.0, 10.5, 12.0, 13.5, 15.0, 16.5), PlayAlong.strumSeconds(Round.LISTEN))
-        assertEquals(listOf(0.0, 1.5, 3.0, 4.5), PlayAlong.countInSeconds())
+        assertEquals(listOf(6.0, 7.5, 9.0, 10.5, 12.0, 13.5, 15.0, 16.5), PlayAlong.strumSeconds(Round.LISTEN, Speed.NORMAL))
+        assertEquals(listOf(0.0, 1.5, 3.0, 4.5), PlayAlong.countInSeconds(Speed.NORMAL))
+        assertEquals(8.0, PlayAlong.strumSeconds(Round.ON_YOUR_OWN, Speed.SLOW).first(), 1e-9)
+    }
+
+    @Test
+    fun `with sound, the track is the chord on every beat, kick and snare, and the shaker between beats`() {
+        val track = PlayAlong.track(Round.LISTEN, Speed.NORMAL)
+        assertEquals(List(4) { TrackSound.COUNT }, track.take(4).map { it.sound })
+        val beats = PlayAlong.strumSeconds(Round.LISTEN, Speed.NORMAL)
+        assertEquals(beats, track.filter { it.sound == TrackSound.CHORD }.map { it.atSeconds })
+        assertEquals(beats.filterIndexed { i, _ -> i % 2 == 0 }, track.filter { it.sound == TrackSound.KICK }.map { it.atSeconds })
+        assertEquals(beats.filterIndexed { i, _ -> i % 2 == 1 }, track.filter { it.sound == TrackSound.SNARE }.map { it.atSeconds })
+        assertEquals(beats.map { it + 0.75 }, track.filter { it.sound == TrackSound.SHAKER }.map { it.atSeconds })
+        assertEquals(track.sortedBy { it.atSeconds }, track)
+    }
+
+    /** With the microphone open, nothing the app plays may come near a beat where the student strums. */
+    @Test
+    fun `in the evaluated round only the count and the shaker play, half a beat from every strum`() {
+        Speed.entries.forEach { speed ->
+            val track = PlayAlong.track(Round.ON_YOUR_OWN, speed)
+            assertEquals(setOf(TrackSound.COUNT, TrackSound.SHAKER), track.map { it.sound }.toSet())
+            val beats = PlayAlong.strumSeconds(Round.ON_YOUR_OWN, speed)
+            track.forEach { e ->
+                val nearest = beats.minOf { kotlin.math.abs(it - e.atSeconds) }
+                assertTrue("$speed: ${e.sound} at ${e.atSeconds}", nearest >= speed.beatSeconds / 2 - 1e-9)
+            }
+        }
     }
 
     @Test(expected = IllegalArgumentException::class)

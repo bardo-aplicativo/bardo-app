@@ -127,17 +127,19 @@ class GuidedLessonScreensTest {
         beats: List<BeatResult> = List(16) { BeatResult.PENDING },
         summary: TimedStrumState.Summary? = null,
         round: PlayAlong.Round = PlayAlong.Round.ON_YOUR_OWN,
-    ) = TimedStrumState(chordSymbol = "Em", round = round, phase = phase, beats = beats, summary = summary)
+    ) = TimedStrumState(chordSymbol = "Em", round = round, speed = PlayAlong.Speed.NORMAL, phase = phase, beats = beats, summary = summary)
 
     private fun setTimed(state: TimedStrumState, hasMic: Boolean = true) = rule.setContent {
         BardoTheme {
             TimedStrumScreen(
                 state = state,
-                strumBeatSeconds = PlayAlong.strumSeconds(state.round),
+                strumBeatSeconds = PlayAlong.strumSeconds(state.round, state.speed),
+                endSeconds = 30.0,
                 songSeconds = { 0.5 },
                 hasMic = hasMic,
                 micDenied = false,
                 onAllowMic = { calls += "mic" },
+                onSpeed = { calls += "speed ${it.percent}" },
                 onStart = { calls += "start" },
                 onStop = { calls += "stop" },
                 onTryAgain = { calls += "again" },
@@ -164,10 +166,19 @@ class GuidedLessonScreensTest {
     fun theFirstRoundOnlyListensAndCanBeSkipped() {
         setTimed(timed(TimedStrumState.Phase.READY, List(8) { BeatResult.PENDING }, round = PlayAlong.Round.LISTEN), hasMic = false)
         rule.onNodeWithText(text(R.string.timed_strum_round, 1, 3, text(R.string.timed_strum_round_listen))).assertIsDisplayed()
-        rule.onNodeWithText(text(R.string.timed_strum_listen_body, PlayAlong.BEATS_PER_MINUTE)).performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText(text(R.string.timed_strum_listen_body, PlayAlong.Speed.NORMAL.beatsPerMinute)).performScrollTo().assertIsDisplayed()
         rule.onNodeWithText(text(R.string.timed_strum_start)).performScrollTo().performClick()
         rule.onNodeWithText(text(R.string.timed_strum_skip)).performScrollTo().performClick()
         assertEquals(listOf("start", "skip"), calls)
+    }
+
+    /** Before starting, the speed of the track can be chosen: 75%, 100% or 125%. */
+    @Test
+    fun theSpeedIsChosenBeforeStarting() {
+        setTimed(timed(TimedStrumState.Phase.READY))
+        rule.onNodeWithContentDescription(text(R.string.timed_strum_speed_description, 75, 30)).performScrollTo().performClick()
+        rule.onNodeWithContentDescription(text(R.string.timed_strum_speed_description, 125, 50)).performScrollTo().performClick()
+        assertEquals(listOf("speed 75", "speed 125"), calls)
     }
 
     /** Round 3, before it starts: "Ouvir o Mi menor de novo" goes back to round 1. */
@@ -205,6 +216,7 @@ class GuidedLessonScreensTest {
         rule.onNodeWithText(text(R.string.lesson_complete_title)).performScrollTo().assertIsDisplayed()
         rule.onNodeWithText(text(R.string.timed_strum_summary, 13, 16)).performScrollTo().assertIsDisplayed()
         rule.onNodeWithText(text(R.string.mastery_band_learning)).performScrollTo().assertIsDisplayed()
+        rule.onNodeWithContentDescription(text(R.string.timed_strum_stars, 2, 3)).performScrollTo().assertIsDisplayed()
         rule.onNodeWithText(text(R.string.practice_try_again)).performScrollTo().performClick()
         rule.onNodeWithText(text(R.string.guided_continue)).performScrollTo().performClick()
         assertEquals(listOf("again", "done"), calls)

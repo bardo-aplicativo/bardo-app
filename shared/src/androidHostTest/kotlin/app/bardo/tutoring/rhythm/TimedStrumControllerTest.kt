@@ -13,6 +13,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import java.io.File
+import javax.sound.sampled.AudioSystem
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -44,15 +46,19 @@ class TimedStrumControllerTest {
 
     private val mic = FakeMic()
 
-    /** When the app strummed the reference chord, on the test's clock. */
-    private val sounded = mutableListOf<Double>()
+    /** What the app played, and when, on the test's clock. */
+    private val played = mutableListOf<Pair<Double, PlayAlong.TrackSound>>()
+
+    /** When the app strummed the reference chord. */
+    private val sounded: List<Double>
+        get() = synchronized(played) { played.filter { it.second == PlayAlong.TrackSound.CHORD }.map { it.first } }
 
     private fun newController(firstRound: PlayAlong.Round) = TimedStrumController(
         chord = em,
         detector = mic,
         scope = scope,
         recordAttempt = { synchronized(recorded) { recorded += it }; MasteryLevel.LEARNING },
-        sound = { synchronized(sounded) { sounded += synchronized(this) { now } } },
+        sound = { s -> synchronized(played) { played += synchronized(this) { now } to s } },
         firstRound = firstRound,
         clock = { synchronized(this) { now } },
         timeMillis = { 1_000L },
@@ -72,13 +78,21 @@ class TimedStrumControllerTest {
         }
     }
 
-    /** Plays [signal] into the microphone, piece by piece, as the track's clock goes on. */
-    private fun play(signal: GuitarSignal, upToSeconds: Double = Double.MAX_VALUE) {
+    /**
+     * Plays [signal] into the microphone, piece by piece, as the track's clock goes on. With [track],
+     * each piece waits until the app played the sounds due by then, as a real clock would.
+     */
+    private fun play(signal: GuitarSignal, upToSeconds: Double = Double.MAX_VALUE, track: List<PlayAlong.TrackEvent>? = null) {
         val audio = signal.asPhoneHearsIt()
         val hop = PitchDefaults.HOP_SIZE
         var i = 0
         while (i + hop <= audio.size && i.toDouble() / signal.sampleRate < upToSeconds) {
-            setNow((i + hop).toDouble() / signal.sampleRate + MIC_DELAY)
+            val t = (i + hop).toDouble() / signal.sampleRate + MIC_DELAY
+            setNow(t)
+            if (track != null) {
+                val due = track.count { it.atSeconds <= t - 0.03 }
+                waitFor("the app's sounds up to $t s") { synchronized(played) { played.size } >= due }
+            }
             mic.listener?.onSamples(audio.copyOfRange(i, i + hop), hop, signal.sampleRate)
             i += hop
         }
@@ -111,7 +125,7 @@ class TimedStrumControllerTest {
 
         val state = controller.state.value
         assertEquals(List(16) { BeatResult.RIGHT }, state.beats)
-        assertEquals(TimedStrumState.Summary(16, 16, correct = true, level = MasteryLevel.LEARNING), state.summary)
+        assertEquals(TimedStrumState.Summary(16, 16, correct = true, level = MasteryLevel.LEARNING, stars = 3, bestStreak = 16), state.summary)
         val attempt = recorded.single()
         assertTrue(attempt.isCorrect)
         assertEquals(16, attempt.strums?.onTimeAndRight)
@@ -203,17 +217,17 @@ class TimedStrumControllerTest {
         val listen = newController(PlayAlong.Round.LISTEN)
         setNow(0.0)
         listen.start()
-        val beats = PlayAlong.strumSeconds(PlayAlong.Round.LISTEN)
+        val beats = PlayAlong.strumSeconds(PlayAlong.Round.LISTEN, PlayAlong.Speed.NORMAL)
         // the clock goes on in steps of 10 ms, as the screen's frames would
         var t = 0.0
         while (t <= beats.last() + 0.05) {
             setNow(t)
             val due = beats.count { it <= t }
-            waitFor("the strum of beat $due") { synchronized(sounded) { sounded.size } >= due }
+            waitFor("the strum of beat $due") { sounded.size >= due }
             t += 0.01
         }
-        assertEquals(8, synchronized(sounded) { sounded.size })
-        synchronized(sounded) { sounded.toList() }.zip(beats).forEach { (played, beat) ->
+        assertEquals(8, sounded.size)
+        sounded.zip(beats).forEach { (played, beat) ->
             assertTrue(played - beat in 0.0..0.03, "strum at $played for the beat at $beat")
         }
         waitFor("every beat shown as played") { listen.state.value.beats.all { it == BeatResult.PLAYED_BY_BARDO } }
@@ -240,7 +254,7 @@ class TimedStrumControllerTest {
         setNow(100.0)
         together.start()
         assertEquals(1, mic.starts)
-        assertEquals(0, synchronized(sounded) { sounded.size }, "every strum came too late, so they stayed quiet")
+        assertEquals(0, sounded.size, "every strum came too late, so they stayed quiet")
     }
 
     @Test
@@ -248,8 +262,8 @@ class TimedStrumControllerTest {
         val listen = newController(PlayAlong.Round.LISTEN)
         setNow(0.0)
         listen.start()
-        setNow(PlayAlong.strumSeconds(PlayAlong.Round.LISTEN)[2] + 0.01) // the first two beats long gone
-        waitFor("the third strum") { synchronized(sounded) { sounded.size } == 1 }
+        setNow(PlayAlong.strumSeconds(PlayAlong.Round.LISTEN, PlayAlong.Speed.NORMAL)[2] + 0.01) // the first two beats long gone
+        waitFor("the third strum") { sounded.size == 1 }
         waitFor("three beats shown as played") { listen.state.value.beats.count { it == BeatResult.PLAYED_BY_BARDO } == 3 }
     }
 
@@ -262,7 +276,123 @@ class TimedStrumControllerTest {
         assertEquals(TimedStrumState.Phase.READY, controller.state.value.phase)
     }
 
+    @Test
+    fun `the whole track of a round with sound plays on time`() {
+        val listen = newController(PlayAlong.Round.LISTEN)
+        setNow(0.0)
+        listen.start()
+        val track = PlayAlong.track(PlayAlong.Round.LISTEN, PlayAlong.Speed.NORMAL)
+        var t = 0.0
+        while (t <= track.last().atSeconds + 0.05) {
+            setNow(t)
+            val due = track.count { it.atSeconds <= t }
+            waitFor("sound $due") { synchronized(played) { played.size } >= due }
+            t += 0.01
+        }
+        val heard = synchronized(played) { played.toList() }
+        assertEquals(track.map { it.sound }.sorted(), heard.map { it.second }.sorted())
+        track.forEach { e ->
+            assertTrue(heard.any { (at, s) -> s == e.sound && at - e.atSeconds in 0.0..0.03 }, "$e")
+        }
+    }
+
+    @Test
+    fun `the speed is chosen before starting and sets when the beats come`() {
+        controller.setSpeed(PlayAlong.Speed.SLOW)
+        assertEquals(PlayAlong.Speed.SLOW, controller.state.value.speed)
+        assertEquals(2.0, controller.beatSeconds)
+        assertEquals(8.0, controller.strumBeatSeconds.first())
+        setNow(0.0)
+        controller.start()
+        controller.setSpeed(PlayAlong.Speed.FAST)
+        assertEquals(PlayAlong.Speed.SLOW, controller.state.value.speed, "not while playing")
+        controller.pause()
+        controller.skipToOwnTurn()
+        assertEquals(PlayAlong.Speed.SLOW, controller.state.value.speed, "kept for the next round")
+    }
+
+    /**
+     * The evaluated round with the phone's speaker playing the track into its own microphone: the
+     * real shaker sound of the app ([SHAKER_FILE]) loud, as near the microphone as it gets, and
+     * delayed by the time the phone takes to play it. Every beat must come out as with the strums alone.
+     */
+    @Test
+    fun `the track heard by the microphone does not change the results`() {
+        for (speed in PlayAlong.Speed.entries) {
+            val alone = evaluatedRound(speed, trackPeak = 0.0, outputDelay = 0.0)
+            assertEquals(BeatResult.WRONG_CHORD, alone[5], "$speed: $alone")
+            assertEquals(BeatResult.MISSED, alone[9], "$speed: $alone")
+            assertTrue(alone.count { it == BeatResult.RIGHT } >= 13, "$speed: $alone")
+            for (outputDelay in listOf(0.0, 0.1, 0.2)) {
+                val withTrack = evaluatedRound(speed, trackPeak = 0.6, outputDelay = outputDelay)
+                assertEquals(alone, withTrack, "speed $speed, the phone playing $outputDelay s late")
+            }
+        }
+    }
+
+    /** One evaluated round: right strums, but beat 5 is a Mi maior and beat 9 is not played. */
+    private fun evaluatedRound(speed: PlayAlong.Speed, trackPeak: Double, outputDelay: Double): List<BeatResult> {
+        val c = newController(PlayAlong.Round.ON_YOUR_OWN)
+        c.setSpeed(speed)
+        synchronized(played) { played.clear() }
+        setNow(0.0)
+        c.start()
+        val signal = GuitarSignal(seconds = c.endSeconds + 0.5)
+        c.strumBeatSeconds.forEachIndexed { i, t ->
+            when (i) {
+                5 -> signal.strum(t, mapOf(GuitarString.THIRD to 1))
+                9 -> Unit
+                else -> signal.strum(t)
+            }
+        }
+        val track = PlayAlong.track(PlayAlong.Round.ON_YOUR_OWN, speed)
+        if (trackPeak > 0) track.forEach { e -> signal.addSound(shaker, e.atSeconds + outputDelay, trackPeak) }
+        play(signal, track = track)
+        assertEquals(track.size, synchronized(played) { played.size }, "every sound of the track played")
+        setNow(c.endSeconds + 0.5)
+        waitFor("the end") { c.state.value.phase == TimedStrumState.Phase.FINISHED }
+        return c.state.value.beats.also { c.pause() }
+    }
+
+    @Test
+    fun `the summary has the stars and the longest run of right beats`() {
+        setNow(0.0)
+        controller.start()
+        val signal = track()
+        controller.strumBeatSeconds.forEachIndexed { i, t -> if (i != 3) signal.strum(t) }
+        play(signal)
+        finishTrack()
+        val summary = controller.state.value.summary!!
+        assertEquals(15, summary.onTimeAndRight)
+        assertEquals(3, summary.stars)
+        assertEquals(12, summary.bestStreak)
+        assertEquals(12, controller.state.value.streak)
+    }
+
+    /** Adds [sound] (at 22 050 Hz, the app's sounds) at [atSeconds], scaled so its loudest point is [peak]. */
+    private fun GuitarSignal.addSound(sound: FloatArray, atSeconds: Double, peak: Double) {
+        val gain = peak / sound.maxOf { kotlin.math.abs(it) }
+        val start = (atSeconds * sampleRate).toInt()
+        for (i in samples.indices) {
+            val source = (i - start) * 22_050.0 / sampleRate
+            val k = source.toInt()
+            if (k < 0 || k + 1 >= sound.size) continue
+            val frac = source - k
+            samples[i] += gain * (sound[k] * (1 - frac) + sound[k + 1] * frac)
+        }
+    }
+
+    private val shaker: FloatArray by lazy {
+        AudioSystem.getAudioInputStream(File(SHAKER_FILE)).use { input ->
+            val bytes = input.readAllBytes()
+            FloatArray(bytes.size / 2) { i -> ((bytes[2 * i + 1].toInt() shl 8) or (bytes[2 * i].toInt() and 0xFF)).toShort() / 32768f }
+        }
+    }
+
     private companion object {
+        /** The app's shaker (VCSL, CC0), as the Interface plays it. Tests run in the shared module's folder. */
+        const val SHAKER_FILE = "../ui/src/commonMain/sounds/groove_shaker.wav"
+
         const val MIC_DELAY = StrumTiming.INPUT_LATENCY_SECONDS
     }
 }
