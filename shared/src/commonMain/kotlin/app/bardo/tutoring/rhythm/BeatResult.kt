@@ -19,4 +19,10 @@ enum class BeatResult {
 
     /** No strum near this beat. */
     MISSED,
+
+    /**
+     * The app strummed the reference chord on this beat, in a round with sound ([app.bardo.tutoring.lesson.PlayAlong.Round.withSound]).
+     * Not the student's result: those rounds are not evaluated.
+     */
+    PLAYED_BY_BARDO,
 }
