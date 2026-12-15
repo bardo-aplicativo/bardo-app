@@ -15,6 +15,8 @@ import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.unit.dp
 import app.bardo.ui.resources.*
 import app.bardo.tutoring.MasteryLevel
+import app.bardo.tutoring.practice.PracticeStrings
+import androidx.compose.runtime.remember
 import app.bardo.ui.components.AdaptivePanes
 import app.bardo.ui.components.BardoPrimaryButton
 import app.bardo.ui.components.labelRes
@@ -43,15 +45,20 @@ fun LessonSummaryScreen(
             },
             end = {
                 Text(stringResource(Res.string.guided_summary_title), style = MaterialTheme.typography.titleLarge, color = colors.inverseOnSurface)
+                val chord = LocalChordLesson.current.chord
+                val name = chordName(chord)
+                val strings = remember(chord) { PracticeStrings.of(chord) }
+                val fingers = strings.filter { !it.isOpen && it.finger != null }.sortedBy { it.finger }
+                    .map { stringResource(Res.string.practice_place_finger_item, it.finger!!, it.stringNumber, it.fret) }
                 listOf(
-                    Res.string.guided_summary_item_fingers,
-                    Res.string.guided_summary_item_strings,
-                    Res.string.guided_summary_item_feedback,
-                    Res.string.guided_summary_item_play_along,
-                ).forEach { BulletText(stringResource(it)) }
+                    stringResource(Res.string.guided_summary_item_fingers, name, fingers.joinToString(stringResource(Res.string.practice_and))),
+                    stringResource(Res.string.guided_summary_item_strings, strings.size, strings.first().stringNumber),
+                    stringResource(Res.string.guided_summary_item_feedback),
+                    stringResource(Res.string.guided_summary_item_play_along),
+                ).forEach { BulletText(it) }
                 Text(
                     if (level != null) stringResource(Res.string.guided_summary_band, chordSymbol, stringResource(level.labelRes))
-                    else stringResource(Res.string.guided_summary_no_attempt),
+                    else stringResource(Res.string.guided_summary_no_attempt, name),
                     style = MaterialTheme.typography.titleMedium,
                     color = colors.secondary,
                 )

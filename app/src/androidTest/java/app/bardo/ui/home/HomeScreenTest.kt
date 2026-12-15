@@ -20,6 +20,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import app.bardo.R
+import app.bardo.tutoring.lesson.ChordFamily
 import app.bardo.tutoring.lesson.LessonId
 import app.bardo.tutoring.lesson.PartsProgress
 import app.bardo.tutoring.lesson.PartsTutorial
@@ -49,6 +50,7 @@ class HomeScreenTest {
     private var signOuts = 0
     private val itemsTapped = mutableListOf<HomeMenuItem>()
     private val lessonsOpened = mutableListOf<LessonId>()
+    private val chordsOpened = mutableListOf<ChordFamily>()
     private var tunerOpened = 0
     private var lockedTaps = 0
 
@@ -64,6 +66,7 @@ class HomeScreenTest {
                 onMenuItem = { state = state.closeMenu(); itemsTapped += it },
                 onSignOut = { signOuts++ },
                 onLesson = { lessonsOpened += it },
+                onChords = { chordsOpened += it },
                 onTuner = { tunerOpened++ },
                 onLockedModule = { lockedTaps++ },
             )
@@ -78,7 +81,7 @@ class HomeScreenTest {
         rule.onNodeWithText(text(R.string.home_lesson_children_songs)).performScrollTo()
         // The test screen is narrower than 900 dp: taps go through the click action.
         rule.onNodeWithText(text(R.string.home_lesson_minor_chords)).performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
-        assertEquals(listOf(LessonId.LESSON_3), lessonsOpened)
+        assertEquals(listOf(ChordFamily.MINOR), chordsOpened)
         // The menu button moved to the column on the left.
         rule.onNodeWithContentDescription(text(R.string.home_open_menu)).performSemanticsAction(SemanticsActions.OnClick)
         rule.onNodeWithContentDescription(text(R.string.home_close_menu)).assertExists()
@@ -128,10 +131,10 @@ class HomeScreenTest {
     }
 
     @Test
-    fun theMinorChordsCardOpensLesson3AfterModule1() {
+    fun theMinorChordsCardOpensItsChordLessonsAfterModule1() {
         showHome("bardo_o_pombo67", parts = allStars)
         rule.onNodeWithText(text(R.string.home_lesson_minor_chords)).performScrollTo().performClick()
-        assertEquals(listOf(LessonId.LESSON_3), lessonsOpened)
+        assertEquals(listOf(ChordFamily.MINOR), chordsOpened)
         assertEquals(0, lockedTaps)
     }
 
@@ -139,7 +142,7 @@ class HomeScreenTest {
     fun modules2And3StayClosedUntilTheThreeStars() {
         showHome("bardo_o_pombo67", parts = PartsProgress().withWatched(PartsTutorial.BODY).withExerciseDone(PartsTutorial.BODY))
         rule.onNodeWithText(text(R.string.home_lesson_minor_chords)).performScrollTo().performClick()
-        assertEquals(emptyList<LessonId>(), lessonsOpened)
+        assertEquals(emptyList<ChordFamily>(), chordsOpened)
         assertEquals(1, lockedTaps)
         rule.onAllNodesWithContentDescription(text(R.string.home_module_locked_label)).assertCountEquals(2)
     }
@@ -153,10 +156,20 @@ class HomeScreenTest {
     }
 
     @Test
-    fun aCardWithoutLessonIsStillOnlyADrawing() {
+    fun theMajorAndSeventhCardsOpenTheirChordLessons() {
         showHome("bardo_o_pombo67", parts = allStars)
         rule.onNodeWithText(text(R.string.home_lesson_major_chords)).performScrollTo().performClick()
+        rule.onNodeWithText(text(R.string.home_lesson_seventh_chords)).performScrollTo().performClick()
+        assertEquals(listOf(ChordFamily.MAJOR, ChordFamily.SEVENTH), chordsOpened)
         assertEquals(emptyList<LessonId>(), lessonsOpened)
+    }
+
+    @Test
+    fun aCardWithoutLessonIsStillOnlyADrawing() {
+        showHome("bardo_o_pombo67", parts = allStars)
+        rule.onNodeWithText(text(R.string.home_lesson_children_songs)).performScrollTo().performClick()
+        assertEquals(emptyList<LessonId>(), lessonsOpened)
+        assertEquals(emptyList<ChordFamily>(), chordsOpened)
     }
 
     @Test

@@ -31,25 +31,28 @@ fun LessonObjectiveScreen(onStart: () -> Unit, onExit: () -> Unit) {
             },
             end = {
                 Text(stringResource(Res.string.guided_objective_title), style = MaterialTheme.typography.titleLarge, color = colors.inverseOnSurface)
+                val chord = LocalChordLesson.current.chord
+                val fingers = chord.playOrder.mapNotNull { it.finger }.sorted()
                 listOf(
-                    Res.string.guided_objective_item_see,
-                    Res.string.guided_objective_item_fingers,
-                    Res.string.guided_objective_item_strings,
-                    Res.string.guided_objective_item_play_along,
-                ).forEach { BulletText(stringResource(it)) }
+                    stringResource(Res.string.guided_objective_item_see, chordName(chord), chord.symbol),
+                    if (fingers.size == 1) stringResource(Res.string.guided_objective_item_finger, fingers[0].toString())
+                    else stringResource(Res.string.guided_objective_item_fingers, fingers.dropLast(1).joinToString(", ") + stringResource(Res.string.practice_and) + fingers.last()),
+                    stringResource(Res.string.guided_objective_item_strings),
+                    stringResource(Res.string.guided_objective_item_play_along),
+                ).forEach { BulletText(it) }
                 BardoPrimaryButton(text = stringResource(Res.string.guided_objective_start), onClick = onStart)
             },
         )
     }
 }
 
-/** The back arrow and "Mi menor", on top of the stages that do not have their own header. */
+/** The back arrow and the chord's name ("Mi menor"), on top of the stages that do not have their own header. */
 @Composable
 internal fun LessonTitleRow(onExit: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         BackArrowButton(onClick = onExit)
         Text(
-            stringResource(Res.string.lesson3_title),
+            chordName(LocalChordLesson.current.chord),
             style = MaterialTheme.typography.headlineSmall,
             color = MaterialTheme.colorScheme.inverseOnSurface,
             modifier = Modifier.padding(start = 12.dp),

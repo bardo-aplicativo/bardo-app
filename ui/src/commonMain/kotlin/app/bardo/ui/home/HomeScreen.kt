@@ -68,6 +68,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.bardo.ui.resources.*
 import app.bardo.tutoring.lesson.LessonId
+import app.bardo.tutoring.lesson.ChordFamily
 
 /** How long the menu takes to come in and to go away: short, so the animation stays subtle. */
 private const val MENU_ENTER_MILLIS = 250
@@ -88,6 +89,7 @@ fun HomeScreen(
     onDeleteAccount: () -> Unit = {},
     modifier: Modifier = Modifier,
     onLesson: (LessonId) -> Unit = {},
+    onChords: (ChordFamily) -> Unit = {},
     onTuner: () -> Unit = {},
     onLockedModule: () -> Unit = {},
 ) {
@@ -98,7 +100,7 @@ fun HomeScreen(
             Row(Modifier.fillMaxSize()) {
                 HomeRail(menuOpen = state.menuOpen, onMenuClick = onMenuClick)
                 HomeBody(
-                    state, onMenuDismiss, onMenuItem, onSignOut, onDeleteAccount, onLesson, onTuner, onLockedModule,
+                    state, onMenuDismiss, onMenuItem, onSignOut, onDeleteAccount, onLesson, onChords, onTuner, onLockedModule,
                     lyingDown = true,
                     modifier = Modifier.fillMaxHeight().weight(1f),
                 )
@@ -107,7 +109,7 @@ fun HomeScreen(
             Column(Modifier.fillMaxSize()) {
                 HomeTopBar(menuOpen = state.menuOpen, onMenuClick = onMenuClick)
                 HomeBody(
-                    state, onMenuDismiss, onMenuItem, onSignOut, onDeleteAccount, onLesson, onTuner, onLockedModule,
+                    state, onMenuDismiss, onMenuItem, onSignOut, onDeleteAccount, onLesson, onChords, onTuner, onLockedModule,
                     lyingDown = false,
                     modifier = Modifier.fillMaxWidth().weight(1f),
                 )
@@ -125,6 +127,7 @@ private fun HomeBody(
     onSignOut: () -> Unit,
     onDeleteAccount: () -> Unit,
     onLesson: (LessonId) -> Unit,
+    onChords: (ChordFamily) -> Unit,
     onTuner: () -> Unit,
     onLockedModule: () -> Unit,
     lyingDown: Boolean,
@@ -133,12 +136,13 @@ private fun HomeBody(
     Box(modifier) {
         val userName = state.userName ?: stringResource(Res.string.default_user_name)
         if (lyingDown) {
-            HomeContentLyingDown(userName, state.parts, onLesson, onTuner, onLockedModule)
+            HomeContentLyingDown(userName, state.parts, onLesson, onChords, onTuner, onLockedModule)
         } else {
             HomeContent(
                 userName = userName,
                 parts = state.parts,
                 onLesson = onLesson,
+                onChords = onChords,
                 onTuner = onTuner,
                 onLockedModule = onLockedModule,
             )
@@ -224,6 +228,7 @@ private fun HomeContent(
     userName: String,
     parts: PartsProgress,
     onLesson: (LessonId) -> Unit,
+    onChords: (ChordFamily) -> Unit,
     onTuner: () -> Unit,
     onLockedModule: () -> Unit,
 ) {
@@ -259,7 +264,7 @@ private fun HomeContent(
                 ModuleTitle(module, locked)
                 module.lessons.forEach { listed ->
                     val card = withProgress(listed, parts)
-                    LessonCard(card, cardAction(card, locked, onLesson, onTuner, onLockedModule), greyed = locked)
+                    LessonCard(card, cardAction(card, locked, onLesson, onChords, onTuner, onLockedModule), greyed = locked)
                 }
             }
         }
@@ -295,11 +300,13 @@ private fun cardAction(
     card: HomeLessonCard,
     locked: Boolean,
     onLesson: (LessonId) -> Unit,
+    onChords: (ChordFamily) -> Unit,
     onTuner: () -> Unit,
     onLockedModule: () -> Unit,
 ): (() -> Unit)? = when {
     locked -> onLockedModule
     card.opens != null -> { { onLesson(card.opens) } }
+    card.chords != null -> { { onChords(card.chords) } }
     card.opensTuner -> onTuner
     else -> null
 }
@@ -336,6 +343,7 @@ private fun HomeContentLyingDown(
     userName: String,
     parts: PartsProgress,
     onLesson: (LessonId) -> Unit,
+    onChords: (ChordFamily) -> Unit,
     onTuner: () -> Unit,
     onLockedModule: () -> Unit,
 ) {
@@ -379,7 +387,7 @@ private fun HomeContentLyingDown(
                             val card = withProgress(listed, parts)
                             LessonCard(
                                 card,
-                                cardAction(card, locked, onLesson, onTuner, onLockedModule),
+                                cardAction(card, locked, onLesson, onChords, onTuner, onLockedModule),
                                 greyed = locked,
                                 modifier = Modifier.width(380.dp),
                             )

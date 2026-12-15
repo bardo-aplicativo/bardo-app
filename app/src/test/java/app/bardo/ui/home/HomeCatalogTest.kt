@@ -1,10 +1,13 @@
 package app.bardo.ui.home
 
 import app.bardo.ui.resources.Res
+import app.bardo.ui.resources.home_lesson_major_chords
 import app.bardo.ui.resources.home_lesson_minor_chords
+import app.bardo.ui.resources.home_lesson_seventh_chords
 import app.bardo.ui.resources.home_lesson_parts
 import app.bardo.ui.resources.home_lesson_strings_frets_fingers
 import app.bardo.ui.resources.home_lesson_tuning
+import app.bardo.tutoring.lesson.ChordFamily
 import app.bardo.tutoring.lesson.LessonId
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -15,8 +18,17 @@ class HomeCatalogTest {
     private val cards = HomeCatalog.modules.flatMap { it.lessons }
 
     @Test
-    fun `only the minor chords card opens lesson 3`() {
-        assertEquals(listOf(Res.string.home_lesson_minor_chords), cards.filter { it.opens == LessonId.LESSON_3 }.map { it.title })
+    fun `the three chord cards open their chord lessons, and no card opens lesson 3 directly`() {
+        // Decided on 2026-12-15: "Acordes menores" opens the minor chords, Mi menor (lesson 3) first.
+        assertEquals(
+            listOf(
+                Res.string.home_lesson_minor_chords to ChordFamily.MINOR,
+                Res.string.home_lesson_major_chords to ChordFamily.MAJOR,
+                Res.string.home_lesson_seventh_chords to ChordFamily.SEVENTH,
+            ),
+            cards.filter { it.chords != null }.map { it.title to it.chords },
+        )
+        assertEquals(emptyList<HomeLessonCard>(), cards.filter { it.opens == LessonId.LESSON_3 })
     }
 
     @Test

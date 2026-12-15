@@ -24,16 +24,20 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import app.bardo.tutoring.lesson.ChordLesson
+import app.bardo.tutoring.lesson.ChordLessonCatalog
 import app.bardo.tutoring.lesson.GuidedLessonStage
+import androidx.compose.runtime.CompositionLocalProvider
 import app.bardo.tutoring.practice.ChordPracticeState
 import app.bardo.ui.components.LockToLandscape
 
 /**
- * Lesson 3, guided (CLAUDE.md, section 11, "Aula 3 guiada"): seven short stages, in the order of
+ * A guided chord lesson (CLAUDE.md, section 11, "Aula 3 guiada"; lesson 3 is the Mi menor one, and
+ * since 2026-12-15 every chord of [ChordLessonCatalog] has one): seven short stages, in the order of
  * [GuidedLessonStage], with the progress and "Etapa anterior" / "Próxima etapa" on top
  * ([GuidedLessonBar]):
  *
- * 1. what the lesson teaches; 2. the Mi menor video and "Agora vamos para a prática?";
+ * 1. what the lesson teaches; 2. the chord's video (or the chord on the neck) and "Agora vamos para a prática?";
  * 3. the slow demonstration of the fingers; 4. the tuning check (once per entry into the lesson) and
  * the chord string by string with the microphone, the only evaluated stage; 5. the result;
  * 6. the chord in time, scrolling sideways ([TimedStrumRoute]), evaluated too; 7. what was learned.
@@ -44,11 +48,19 @@ import app.bardo.ui.components.LockToLandscape
  * @param onExit the back arrows, "Voltar à trilha" and "Continuar na trilha": back to the home screen.
  */
 @Composable
-fun Lesson3Route(
+fun GuidedChordLessonRoute(
+    lesson: ChordLesson = ChordLessonCatalog.E_MINOR,
     onExit: () -> Unit = {},
-    practiceVm: ChordPracticeViewModel = viewModel(factory = ChordPracticeViewModel.Factory),
-    timedVm: TimedStrumViewModel = viewModel(factory = TimedStrumViewModel.Factory),
+    practiceVm: ChordPracticeViewModel = viewModel(key = "practice-${lesson.chord.id}", factory = ChordPracticeViewModel.factory(lesson.chord)),
+    timedVm: TimedStrumViewModel = viewModel(key = "timed-${lesson.chord.id}", factory = TimedStrumViewModel.factory(lesson.chord)),
 ) {
+    CompositionLocalProvider(LocalChordLesson provides lesson) {
+        GuidedChordLesson(onExit, practiceVm, timedVm)
+    }
+}
+
+@Composable
+private fun GuidedChordLesson(onExit: () -> Unit, practiceVm: ChordPracticeViewModel, timedVm: TimedStrumViewModel) {
     LockToLandscape() // the lesson screens open lying down (decided on 2026-12-03)
     var stage by rememberSaveable { mutableStateOf(GuidedLessonStage.OBJECTIVE) }
     var askingToPractice by rememberSaveable { mutableStateOf(false) }
@@ -93,7 +105,7 @@ fun Lesson3Route(
                     val forward = targetState > initialState
                     (fadeIn() + slideInHorizontally { if (forward) it / 3 else -it / 3 }) togetherWith fadeOut()
                 },
-                label = "guided lesson 3",
+                label = "guided chord lesson",
             ) { current ->
                 when (current) {
                     GuidedLessonStage.OBJECTIVE -> LessonObjectiveScreen(onStart = { goTo(GuidedLessonStage.DEMONSTRATION) }, onExit = onExit)

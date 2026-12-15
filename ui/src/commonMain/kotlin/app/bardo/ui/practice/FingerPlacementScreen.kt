@@ -74,12 +74,13 @@ fun FingerPlacementContent(
             start = {
                 LessonTitleRow(onExit)
                 Text(fingerInstruction(strings), style = MaterialTheme.typography.bodyLarge)
+                mutedStringsInstruction(strings)?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
                 Fretboard(
                     strings = strings,
                     currentIndex = (step as? ChordDemo.Step.PlayString)?.index,
                     listening = false,
                     volume = 0f,
-                    description = stringResource(Res.string.guided_fingers_neck_description, fingerInstruction(strings)),
+                    description = stringResource(Res.string.guided_fingers_neck_description, chordName(LocalChordLesson.current.chord), fingerInstruction(strings)),
                     modifier = Modifier.fillMaxWidth().height(150.dp),
                     fingersShown = if (index < 0) emptySet() else ChordDemo.fingersDown(steps, index),
                     pluckKey = if (step is ChordDemo.Step.PlayString) index + 1 else 0,
@@ -105,9 +106,9 @@ fun FingerPlacementContent(
                 ) { shown ->
                     Text(
                         when {
-                            finished -> stringResource(Res.string.guided_fingers_done)
+                            finished -> stringResource(Res.string.guided_fingers_done, chordName(LocalChordLesson.current.chord))
                             shown is ChordDemo.Step.PlaceFinger -> stringResource(Res.string.guided_fingers_place, shown.finger, shown.fret, shown.stringNumber)
-                            shown is ChordDemo.Step.PlayString -> stringResource(Res.string.guided_fingers_play, shown.stringNumber, shown.noteName)
+                            shown is ChordDemo.Step.PlayString -> stringResource(Res.string.guided_fingers_play, shown.stringNumber, spokenNoteName(shown.noteName))
                             else -> stringResource(Res.string.guided_fingers_intro)
                         },
                         style = MaterialTheme.typography.titleMedium,

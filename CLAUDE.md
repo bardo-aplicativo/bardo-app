@@ -20,6 +20,7 @@ Projeto da disciplina de Design Digital, feito por equipes de estudantes de Desi
 **Plataforma e licença:** Android; a versão para iPhone está em preparação desde 2026-12-08 (seção 16); no navegador, o app completo, em https://tourmaline-narwhal-8d28f3.netlify.app (seção 17) · código aberto sob GPL-3.0. Ver seção 4.
 
 **Fatia de novembro:** três aulas, e o único acorde avaliado é o **Mi menor (Em)**. Não é Lá menor. Ver seção 11.
+**Desde 2026-12-15**, a pedido da equipe, os outros acordes abertos também têm aula guiada (seção 11, "Aulas de outros acordes"); a aula 3 continua sendo a do Mi menor.
 
 ---
 
@@ -391,6 +392,20 @@ Implementado em 2026-12-07, a partir das telas do Figma "Tela de lição" (nós 
 | Desenhos | As cabeças do Tom (`img_tom_head_calm`, `img_tom_head_happy`, `img_tom_head_confused`) foram exportadas em vetor do Figma (nós 885:1817, 885:1845, 885:1876). Os ícones de pausar e repetir (`ic_pause`, `ic_replay`) foram desenhados para o app. |
 | Fora | Som de metrônomo, conferir se a batida foi para baixo ou para cima, tocar junto com uma música e "Próximo acorde": fora da fatia (seções 3 e 11). |
 
+#### Aulas de outros acordes
+
+Decidido em 2026-12-15, a pedido da equipe ("continue desenvolvendo outras aulas, com outros acordes"). Revê a regra "um único acorde avaliado" desta seção: o Mi menor continua sendo a aula 3, e cada um dos outros acordes ganha a mesma aula guiada em sete etapas.
+
+| Aspecto | Decisão |
+|---|---|
+| Quais | Em `app.bardo.tutoring.lesson.ChordLessonCatalog`. **Acordes menores:** Em, Am, Dm. **Acordes maiores:** C, G, D, A, E. **Acordes com sétima:** E7, A7, D7, G7, B7. Casas e dedos em `ChordCatalog`. **Provisório:** a lista e a ordem esperam o arquivo do Figma com as aulas dos acordes; trocar só no `ChordLessonCatalog`. |
+| Fora | Acordes com pestana (F, Bm…): a conferência corda por corda nunca foi testada com pestana. O braço desenhado mostra só as 3 primeiras casas. |
+| Na Home | Os cards **"Acordes menores"**, **"Acordes maiores"** e **"Acordes com sétima"** (Módulo 2, ainda trancados até o Módulo 1) abrem a lista dos acordes do card (`app.bardo.ui.chords.ChordListScreen`), com a faixa de cada um (nunca o número, seção 5). Todos os acordes do card ficam abertos: o que a Tutoria faz em cada faixa continua `⏳ PENDENTE`. |
+| A aula | A mesma da aula 3 (`GuidedChordLessonRoute`), com o nome e o desenho do acorde. Sem vídeo escolhido, a demonstração mostra o acorde no braço. As cordas que não se tocam (X) aparecem cinza, com um X, e a tela diz "Não toque a 6ª corda.". |
+| BKT | Cada acorde é uma habilidade própria, com os mesmos parâmetros da seção 5. As tabelas do banco já aceitam qualquer acorde (`chord_id`): sem migração nova. |
+| Sustenidos | As fontes do app não têm ♯: na tela, "Fá#"; nas frases e no leitor de tela, "Fá sustenido" (`spokenNoteName`). |
+| Telas provisórias | A lista dos acordes é provisória, só com o tema, até as telas do Figma. |
+
 #### Conferência da afinação (aula 3)
 
 | Aspecto | Decisão |
@@ -497,14 +512,14 @@ Implementado em 2026-12-01, a partir do Figma ("home", nó 656:618, e "Menu hamb
 | "Olá, <nome>!" | O nome de usuário da conta que entrou, guardado no celular pelo login (`KnownAccountStore`). |
 | Cards | Decidido em 2026-12-01: **iguais ao Figma**, 7 cards em 3 módulos (`app.bardo.ui.home.HomeCatalog`). Desde 2026-12-04, o card **"Partes do violão"** mostra as estrelas e o "0/3" do próprio aluno (seção 15); nos outros, os números e as estrelas ainda não vêm do progresso. |
 | Módulos trancados | Decidido em 2026-12-04: os **Módulos 2 e 3** ficam cinza, com um cadeado, até o aluno ter as **3 estrelas de "Partes do violão"**. Tocar num card deles mostra "Conclua o Módulo 1 (as 3 estrelas de Partes do violão) para abrir este módulo.". Os cards do Módulo 1 ficam sempre abertos. |
-| Cards que abrem algo | Decidido em 2026-12-01: **"Afinando o violão"** abre o **afinador** (seção 14), **"Partes do violão"** abre os **tutoriais de Partes do violão** (desde 2026-12-04, seção 15; antes abria a aula 1), **"Cordas, casas e dedos"** abre a **aula 2** e **"Acordes menores"** (Módulo 2) abre a **aula 3** (Mi menor). Os outros cards continuam só desenho. |
+| Cards que abrem algo | Decidido em 2026-12-01: **"Afinando o violão"** abre o **afinador** (seção 14), **"Partes do violão"** abre os **tutoriais de Partes do violão** (desde 2026-12-04, seção 15; antes abria a aula 1), **"Cordas, casas e dedos"** abre a **aula 2**. Desde 2026-12-15, **"Acordes menores"**, **"Acordes maiores"** e **"Acordes com sétima"** abrem a lista dos acordes do card (seção 11, "Aulas de outros acordes"); o Mi menor (aula 3) é o primeiro dos menores. "Músicas infantis" continua só desenho. |
 | Fotos dos cards | Desde 2026-12-05, os 3 cards do Módulo 1 têm as fotos mandadas pela equipe (`img_card_tuning`, `img_card_guitar_parts`, `img_card_strings_frets`, em `res/drawable-nodpi`, cortadas no formato do card). Os cards dos Módulos 2 e 3 continuam com a cabeça do Pombo. **Falta registrar de onde vêm as fotos** (licença, seção 4). |
 | Menu | As três linhas, no canto superior esquerdo, abrem o menu deslizando da esquerda, com um escurecimento sutil atrás; tocar nelas de novo, fora do menu ou no Voltar do celular fecha. |
 | Ícones do menu | Adicionados em 2026-12-04, do Figma ("Ícones e botões de navegação"): diapasão em "Afinador" (`ic_tuner`, nó 846:684), livro com nota em "Biblioteca" (`ic_library`, nó 846:579) e o símbolo do Bardo em "Perguntas frequentes" (`ic_faq`, nó 846:303). Mesmo cinza claro dos ícones de "Minha conta" e "Sair". |
 | Itens do menu | **"Afinador"** abre o afinador (decidido em 2026-12-01). "Meu perfil", "Minha conta", "Biblioteca" e "Perguntas frequentes" ainda não têm tela: mostram "… chega em breve.". |
 | Excluir conta (temporário) | Decidido em 2026-12-04, para testar o código do cadastro com o mesmo e-mail. **"Excluir conta (teste)"**, no fim do menu, pergunta "Tem certeza?" e apaga a conta no Supabase com tudo que é dela (`delete_my_account`: perfil, progresso, código). O celular esquece a conta e as respostas do questionário e das aulas (`ForgetStudentUseCase`), e o app volta ao início do cadastro. **Tirar antes de o app ir para alunos de verdade.** |
 | Sair | Decidido em 2026-12-01. Encerra a sessão (`AuthRepository.signOut`) e volta para "Bem vindo de volta". O nome e o e-mail continuam no celular; a senha nunca foi guardada. Sem internet, a sessão é esquecida no celular do mesmo jeito. |
-| Prática do Mi menor | Aberta pelo card "Acordes menores" (`ChordPracticeRoute`). |
+| Prática do Mi menor | Aberta pelo card "Acordes menores", na lista dos acordes (`GuidedChordLessonRoute`). |
 
 ---
 

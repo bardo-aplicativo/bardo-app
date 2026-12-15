@@ -250,8 +250,9 @@ private fun PracticeNeck(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         BackArrowButton(onClick = onExit)
                         Column(Modifier.weight(1f).padding(start = 12.dp)) {
-                            Text(stringResource(Res.string.practice_title, state.chordSymbol), style = MaterialTheme.typography.headlineSmall, color = colors.inverseOnSurface)
+                            Text(stringResource(Res.string.practice_title, chordName(LocalChordLesson.current.chord), state.chordSymbol), style = MaterialTheme.typography.headlineSmall, color = colors.inverseOnSurface)
                             Text(fingerInstruction(state.strings), style = MaterialTheme.typography.bodyLarge)
+                            mutedStringsInstruction(state.strings)?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
                             Text(stringResource(Res.string.practice_instructions), style = MaterialTheme.typography.bodyMedium)
                         }
                         if (wide) {
@@ -386,7 +387,7 @@ private fun neckDescription(strings: List<PracticeStringState>): String {
         else stringResource(Res.string.practice_string_fretted, string.fret, string.finger ?: 0)
         val result = string.feedback?.let { stringResource(shortFeedbackRes(it)) }
             ?: if (string.skipped) stringResource(Res.string.practice_skipped) else null
-        listOfNotNull(stringResource(Res.string.practice_string_name, string.stringNumber, string.noteName), hold, result).joinToString(", ")
+        listOfNotNull(stringResource(Res.string.practice_string_name, string.stringNumber, spokenNoteName(string.noteName)), hold, result).joinToString(", ")
     }.joinToString("; ")
 }
 

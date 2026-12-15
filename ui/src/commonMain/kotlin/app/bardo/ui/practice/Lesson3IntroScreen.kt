@@ -30,20 +30,25 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.bardo.ui.resources.*
-import app.bardo.tutoring.lesson.LessonVideo
+import app.bardo.tutoring.practice.PracticeStrings
+import app.bardo.ui.lesson.title
+import androidx.compose.runtime.remember
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import app.bardo.ui.components.AdaptivePanes
 import app.bardo.ui.components.BackArrowButton
 import app.bardo.ui.components.BardoPrimaryButton
 import app.bardo.ui.components.YouTubeVideoPlayer
 
 /**
- * Lesson 3 opens with the Mi menor video (Figma "Lição-video", node 824:660). "Ir para a prática"
+ * A guided chord lesson opens with the chord's video (lesson 3: Mi menor; without a video, the chord on the neck) (Figma "Lição-video", node 824:660). "Ir para a prática"
  * brings up "Agora vamos para a prática?" (node 824:689): "voltar" stays on the video, "continuar"
  * goes on to the tuning check and the practice.
  */
 @Composable
 fun Lesson3IntroScreen(askingToPractice: Boolean, onGoToPractice: () -> Unit, onStay: () -> Unit, onContinue: () -> Unit, onExit: () -> Unit) {
     val colors = MaterialTheme.colorScheme
+    val lesson = LocalChordLesson.current
     Surface(Modifier.fillMaxSize(), color = colors.tertiary, contentColor = colors.onTertiary) {
         Box(Modifier.fillMaxSize()) {
             AdaptivePanes(
@@ -52,19 +57,31 @@ fun Lesson3IntroScreen(askingToPractice: Boolean, onGoToPractice: () -> Unit, on
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         BackArrowButton(onClick = onExit)
                         Text(
-                            stringResource(Res.string.lesson3_title),
+                            chordName(lesson.chord),
                             style = MaterialTheme.typography.headlineSmall,
                             color = colors.inverseOnSurface,
                             modifier = Modifier.padding(start = 12.dp),
                         )
                     }
                     // The video closes while the question is up, so it stops playing.
-                    if (!askingToPractice) {
-                        YouTubeVideoPlayer(videoId = LessonVideo.E_MINOR_CHORD.youtubeId, title = stringResource(Res.string.video_title_e_minor_chord))
+                    val video = lesson.video
+                    if (video == null) {
+                        // No video chosen for this chord yet: the chord on the neck, still.
+                        val strings = remember(lesson) { PracticeStrings.of(lesson.chord) }
+                        Fretboard(
+                            strings = strings,
+                            currentIndex = null,
+                            listening = false,
+                            volume = 0f,
+                            description = stringResource(Res.string.guided_fingers_neck_description, chordName(lesson.chord), fingerInstruction(strings)),
+                            modifier = Modifier.fillMaxWidth().height(150.dp),
+                        )
+                    } else if (!askingToPractice) {
+                        YouTubeVideoPlayer(videoId = video.youtubeId, title = stringResource(video.title))
                     }
                 },
                 end = {
-                    Text(stringResource(Res.string.lesson3_intro_body), style = MaterialTheme.typography.bodyLarge)
+                    Text(stringResource(if (lesson.video == null) Res.string.lesson_intro_body_no_video else Res.string.lesson3_intro_body, chordName(lesson.chord)), style = MaterialTheme.typography.bodyLarge)
                     BardoPrimaryButton(text = stringResource(Res.string.lesson3_go_to_practice), onClick = onGoToPractice)
                 },
             )

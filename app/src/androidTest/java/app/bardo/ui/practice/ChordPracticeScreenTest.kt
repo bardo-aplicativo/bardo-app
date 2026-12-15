@@ -140,7 +140,7 @@ class ChordPracticeScreenTest {
             rule.onNodeWithText(text(R.string.practice_next)).performScrollTo().performClick()
         }
         rule.onNodeWithText(text(R.string.lesson_complete_title)).performScrollTo().assertIsDisplayed()
-        rule.onNodeWithText(text(R.string.lesson_complete_mastered)).performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText(text(R.string.lesson_complete_mastered, "Em", "Mi menor")).performScrollTo().assertIsDisplayed()
         rule.onNodeWithText(text(R.string.mastery_band_mastered)).performScrollTo().assertIsDisplayed()
     }
 

@@ -153,7 +153,7 @@ fun TimedStrumScreen(
                     OutlinedButton(onClick = onStop) { Text(stringResource(Res.string.timed_strum_stop), color = colors.onTertiary) }
                 }
                 else -> {
-                    Text(stringResource(Res.string.timed_strum_body, PlayAlong.BEATS_PER_MINUTE), style = MaterialTheme.typography.bodyLarge)
+                    Text(stringResource(Res.string.timed_strum_body, chordName(LocalChordLesson.current.chord), PlayAlong.BEATS_PER_MINUTE), style = MaterialTheme.typography.bodyLarge)
                     Text(stringResource(Res.string.timed_strum_evaluated), style = MaterialTheme.typography.bodyMedium, color = colors.inverseOnSurface)
                     val micError = state.micError // a local copy: the state comes from the shared module
                     when {

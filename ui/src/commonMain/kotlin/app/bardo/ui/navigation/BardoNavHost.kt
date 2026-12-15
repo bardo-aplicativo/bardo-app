@@ -50,7 +50,10 @@ import app.bardo.ui.home.HomeRoute
 import app.bardo.ui.personalization.PersonalizationRoute
 import app.bardo.ui.lesson.LessonRoute
 import app.bardo.ui.parts.PartsRoute
-import app.bardo.ui.practice.Lesson3Route
+import app.bardo.ui.practice.GuidedChordLessonRoute
+import app.bardo.ui.chords.ChordListRoute
+import app.bardo.tutoring.lesson.ChordFamily
+import app.bardo.tutoring.lesson.ChordLessonCatalog
 import app.bardo.ui.tuner.TunerRoute
 import app.bardo.ui.onboarding.OnboardingScreen
 import app.bardo.ui.splash.SplashScreen
@@ -375,6 +378,7 @@ fun BardoNavHost(navController: NavHostController = rememberNavController()) {
                     },
                     onDeleteFailed = { say { getString(Res.string.delete_account_failed) } },
                     onLockedModule = { say { getString(Res.string.home_module_locked) } },
+                    onChords = { family -> navController.navigate(D.chords(family.name)) },
                     onLesson = { lesson ->
                         when (lesson) {
                             // "Partes do violão" opens its tutorials (decided on 2026-12-04).
@@ -386,7 +390,35 @@ fun BardoNavHost(navController: NavHostController = rememberNavController()) {
                 )
             }
 
-            composable(D.PRACTICE_E_MINOR) { Lesson3Route(onExit = { navController.popBackStack() }) }
+            composable(D.PRACTICE_E_MINOR) { GuidedChordLessonRoute(onExit = { navController.popBackStack() }) }
+
+            composable(
+                D.CHORDS,
+                arguments = listOf(navArgument(D.CHORDS_ARG_FAMILY) { type = NavType.StringType }),
+            ) { entry ->
+                val family = ChordFamily.entries.firstOrNull { it.name == entry.savedStateHandle.get<String>(D.CHORDS_ARG_FAMILY) }
+                if (family != null) {
+                    ChordListRoute(
+                        family = family,
+                        onChord = { navController.navigate(D.chordLesson(it.chord.id)) },
+                        onExit = { if (navController.currentDestination?.route == D.CHORDS) navController.popBackStack() },
+                    )
+                } else {
+                    LaunchedEffect(Unit) { navController.popBackStack() }
+                }
+            }
+
+            composable(
+                D.CHORD_LESSON,
+                arguments = listOf(navArgument(D.CHORD_LESSON_ARG_ID) { type = NavType.StringType }),
+            ) { entry ->
+                val lesson = entry.savedStateHandle.get<String>(D.CHORD_LESSON_ARG_ID)?.let(ChordLessonCatalog::byChordId)
+                if (lesson != null) {
+                    GuidedChordLessonRoute(lesson, onExit = { navController.popBackStack() })
+                } else {
+                    LaunchedEffect(Unit) { navController.popBackStack() }
+                }
+            }
 
             composable(D.PARTS) {
                 PartsRoute(

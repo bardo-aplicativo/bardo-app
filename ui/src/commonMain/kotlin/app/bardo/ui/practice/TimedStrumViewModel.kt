@@ -4,7 +4,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
-import app.bardo.tutoring.rhythm.EMinorTimedStrum
+import app.bardo.tutoring.rhythm.TimedStrum
+import app.bardo.domain.Chord
+import app.bardo.domain.ChordCatalog
 import app.bardo.tutoring.rhythm.TimedStrumController
 import app.bardo.tutoring.rhythm.TimedStrumState
 import kotlinx.coroutines.CoroutineScope
@@ -29,8 +31,11 @@ class TimedStrumViewModel(createController: (CoroutineScope) -> TimedStrumContro
     override fun onCleared() = controller.pause()
 
     companion object {
-        val Factory = viewModelFactory {
-            initializer { TimedStrumViewModel { scope -> EMinorTimedStrum.create(scope) } }
+        /** [chord] in time, Mi menor by default (lesson 3). */
+        fun factory(chord: Chord = ChordCatalog.E_MINOR) = viewModelFactory {
+            initializer { TimedStrumViewModel { scope -> TimedStrum.create(scope, chord) } }
         }
+
+        val Factory = factory()
     }
 }

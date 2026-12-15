@@ -36,6 +36,16 @@ object BardoDestinations {
     /** Lesson 3 practice: Mi menor string by string. Opened by the "Acordes menores" card on the Home. */
     const val PRACTICE_E_MINOR = "lesson3/practice"
 
+    /** The chord lessons of a Home card ("Acordes menores"…), by [app.bardo.tutoring.lesson.ChordFamily] name. */
+    const val CHORDS_ARG_FAMILY = "family"
+    const val CHORDS = "chords/{$CHORDS_ARG_FAMILY}"
+    fun chords(family: String) = "chords/$family"
+
+    /** A guided chord lesson, by chord id ("a_minor"). */
+    const val CHORD_LESSON_ARG_ID = "chord"
+    const val CHORD_LESSON = "chord-lesson/{$CHORD_LESSON_ARG_ID}"
+    fun chordLesson(chordId: String) = "chord-lesson/${encodeRouteArgument(chordId)}"
+
     /** The tuner: the "Afinando o violão" card and "Afinador" in the menu (CLAUDE.md, section 14). */
     const val TUNER = "tuner"
 

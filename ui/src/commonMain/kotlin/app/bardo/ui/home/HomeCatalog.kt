@@ -2,6 +2,7 @@ package app.bardo.ui.home
 
 import app.bardo.ui.resources.*
 import app.bardo.tutoring.lesson.LessonId
+import app.bardo.tutoring.lesson.ChordFamily
 
 /**
  * The cards of the Home, copied from the Figma drawing (node 656:618), decided on 2026-12-01.
@@ -27,10 +28,11 @@ object HomeCatalog {
         HomeModule(
             Res.string.home_module_2,
             listOf(
-                // Decided on 2026-12-01: this card opens lesson 3 (Mi menor).
-                HomeLessonCard(Res.string.home_level_basic, Res.string.home_lesson_minor_chords, done = 1, total = 4, opens = LessonId.LESSON_3),
-                HomeLessonCard(Res.string.home_level_intermediate, Res.string.home_lesson_major_chords, done = 1, total = 6),
-                HomeLessonCard(Res.string.home_level_intermediate, Res.string.home_lesson_seventh_chords, done = 1, total = 5),
+                // Decided on 2026-12-15: each card opens its chord lessons (ChordLessonCatalog);
+                // "Acordes menores" starts with the Mi menor of lesson 3.
+                HomeLessonCard(Res.string.home_level_basic, Res.string.home_lesson_minor_chords, done = 1, total = 4, chords = ChordFamily.MINOR),
+                HomeLessonCard(Res.string.home_level_intermediate, Res.string.home_lesson_major_chords, done = 1, total = 6, chords = ChordFamily.MAJOR),
+                HomeLessonCard(Res.string.home_level_intermediate, Res.string.home_lesson_seventh_chords, done = 1, total = 5, chords = ChordFamily.SEVENTH),
             ),
             needsModuleOne = true,
         ),

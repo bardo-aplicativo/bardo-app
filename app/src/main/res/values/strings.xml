@@ -132,7 +132,7 @@
 
     <!-- Lesson 3: Mi menor, string by string (provisional screen, CLAUDE.md section 11) -->
     <string name="practice_open">Praticar Mi menor (aula 3, provisório)</string>
-    <string name="practice_title">Mi menor (%1$s)</string>
+    <string name="practice_title">%1$s (%2$s)</string>
     <string name="practice_instructions">Monte o acorde e toque uma corda de cada vez, da 6ª para a 1ª.</string>
     <string name="practice_string_name">%1$dª corda · %2$s</string>
     <string name="practice_string_open">solta, sem dedo</string>
@@ -167,15 +167,15 @@
     <string name="practice_watch_video">Rever o vídeo</string>
 
     <!-- Lesson 3 as a lesson (Figma "Lição-video" and "Lição concluida", nodes 824:660, 824:689 and 824:1032) -->
-    <string name="lesson3_title">Mi menor</string>
-    <string name="lesson3_intro_body">Assista ao vídeo e veja como montar o Mi menor. Depois, é a sua vez de tocar: o Bardo vai ouvir cada corda.</string>
+        <string name="lesson3_intro_body">Assista ao vídeo e veja como montar o %1$s. Depois, é a sua vez de tocar: o Bardo vai ouvir cada corda.</string>
+    <string name="lesson_intro_body_no_video">Veja no braço do violão como montar o %1$s. Depois, é a sua vez de tocar: o Bardo vai ouvir cada corda.</string>
     <string name="lesson3_go_to_practice">Ir para a prática</string>
     <string name="lesson3_ready_title">Agora vamos para a prática?</string>
     <string name="lesson3_ready_stay">voltar</string>
     <string name="lesson3_ready_continue">continuar</string>
     <string name="lesson_complete_title">Lição Concluída!</string>
     <string name="lesson_complete_title_retry">Boa tentativa!</string>
-    <string name="lesson_complete_mastered">Parabéns! Você domina o acorde Em (Mi menor).</string>
+    <string name="lesson_complete_mastered">Parabéns! Você domina o acorde %1$s (%2$s).</string>
     <string name="lesson_complete_gauge_caption">seu domínio do %1$s</string>
     <string name="lesson_complete_back_to_trail">Voltar à trilha</string>
     <!-- Lesson 3 practice, Figma "Tela de lição" (2026-12-07) -->
@@ -208,19 +208,20 @@
     <string name="guided_restart">Repetir</string>
     <string name="guided_continue">Continuar</string>
     <string name="guided_objective_title">Nesta aula você vai:</string>
-    <string name="guided_objective_item_see">Ver como se monta o Mi menor (Em).</string>
-    <string name="guided_objective_item_fingers">Colocar os dedos 2 e 3 no lugar certo.</string>
+    <string name="guided_objective_item_see">Ver como se monta o %1$s (%2$s).</string>
+    <string name="guided_objective_item_fingers">Colocar os dedos %1$s no lugar certo.</string>
+    <string name="guided_objective_item_finger">Colocar o dedo %1$s no lugar certo.</string>
     <string name="guided_objective_item_strings">Tocar corda por corda, devagar, com o Bardo ouvindo.</string>
     <string name="guided_objective_item_play_along">Tocar o acorde inteiro no tempo, com os acordes passando pelo braço.</string>
     <string name="guided_objective_start">Começar a aula</string>
     <string name="guided_fingers_intro">Toque em Iniciar para ver, devagar, onde vai cada dedo e quais cordas tocar.</string>
     <string name="guided_fingers_place">Dedo %1$d na casa %2$d da %3$dª corda.</string>
     <string name="guided_fingers_play">Toque a %1$dª corda: %2$s.</string>
-    <string name="guided_fingers_done">Pronto! Agora monte o Mi menor no seu violão e confira cada dedo.</string>
+    <string name="guided_fingers_done">Pronto! Agora monte o %1$s no seu violão e confira cada dedo.</string>
     <string name="guided_fingers_step">Passo %1$d de %2$d</string>
     <string name="guided_fingers_ready">Já montei o acorde</string>
-    <string name="guided_fingers_neck_description">Braço do violão com o Mi menor. %1$s</string>
-    <string name="timed_strum_body">Os acordes vêm andando pelo braço do violão. Toque o Mi menor inteiro, para baixo, quando cada um chegar na linha amarela: %1$d tempos por minuto.</string>
+    <string name="guided_fingers_neck_description">Braço do violão com o %1$s. %2$s</string>
+    <string name="timed_strum_body">Os acordes vêm andando pelo braço do violão. Toque o %1$s inteiro, para baixo, quando cada um chegar na linha amarela: %2$d tempos por minuto.</string>
     <string name="timed_strum_evaluated">Esta parte é avaliada: o Bardo ouve se o acorde saiu certo e no tempo.</string>
     <string name="timed_strum_mic_needed">Para conferir o acorde e o tempo, o Bardo precisa ouvir o seu violão pelo microfone.</string>
     <string name="timed_strum_start">Começar</string>
@@ -238,17 +239,40 @@
     <string name="timed_strum_summary_wrong">Para valer, acerte %1$d%% das batidas. Tente de novo, sem pressa.</string>
     <string name="timed_strum_lane_description">Braço do violão com o acorde %1$s vindo até a linha amarela</string>
     <string name="guided_summary_title">O que você aprendeu</string>
-    <string name="guided_summary_item_fingers">Montar o Mi menor: dedos 2 e 3 na casa 2, na 5ª e na 4ª corda.</string>
-    <string name="guided_summary_item_strings">Tocar as 6 cordas, da 6ª para a 1ª.</string>
+    <string name="guided_summary_item_fingers">Montar o %1$s: %2$s.</string>
+    <string name="guided_summary_item_strings">Tocar as %1$d cordas, da %2$dª para a 1ª.</string>
     <string name="guided_summary_item_feedback">Ouvir se cada corda soou certa, abafada ou com outra nota.</string>
     <string name="guided_summary_item_play_along">Tocar o acorde inteiro no tempo, com os acordes passando pelo braço.</string>
     <string name="guided_summary_band">Seu domínio do %1$s: %2$s</string>
-    <string name="guided_summary_no_attempt">Faça a prática guiada para o Bardo acompanhar o seu domínio do Mi menor.</string>
+    <string name="guided_summary_no_attempt">Faça a prática guiada para o Bardo acompanhar o seu domínio do %1$s.</string>
     <string name="guided_summary_continue">Continuar na trilha</string>
     <string name="guided_summary_repeat">Repetir a aula</string>
 
     <!-- Lesson videos from YouTube (app.bardo.tutoring.lesson.LessonVideo, CLAUDE.md section 11) -->
     <string name="video_title_e_minor_chord">Vídeo: como montar o acorde de Mi menor</string>
+
+    <!-- Guided chord lessons (app.bardo.tutoring.lesson.ChordLessonCatalog, 2026-12-15) -->
+    <string name="chord_name_e_minor">Mi menor</string>
+    <string name="chord_name_a_minor">Lá menor</string>
+    <string name="chord_name_d_minor">Ré menor</string>
+    <string name="chord_name_c_major">Dó maior</string>
+    <string name="chord_name_g_major">Sol maior</string>
+    <string name="chord_name_d_major">Ré maior</string>
+    <string name="chord_name_a_major">Lá maior</string>
+    <string name="chord_name_e_major">Mi maior</string>
+    <string name="chord_name_e_seven">Mi com sétima</string>
+    <string name="chord_name_a_seven">Lá com sétima</string>
+    <string name="chord_name_d_seven">Ré com sétima</string>
+    <string name="chord_name_g_seven">Sol com sétima</string>
+    <string name="chord_name_b_seven">Si com sétima</string>
+    <string name="chord_list_intro">Escolha um acorde. Cada um é uma aula: ver, montar, tocar corda por corda e tocar junto.</string>
+    <string name="chord_list_not_started">Ainda não praticado</string>
+    <string name="chord_list_open">Abrir a aula do %1$s</string>
+    <string name="chord_list_card_description">%1$s, %2$s. %3$s</string>
+    <string name="practice_dont_play">Não toque %1$s.</string>
+    <string name="practice_dont_play_one">a %1$dª corda</string>
+    <string name="practice_dont_play_two">a %1$dª e a %2$dª corda</string>
+    <string name="practice_note_sharp">%1$s sustenido</string>
     <string name="video_title_guitar_parts">Vídeo: as partes do violão</string>
     <string name="video_title_holding_the_guitar">Vídeo: como segurar o violão</string>
     <string name="video_title_strings_and_frets">Vídeo: cordas e casas do violão</string>
@@ -329,7 +353,7 @@
     <string name="tuning_check_needs_tuning">Algumas cordas estão desafinadas. Afine essas cordas com um afinador (aplicativo de afinador ou afinador de clipe), como na aula 2, e depois confira de novo.</string>
     <string name="tuning_check_again">Conferir de novo</string>
     <string name="tuning_check_passed">Tudo afinado!</string>
-    <string name="tuning_check_continue">Mostrar o Mi menor</string>
+    <string name="tuning_check_continue">Mostrar o acorde</string>
     <!-- Lessons 1 and 2 (CLAUDE.md section 11). Content decided on 2026-11-24. -->
     <string name="lesson_label">Aula %1$d</string>
     <string name="lesson_step_count">%1$d de %2$d</string>

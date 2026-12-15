@@ -100,6 +100,8 @@ fun LessonCompleteScreen(
                     textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth(),
                 )
+                val lessonChord = LocalChordLesson.current.chord
+                val lessonChordName = chordName(lessonChord)
                 Text(
                     stringResource(
                         when {
@@ -107,6 +109,8 @@ fun LessonCompleteScreen(
                             summary.correctAttempt -> Res.string.practice_summary_correct
                             else -> Res.string.practice_summary_wrong
                         },
+                        lessonChord.symbol,
+                        lessonChordName,
                     ),
                     style = MaterialTheme.typography.bodyLarge,
                     textAlign = TextAlign.Center,
