@@ -90,6 +90,7 @@ fun HomeScreen(
     modifier: Modifier = Modifier,
     onLesson: (LessonId) -> Unit = {},
     onChords: (ChordFamily) -> Unit = {},
+    onPlayAlong: () -> Unit = {},
     onTuner: () -> Unit = {},
     onLockedModule: () -> Unit = {},
 ) {
@@ -100,7 +101,7 @@ fun HomeScreen(
             Row(Modifier.fillMaxSize()) {
                 HomeRail(menuOpen = state.menuOpen, onMenuClick = onMenuClick)
                 HomeBody(
-                    state, onMenuDismiss, onMenuItem, onSignOut, onDeleteAccount, onLesson, onChords, onTuner, onLockedModule,
+                    state, onMenuDismiss, onMenuItem, onSignOut, onDeleteAccount, onLesson, onChords, onPlayAlong, onTuner, onLockedModule,
                     lyingDown = true,
                     modifier = Modifier.fillMaxHeight().weight(1f),
                 )
@@ -109,7 +110,7 @@ fun HomeScreen(
             Column(Modifier.fillMaxSize()) {
                 HomeTopBar(menuOpen = state.menuOpen, onMenuClick = onMenuClick)
                 HomeBody(
-                    state, onMenuDismiss, onMenuItem, onSignOut, onDeleteAccount, onLesson, onChords, onTuner, onLockedModule,
+                    state, onMenuDismiss, onMenuItem, onSignOut, onDeleteAccount, onLesson, onChords, onPlayAlong, onTuner, onLockedModule,
                     lyingDown = false,
                     modifier = Modifier.fillMaxWidth().weight(1f),
                 )
@@ -128,6 +129,7 @@ private fun HomeBody(
     onDeleteAccount: () -> Unit,
     onLesson: (LessonId) -> Unit,
     onChords: (ChordFamily) -> Unit,
+    onPlayAlong: () -> Unit,
     onTuner: () -> Unit,
     onLockedModule: () -> Unit,
     lyingDown: Boolean,
@@ -136,13 +138,14 @@ private fun HomeBody(
     Box(modifier) {
         val userName = state.userName ?: stringResource(Res.string.default_user_name)
         if (lyingDown) {
-            HomeContentLyingDown(userName, state.parts, onLesson, onChords, onTuner, onLockedModule)
+            HomeContentLyingDown(userName, state.parts, onLesson, onChords, onPlayAlong, onTuner, onLockedModule)
         } else {
             HomeContent(
                 userName = userName,
                 parts = state.parts,
                 onLesson = onLesson,
                 onChords = onChords,
+                onPlayAlong = onPlayAlong,
                 onTuner = onTuner,
                 onLockedModule = onLockedModule,
             )
@@ -229,6 +232,7 @@ private fun HomeContent(
     parts: PartsProgress,
     onLesson: (LessonId) -> Unit,
     onChords: (ChordFamily) -> Unit,
+    onPlayAlong: () -> Unit,
     onTuner: () -> Unit,
     onLockedModule: () -> Unit,
 ) {
@@ -264,7 +268,7 @@ private fun HomeContent(
                 ModuleTitle(module, locked)
                 module.lessons.forEach { listed ->
                     val card = withProgress(listed, parts)
-                    LessonCard(card, cardAction(card, locked, onLesson, onChords, onTuner, onLockedModule), greyed = locked)
+                    LessonCard(card, cardAction(card, locked, onLesson, onChords, onPlayAlong, onTuner, onLockedModule), greyed = locked)
                 }
             }
         }
@@ -301,12 +305,14 @@ private fun cardAction(
     locked: Boolean,
     onLesson: (LessonId) -> Unit,
     onChords: (ChordFamily) -> Unit,
+    onPlayAlong: () -> Unit,
     onTuner: () -> Unit,
     onLockedModule: () -> Unit,
 ): (() -> Unit)? = when {
     locked -> onLockedModule
     card.opens != null -> { { onLesson(card.opens) } }
     card.chords != null -> { { onChords(card.chords) } }
+    card.opensPlayAlong -> onPlayAlong
     card.opensTuner -> onTuner
     else -> null
 }
@@ -344,6 +350,7 @@ private fun HomeContentLyingDown(
     parts: PartsProgress,
     onLesson: (LessonId) -> Unit,
     onChords: (ChordFamily) -> Unit,
+    onPlayAlong: () -> Unit,
     onTuner: () -> Unit,
     onLockedModule: () -> Unit,
 ) {
@@ -387,7 +394,7 @@ private fun HomeContentLyingDown(
                             val card = withProgress(listed, parts)
                             LessonCard(
                                 card,
-                                cardAction(card, locked, onLesson, onChords, onTuner, onLockedModule),
+                                cardAction(card, locked, onLesson, onChords, onPlayAlong, onTuner, onLockedModule),
                                 greyed = locked,
                                 modifier = Modifier.width(380.dp),
                             )

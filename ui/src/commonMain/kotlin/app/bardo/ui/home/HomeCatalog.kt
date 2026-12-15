@@ -39,7 +39,8 @@ object HomeCatalog {
         HomeModule(
             Res.string.home_module_3,
             listOf(
-                HomeLessonCard(Res.string.home_level_basic, Res.string.home_lesson_children_songs, done = 1, total = null),
+                // Decided on 2026-12-15: opens the play-along lessons, scrolling sideways.
+                HomeLessonCard(Res.string.home_level_basic, Res.string.home_lesson_children_songs, done = 1, total = null, opensPlayAlong = true),
             ),
             needsModuleOne = true,
         ),

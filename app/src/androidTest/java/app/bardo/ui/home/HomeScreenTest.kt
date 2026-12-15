@@ -51,6 +51,7 @@ class HomeScreenTest {
     private val itemsTapped = mutableListOf<HomeMenuItem>()
     private val lessonsOpened = mutableListOf<LessonId>()
     private val chordsOpened = mutableListOf<ChordFamily>()
+    private var playAlongOpened = 0
     private var tunerOpened = 0
     private var lockedTaps = 0
 
@@ -67,6 +68,7 @@ class HomeScreenTest {
                 onSignOut = { signOuts++ },
                 onLesson = { lessonsOpened += it },
                 onChords = { chordsOpened += it },
+                onPlayAlong = { playAlongOpened++ },
                 onTuner = { tunerOpened++ },
                 onLockedModule = { lockedTaps++ },
             )
@@ -165,9 +167,10 @@ class HomeScreenTest {
     }
 
     @Test
-    fun aCardWithoutLessonIsStillOnlyADrawing() {
+    fun theChildrenSongsCardOpensThePlayAlongLessons() {
         showHome("bardo_o_pombo67", parts = allStars)
         rule.onNodeWithText(text(R.string.home_lesson_children_songs)).performScrollTo().performClick()
+        assertEquals(1, playAlongOpened)
         assertEquals(emptyList<LessonId>(), lessonsOpened)
         assertEquals(emptyList<ChordFamily>(), chordsOpened)
     }

@@ -19,6 +19,7 @@ import app.bardo.tutoring.lesson.ChordFamily
  * @param onSignedOut after "Sair": the app goes to "Bem vindo de volta".
  * @param onLesson a card with a lesson was tapped.
  * @param onChords a card of chord lessons ("Acordes menores"…) was tapped.
+ * @param onPlayAlong the "Músicas infantis" card (play-along lessons) was tapped.
  * @param onTuner the "Afinando o violão" card was tapped.
  * @param onAccountDeleted after the TEMPORARY "Excluir conta": back to the start of sign-up.
  * @param onDeleteFailed the account could not be deleted (no internet?).
@@ -30,6 +31,7 @@ fun HomeRoute(
     onSignedOut: () -> Unit,
     onLesson: (LessonId) -> Unit,
     onChords: (ChordFamily) -> Unit,
+    onPlayAlong: () -> Unit,
     onTuner: () -> Unit,
     onAccountDeleted: () -> Unit = {},
     onDeleteFailed: () -> Unit = {},
@@ -75,6 +77,7 @@ fun HomeRoute(
         onDeleteAccount = vm::askDelete,
         onLesson = { vm.closeMenu(); onLesson(it) },
         onChords = { vm.closeMenu(); onChords(it) },
+        onPlayAlong = { vm.closeMenu(); onPlayAlong() },
         onTuner = { vm.closeMenu(); onTuner() },
         onLockedModule = { vm.closeMenu(); onLockedModule() },
     )

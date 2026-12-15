@@ -23,6 +23,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlin.math.abs
 import kotlin.time.TimeSource
 
 /**
@@ -38,22 +39,39 @@ import kotlin.time.TimeSource
  * - **The attempt:** the whole pass is one attempt ([StrumAttempt]), right with 80% of the beats right
  *   and in time. It goes to [recordAttempt] (the learner model, the BKT) when the track ends.
  * - **Pausing** (the screen left) ends the pass without an attempt: a pass in time cannot go on from the middle.
+ * - **Changing chords** (since 2026-12-15, [ChordTrack]): one [ChordStrumListener] per chord of the track
+ *   hears the same sound; a strum counts only from the listener of the chord its beat asks for. At the
+ *   end, each chord of the track gets its own attempt, over its own beats ([StrumAttempt]).
  */
 class TimedStrumController(
-    private val chord: Chord,
+    private val track: ChordTrack,
     private val detector: PitchDetector,
     private val scope: CoroutineScope,
     private val recordAttempt: suspend (ChordAttempt) -> MasteryLevel?,
     private val clock: () -> Double = monotonicSeconds(),
     private val timeMillis: () -> Long = ::currentTimeMillis,
 ) {
-    private val guard = newGuard()
+    /** One chord all along, on the beat of [PlayAlong]: the "Tocar junto" of a guided chord lesson. */
+    constructor(
+        chord: Chord,
+        detector: PitchDetector,
+        scope: CoroutineScope,
+        recordAttempt: suspend (ChordAttempt) -> MasteryLevel?,
+        clock: () -> Double = monotonicSeconds(),
+        timeMillis: () -> Long = ::currentTimeMillis,
+    ) : this(ChordTrack.single(chord), detector, scope, recordAttempt, clock, timeMillis)
 
-    val beatSeconds: Double = PlayAlong.BEAT_MILLIS / 1000.0
-    private val countInBeats = PlayAlong.COUNT_IN_BARS * PlayAlong.BEATS_PER_BAR
+    private val guard = newGuard()
+    private val beatChords = track.beatChords
+
+    val beatSeconds: Double = track.beatSeconds
+    val beatsPerMinute: Int = track.beatsPerMinute
 
     /** When each beat that asks for a strum comes, in seconds since the track started. */
-    val strumBeatSeconds: List<Double> = (countInBeats until PlayAlong.TOTAL_BEATS).map { it * beatSeconds }
+    val strumBeatSeconds: List<Double> = track.strumBeatSeconds
+
+    /** When each beat to get ready comes, in seconds since the track started. */
+    val countInSeconds: List<Double> = track.countInSeconds
 
     /** When the track is over: the last beat, plus the time its check takes to arrive. */
     val endSeconds: Double = strumBeatSeconds.last() + StrumTiming.TOLERANCE_SECONDS + StrumTiming.RESULT_DELAY_SECONDS + 0.1
@@ -109,7 +127,7 @@ class TimedStrumController(
 
     /** Hears the microphone for one pass; anything from an older pass is ignored. */
     private inner class Listener(private val passNumber: Int) : PitchDetector.Listener {
-        private val strums = ChordStrumListener(chord) { onStrum(passNumber, it) }
+        private val strums = track.chords.map { chord -> ChordStrumListener(chord) { onStrum(passNumber, chord, it) } }
         private var heard = 0L
         private var soundOffset = Double.POSITIVE_INFINITY
 
@@ -122,7 +140,7 @@ class TimedStrumController(
                 heard += count
                 soundOffset = minOf(soundOffset, clock() - heard.toDouble() / sampleRate)
             }
-            strums.onSamples(samples, count, sampleRate)
+            strums.forEach { it.onSamples(samples, count, sampleRate) }
         }
 
         /** When the sound [atSeconds] into the microphone stream was heard, on the app's clock. */
@@ -130,11 +148,15 @@ class TimedStrumController(
 
         override fun onError(error: MicrophoneError) = onMicError(passNumber, error)
 
-        private fun onStrum(passNumber: Int, strum: Strum) {
+        private fun onStrum(passNumber: Int, chord: Chord, strum: Strum) {
             guard.guarded {
                 val start = startedAt
                 if (pass != passNumber || start == null || _state.value.phase != TimedStrumState.Phase.PLAYING) return
-                val beat = scorer.strum(heardAt(strum.atSeconds) - start, strum.check) ?: return
+                val at = heardAt(strum.atSeconds) - start
+                // Every listener hears this strum: only the one of the chord the beat asks for counts.
+                val nearest = strumBeatSeconds.indices.minByOrNull { abs(strumBeatSeconds[it] - at) } ?: return
+                if (beatChords[nearest].id != chord.id) return
+                val beat = scorer.strum(at, strum.check) ?: return
                 _state.update { it.copy(beats = scorer.beats, lastBeat = beat) }
             }
         }
@@ -154,25 +176,46 @@ class TimedStrumController(
 
     private fun finish() {
         stopPlaying(cancelTicker = false)
-        val strums = StrumAttempt(beats = strumBeatSeconds.size, onTimeAndRight = scorer.onTimeAndRight)
-        val attempt = ChordAttempt(chordId = chord.id, strings = emptyList(), timestampMillis = timeMillis(), strums = strums)
+        val beats = scorer.beats
+        val whole = StrumAttempt(beats = beats.size, onTimeAndRight = scorer.onTimeAndRight)
+        // One attempt per chord of the track, over the beats of that chord (decided on 2026-12-15).
+        val attempts = track.chords.map { chord ->
+            val mine = beats.indices.filter { beatChords[it].id == chord.id }
+            val strums = StrumAttempt(beats = mine.size, onTimeAndRight = mine.count { beats[it] == BeatResult.RIGHT })
+            chord to ChordAttempt(chordId = chord.id, strings = emptyList(), timestampMillis = timeMillis(), strums = strums)
+        }
+        val perChord = if (attempts.size == 1) emptyList() else attempts.map { (chord, attempt) ->
+            val strums = attempt.strums!!
+            TimedStrumState.ChordSummary(chord.symbol, strums.onTimeAndRight, strums.beats, strums.isCorrect, level = null)
+        }
         _state.update {
             it.copy(
                 phase = TimedStrumState.Phase.FINISHED,
-                beats = scorer.beats,
+                beats = beats,
                 levelDb = null,
-                summary = TimedStrumState.Summary(strums.onTimeAndRight, strums.beats, strums.isCorrect, level = null),
+                summary = TimedStrumState.Summary(whole.onTimeAndRight, whole.beats, whole.isCorrect, level = null, perChord = perChord),
             )
         }
         scope.launch {
-            val level = try {
-                recordAttempt(attempt)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                null // the summary still shows
+            val levels = attempts.map { (_, attempt) ->
+                try {
+                    recordAttempt(attempt)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    null // the summary still shows
+                }
             }
-            _state.update { s -> s.copy(summary = s.summary?.copy(level = level)) }
+            _state.update { s ->
+                s.copy(
+                    summary = s.summary?.let { summary ->
+                        summary.copy(
+                            level = levels.first(),
+                            perChord = summary.perChord.mapIndexed { i, c -> c.copy(level = levels[i]) },
+                        )
+                    },
+                )
+            }
         }
     }
 
@@ -196,7 +239,8 @@ class TimedStrumController(
     private fun newScorer() = StrumScorer(strumBeatSeconds, beatSeconds)
 
     private fun readyState() = TimedStrumState(
-        chordSymbol = chord.symbol,
+        chordSymbol = track.bars.first().symbol,
+        beatChords = beatChords.map { it.symbol },
         phase = TimedStrumState.Phase.READY,
         beats = List(strumBeatSeconds.size) { BeatResult.PENDING },
     )

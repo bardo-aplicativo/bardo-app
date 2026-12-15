@@ -52,6 +52,9 @@ import app.bardo.ui.lesson.LessonRoute
 import app.bardo.ui.parts.PartsRoute
 import app.bardo.ui.practice.GuidedChordLessonRoute
 import app.bardo.ui.chords.ChordListRoute
+import app.bardo.ui.playalong.ChordTrackRoute
+import app.bardo.ui.playalong.PlayAlongListScreen
+import app.bardo.tutoring.lesson.PlayAlongCatalog
 import app.bardo.tutoring.lesson.ChordFamily
 import app.bardo.tutoring.lesson.ChordLessonCatalog
 import app.bardo.ui.tuner.TunerRoute
@@ -379,6 +382,7 @@ fun BardoNavHost(navController: NavHostController = rememberNavController()) {
                     onDeleteFailed = { say { getString(Res.string.delete_account_failed) } },
                     onLockedModule = { say { getString(Res.string.home_module_locked) } },
                     onChords = { family -> navController.navigate(D.chords(family.name)) },
+                    onPlayAlong = { navController.navigate(D.PLAY_ALONG) },
                     onLesson = { lesson ->
                         when (lesson) {
                             // "Partes do violão" opens its tutorials (decided on 2026-12-04).
@@ -403,6 +407,25 @@ fun BardoNavHost(navController: NavHostController = rememberNavController()) {
                         onChord = { navController.navigate(D.chordLesson(it.chord.id)) },
                         onExit = { if (navController.currentDestination?.route == D.CHORDS) navController.popBackStack() },
                     )
+                } else {
+                    LaunchedEffect(Unit) { navController.popBackStack() }
+                }
+            }
+
+            composable(D.PLAY_ALONG) {
+                PlayAlongListScreen(
+                    onChordTrack = { navController.navigate(D.chordTrack(it.id)) },
+                    onExit = { if (navController.currentDestination?.route == D.PLAY_ALONG) navController.popBackStack() },
+                )
+            }
+
+            composable(
+                D.CHORD_TRACK,
+                arguments = listOf(navArgument(D.CHORD_TRACK_ARG_ID) { type = NavType.StringType }),
+            ) { entry ->
+                val track = entry.savedStateHandle.get<String>(D.CHORD_TRACK_ARG_ID)?.let(PlayAlongCatalog::chordTrack)
+                if (track != null) {
+                    ChordTrackRoute(track, onExit = { navController.popBackStack() })
                 } else {
                     LaunchedEffect(Unit) { navController.popBackStack() }
                 }

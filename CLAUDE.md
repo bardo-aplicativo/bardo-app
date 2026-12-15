@@ -88,6 +88,8 @@ o aluno monta o acorde, toca as cordas uma a uma e o app confere cada uma.
 | Valores provisórios | Nota fora do acorde até `20` dB abaixo do pico mais alto; corda soou se a nota está até `35` dB abaixo; pico precisa se destacar `12` dB do som em volta; toque novo com subida de `6` dB. Trocar pelos medidos com gravações de violão de verdade. |
 | `⏳ PENDENTE` | O que conta como tentativa no BKT numa aula com tempo (seção 5), a tolerância de tempo (quanto antes ou depois da batida ainda vale) e o atraso do microfone de cada celular. Até decidir, a detecção do acorde inteiro **não entra no BKT** e nenhuma tela a usa. |
 
+**Revisto em 2026-12-15**, a pedido da equipe: o "Tocar junto" também **troca de acorde no tempo**, de compasso em compasso (`ChordTrack`, faixas em `PlayAlongCatalog`), aberto pelo card **"Músicas infantis"** (`PlayAlongListScreen`). Sem mudar a detecção: um `ChordStrumListener` por acorde da faixa ouve o mesmo som, e cada batida só aceita o resultado do acorde que ela pede. Cada acorde da faixa ganha a própria tentativa no BKT (seção 5). As faixas são exercícios provisórios (dois compassos de cada acorde, 60 tempos por minuto) até a equipe escolher músicas.
+
 Detalhes da decisão e lista de telas: `docs/decisao-corda-por-corda.md`.
 
 ---
@@ -141,6 +143,7 @@ O que conta como tentativa:
 - **Erro:** qualquer outra coisa.
 - "Refazer só as erradas" **não conta** como tentativa.
 - **Na aula com tempo** (decidido em 2026-12-09, seção 3): a passada inteira pelos 16 tempos é **uma tentativa**. **Acerto:** pelo menos 80% dos tempos com o acorde certo e dentro de 0,15 s da batida (`StrumAttempt.MIN_PERCENT`). **Erro:** qualquer outra coisa. Parar no meio não conta. A tentativa é gravada sem resultados por corda.
+- **No "Tocar junto" que troca de acorde** (decidido em 2026-12-15): a passada gera **uma tentativa para cada acorde** da faixa, contando só os tempos daquele acorde, com a mesma regra dos 80%.
 
 Atualização após cada tentativa (não alterar sem aprovação, ver seção 7):
 
@@ -512,7 +515,7 @@ Implementado em 2026-12-01, a partir do Figma ("home", nó 656:618, e "Menu hamb
 | "Olá, <nome>!" | O nome de usuário da conta que entrou, guardado no celular pelo login (`KnownAccountStore`). |
 | Cards | Decidido em 2026-12-01: **iguais ao Figma**, 7 cards em 3 módulos (`app.bardo.ui.home.HomeCatalog`). Desde 2026-12-04, o card **"Partes do violão"** mostra as estrelas e o "0/3" do próprio aluno (seção 15); nos outros, os números e as estrelas ainda não vêm do progresso. |
 | Módulos trancados | Decidido em 2026-12-04: os **Módulos 2 e 3** ficam cinza, com um cadeado, até o aluno ter as **3 estrelas de "Partes do violão"**. Tocar num card deles mostra "Conclua o Módulo 1 (as 3 estrelas de Partes do violão) para abrir este módulo.". Os cards do Módulo 1 ficam sempre abertos. |
-| Cards que abrem algo | Decidido em 2026-12-01: **"Afinando o violão"** abre o **afinador** (seção 14), **"Partes do violão"** abre os **tutoriais de Partes do violão** (desde 2026-12-04, seção 15; antes abria a aula 1), **"Cordas, casas e dedos"** abre a **aula 2**. Desde 2026-12-15, **"Acordes menores"**, **"Acordes maiores"** e **"Acordes com sétima"** abrem a lista dos acordes do card (seção 11, "Aulas de outros acordes"); o Mi menor (aula 3) é o primeiro dos menores. "Músicas infantis" continua só desenho. |
+| Cards que abrem algo | Decidido em 2026-12-01: **"Afinando o violão"** abre o **afinador** (seção 14), **"Partes do violão"** abre os **tutoriais de Partes do violão** (desde 2026-12-04, seção 15; antes abria a aula 1), **"Cordas, casas e dedos"** abre a **aula 2**. Desde 2026-12-15, **"Acordes menores"**, **"Acordes maiores"** e **"Acordes com sétima"** abrem a lista dos acordes do card (seção 11, "Aulas de outros acordes"); o Mi menor (aula 3) é o primeiro dos menores. "Músicas infantis" abre o **Tocar junto** em rolagem lateral (seção 3, revisão de 2026-12-15). |
 | Fotos dos cards | Desde 2026-12-05, os 3 cards do Módulo 1 têm as fotos mandadas pela equipe (`img_card_tuning`, `img_card_guitar_parts`, `img_card_strings_frets`, em `res/drawable-nodpi`, cortadas no formato do card). Os cards dos Módulos 2 e 3 continuam com a cabeça do Pombo. **Falta registrar de onde vêm as fotos** (licença, seção 4). |
 | Menu | As três linhas, no canto superior esquerdo, abrem o menu deslizando da esquerda, com um escurecimento sutil atrás; tocar nelas de novo, fora do menu ou no Voltar do celular fecha. |
 | Ícones do menu | Adicionados em 2026-12-04, do Figma ("Ícones e botões de navegação"): diapasão em "Afinador" (`ic_tuner`, nó 846:684), livro com nota em "Biblioteca" (`ic_library`, nó 846:579) e o símbolo do Bardo em "Perguntas frequentes" (`ic_faq`, nó 846:303). Mesmo cinza claro dos ícones de "Minha conta" e "Sair". |

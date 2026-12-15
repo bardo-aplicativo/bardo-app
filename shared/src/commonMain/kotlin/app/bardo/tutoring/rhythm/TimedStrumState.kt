@@ -6,6 +6,8 @@ import app.bardo.tutoring.MasteryLevel
 /**
  * What the lesson that scrolls sideways shows ([TimedStrumController]).
  *
+ * @property chordSymbol the chord of the first bar.
+ * @property beatChords the chord of each beat that asks for a strum (empty in older states: [chordSymbol] all along).
  * @property beats one result per beat that asks for a strum, in order.
  * @property lastBeat the beat the last strum went to, for the big feedback; null before the first.
  * @property levelDb the microphone volume, for the bar; null with the microphone closed.
@@ -13,6 +15,7 @@ import app.bardo.tutoring.MasteryLevel
 data class TimedStrumState(
     val chordSymbol: String,
     val phase: Phase,
+    val beatChords: List<String> = emptyList(),
     val beats: List<BeatResult>,
     val lastBeat: Int? = null,
     val levelDb: Double? = null,
@@ -23,7 +26,17 @@ data class TimedStrumState(
 
     /**
      * @property correct whether the pass counts as right for the BKT (StrumAttempt.isCorrect).
-     * @property level the mastery band after this attempt; null while it is being saved, or if saving failed.
+     * @property level the mastery band of the first chord after this attempt; null while it is being saved, or if saving failed.
+     * @property perChord how each chord came out, when the track changes chords; empty with one chord all along.
      */
-    data class Summary(val onTimeAndRight: Int, val beats: Int, val correct: Boolean, val level: MasteryLevel?)
+    data class Summary(
+        val onTimeAndRight: Int,
+        val beats: Int,
+        val correct: Boolean,
+        val level: MasteryLevel?,
+        val perChord: List<ChordSummary> = emptyList(),
+    )
+
+    /** One chord of a track that changes chords: its own attempt for the BKT (decided on 2026-12-15). */
+    data class ChordSummary(val chordSymbol: String, val onTimeAndRight: Int, val beats: Int, val correct: Boolean, val level: MasteryLevel?)
 }

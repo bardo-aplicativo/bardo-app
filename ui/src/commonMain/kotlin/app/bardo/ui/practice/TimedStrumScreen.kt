@@ -1,5 +1,9 @@
 package app.bardo.ui.practice
 
+import app.bardo.ui.components.BackArrowButton
+
+import app.bardo.ui.components.MasteryBandLabel
+
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -73,6 +77,7 @@ import kotlin.math.floor
 fun TimedStrumRoute(
     onDone: () -> Unit,
     onExit: () -> Unit,
+    trackTitle: String? = null,
     vm: TimedStrumViewModel = viewModel(factory = TimedStrumViewModel.Factory),
 ) {
     val mic = rememberMicrophoneAccess(askAtOnce = false)
@@ -89,6 +94,9 @@ fun TimedStrumRoute(
     TimedStrumScreen(
         state = state,
         strumBeatSeconds = vm.strumBeatSeconds,
+        countInSeconds = vm.countInSeconds,
+        beatsPerMinute = vm.beatsPerMinute,
+        trackTitle = trackTitle,
         songSeconds = vm::songSeconds,
         hasMic = mic.granted,
         micDenied = mic.denied,
@@ -109,6 +117,9 @@ fun TimedStrumRoute(
 fun TimedStrumScreen(
     state: TimedStrumState,
     strumBeatSeconds: List<Double>,
+    countInSeconds: List<Double> = defaultCountIn,
+    beatsPerMinute: Int = PlayAlong.BEATS_PER_MINUTE,
+    trackTitle: String? = null,
     songSeconds: () -> Double?,
     hasMic: Boolean,
     micDenied: Boolean,
@@ -133,15 +144,19 @@ fun TimedStrumScreen(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            LessonTitleRow(onExit)
+            if (trackTitle == null) LessonTitleRow(onExit) else TitleRow(trackTitle, onExit)
+            val changesChords = state.beatChords.distinct().size > 1
             StrumLane(
                 chordSymbol = state.chordSymbol,
+                beatChords = state.beatChords,
                 beats = state.beats,
                 strumBeatSeconds = strumBeatSeconds,
+                countIn = countInSeconds,
                 now = now ?: 0.0,
                 volume = volumeFraction(state.levelDb),
                 showChords = state.phase != TimedStrumState.Phase.FINISHED,
-                description = stringResource(Res.string.timed_strum_lane_description, state.chordSymbol),
+                description = if (changesChords) stringResource(Res.string.timed_track_lane_description, state.beatChords.distinct().joinToString(", "))
+                else stringResource(Res.string.timed_strum_lane_description, state.chordSymbol),
                 modifier = Modifier.fillMaxWidth().height(140.dp),
             )
             BeatResultsRow(state.beats)
@@ -149,11 +164,15 @@ fun TimedStrumScreen(
             when {
                 state.phase == TimedStrumState.Phase.FINISHED && summary != null -> TimedStrumSummary(summary, state.chordSymbol, onTryAgain, onDone)
                 state.phase == TimedStrumState.Phase.PLAYING -> {
-                    Text(headline(state, now), style = MaterialTheme.typography.titleLarge)
+                    Text(headline(state, now, countInSeconds.size, 60_000L / beatsPerMinute), style = MaterialTheme.typography.titleLarge)
                     OutlinedButton(onClick = onStop) { Text(stringResource(Res.string.timed_strum_stop), color = colors.onTertiary) }
                 }
                 else -> {
-                    Text(stringResource(Res.string.timed_strum_body, chordName(LocalChordLesson.current.chord), PlayAlong.BEATS_PER_MINUTE), style = MaterialTheme.typography.bodyLarge)
+                    Text(
+                        if (changesChords) stringResource(Res.string.timed_track_body, beatsPerMinute)
+                        else stringResource(Res.string.timed_strum_body, chordName(LocalChordLesson.current.chord), beatsPerMinute),
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
                     Text(stringResource(Res.string.timed_strum_evaluated), style = MaterialTheme.typography.bodyMedium, color = colors.inverseOnSurface)
                     val micError = state.micError // a local copy: the state comes from the shared module
                     when {
@@ -172,9 +191,8 @@ fun TimedStrumScreen(
 
 /** What to say while playing: the count to get ready, then how the last beat came out. */
 @Composable
-private fun headline(state: TimedStrumState, now: Double?): String {
-    val countInBeats = PlayAlong.COUNT_IN_BARS * PlayAlong.BEATS_PER_BAR
-    val beat = now?.let { floor(it * 1000 / PlayAlong.BEAT_MILLIS).toInt() } ?: 0
+private fun headline(state: TimedStrumState, now: Double?, countInBeats: Int, beatMillis: Long): String {
+    val beat = now?.let { floor(it * 1000 / beatMillis).toInt() } ?: 0
     if (beat < countInBeats) return stringResource(Res.string.timed_strum_count_in, beat.coerceAtLeast(0) + 1)
     val last = state.beats.indexOfLast { it != BeatResult.PENDING }
     return stringResource(
@@ -203,7 +221,17 @@ private fun TimedStrumSummary(summary: TimedStrumState.Summary, chordSymbol: Str
         else stringResource(Res.string.timed_strum_summary_wrong, StrumAttempt.MIN_PERCENT),
         style = MaterialTheme.typography.bodyLarge,
     )
-    summary.level?.let { MasteryGauge(it, chordSymbol) }
+    if (summary.perChord.isEmpty()) {
+        summary.level?.let { MasteryGauge(it, chordSymbol) }
+    } else {
+        // A track that changes chords: each chord is its own attempt (decided on 2026-12-15).
+        summary.perChord.forEach { chord ->
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(Res.string.timed_track_chord_result, chord.chordSymbol, chord.onTimeAndRight, chord.beats), style = MaterialTheme.typography.bodyLarge)
+                chord.level?.let { MasteryBandLabel(it) }
+            }
+        }
+    }
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Button(
             onClick = onTryAgain,
@@ -221,8 +249,10 @@ private fun TimedStrumSummary(summary: TimedStrumState.Summary, chordSymbol: Str
 @Composable
 private fun StrumLane(
     chordSymbol: String,
+    beatChords: List<String>,
     beats: List<BeatResult>,
     strumBeatSeconds: List<Double>,
+    countIn: List<Double>,
     now: Double,
     volume: Float,
     showChords: Boolean,
@@ -230,7 +260,6 @@ private fun StrumLane(
     modifier: Modifier = Modifier,
 ) {
     val measurer = rememberTextMeasurer()
-    val countIn = (0 until PlayAlong.COUNT_IN_BARS * PlayAlong.BEATS_PER_BAR).map { it * PlayAlong.BEAT_MILLIS / 1000.0 }
     val chordStyle = TextStyle(color = FretboardColors.onFinger, fontSize = 18.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
     val countStyle = TextStyle(color = FretboardColors.onFinger, fontSize = 14.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
     Canvas(modifier.semantics { contentDescription = description }) {
@@ -256,8 +285,9 @@ private fun StrumLane(
             drawText(label, topLeft = Offset(cx - label.size.width / 2f, size.height / 2 - label.size.height / 2f))
         }
         val card = Size(46.dp.toPx(), size.height * 0.62f)
-        val label = measurer.measure(chordSymbol, chordStyle)
+        val labels = (beatChords.ifEmpty { listOf(chordSymbol) }).distinct().associateWith { measurer.measure(it, chordStyle) }
         strumBeatSeconds.forEachIndexed { i, t ->
+            val label = labels.getValue(beatChords.getOrNull(i) ?: chordSymbol)
             val cx = x(t)
             if (cx < -card.width || cx > size.width + card.width) return@forEachIndexed
             val color = beatColor(beats.getOrNull(i) ?: BeatResult.PENDING)
@@ -289,6 +319,23 @@ private fun yellow() = ButtonDefaults.buttonColors(containerColor = MaterialThem
 
 /** Volume: from silence (−60 dB) to loud (0 dB), for the thickness of the line. Presentation only. */
 private fun volumeFraction(levelDb: Double?): Float = (((levelDb ?: -60.0) + 60.0) / 60.0).coerceIn(0.0, 1.0).toFloat()
+
+/** The bar to get ready of [PlayAlong]. */
+private val defaultCountIn: List<Double> = (0 until PlayAlong.COUNT_IN_BARS * PlayAlong.BEATS_PER_BAR).map { it * PlayAlong.BEAT_MILLIS / 1000.0 }
+
+/** The back arrow and the name of a play-along track. */
+@Composable
+private fun TitleRow(title: String, onExit: () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        BackArrowButton(onClick = onExit)
+        Text(
+            title,
+            style = MaterialTheme.typography.headlineSmall,
+            color = MaterialTheme.colorScheme.inverseOnSurface,
+            modifier = Modifier.padding(start = 12.dp),
+        )
+    }
+}
 
 /** Where the line is, as a part of the width from the left. */
 private const val HIT_LINE = 0.18f

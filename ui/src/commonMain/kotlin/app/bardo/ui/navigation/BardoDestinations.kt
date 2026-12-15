@@ -46,6 +46,12 @@ object BardoDestinations {
     const val CHORD_LESSON = "chord-lesson/{$CHORD_LESSON_ARG_ID}"
     fun chordLesson(chordId: String) = "chord-lesson/${encodeRouteArgument(chordId)}"
 
+    /** The play-along lessons ("Músicas infantis" card, 2026-12-15) and one track that changes chords, by id. */
+    const val PLAY_ALONG = "play-along"
+    const val CHORD_TRACK_ARG_ID = "track"
+    const val CHORD_TRACK = "play-along/chords/{$CHORD_TRACK_ARG_ID}"
+    fun chordTrack(id: String) = "play-along/chords/${encodeRouteArgument(id)}"
+
     /** The tuner: the "Afinando o violão" card and "Afinador" in the menu (CLAUDE.md, section 14). */
     const val TUNER = "tuner"
 

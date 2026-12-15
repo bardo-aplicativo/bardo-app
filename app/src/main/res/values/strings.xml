@@ -237,6 +237,9 @@
     <string name="timed_strum_summary">%1$d de %2$d batidas certas e no tempo.</string>
     <string name="timed_strum_summary_correct">Você tocou o acorde no tempo. Muito bem!</string>
     <string name="timed_strum_summary_wrong">Para valer, acerte %1$d%% das batidas. Tente de novo, sem pressa.</string>
+    <string name="timed_track_body">Os acordes vêm andando pelo braço do violão. Toque cada um inteiro, para baixo, quando chegar na linha amarela, e troque de acorde quando o nome mudar: %1$d tempos por minuto.</string>
+    <string name="timed_track_lane_description">Braço do violão com os acordes %1$s vindo até a linha amarela</string>
+    <string name="timed_track_chord_result">%1$s: %2$d de %3$d batidas certas e no tempo</string>
     <string name="timed_strum_lane_description">Braço do violão com o acorde %1$s vindo até a linha amarela</string>
     <string name="guided_summary_title">O que você aprendeu</string>
     <string name="guided_summary_item_fingers">Montar o %1$s: %2$s.</string>
@@ -265,6 +268,10 @@
     <string name="chord_name_d_seven">Ré com sétima</string>
     <string name="chord_name_g_seven">Sol com sétima</string>
     <string name="chord_name_b_seven">Si com sétima</string>
+    <string name="play_along_title">Tocar junto</string>
+    <string name="play_along_intro">Os acordes e as notas vêm andando pelo braço do violão até a linha amarela. Toque quando chegarem, no tempo.</string>
+    <string name="play_along_chords_section">Trocando de acorde</string>
+    <string name="play_along_open">Tocar junto: %1$s</string>
     <string name="chord_list_intro">Escolha um acorde. Cada um é uma aula: ver, montar, tocar corda por corda e tocar junto.</string>
     <string name="chord_list_not_started">Ainda não praticado</string>
     <string name="chord_list_open">Abrir a aula do %1$s</string>

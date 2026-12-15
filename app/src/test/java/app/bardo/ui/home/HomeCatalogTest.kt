@@ -1,6 +1,7 @@
 package app.bardo.ui.home
 
 import app.bardo.ui.resources.Res
+import app.bardo.ui.resources.home_lesson_children_songs
 import app.bardo.ui.resources.home_lesson_major_chords
 import app.bardo.ui.resources.home_lesson_minor_chords
 import app.bardo.ui.resources.home_lesson_seventh_chords
@@ -47,5 +48,10 @@ class HomeCatalogTest {
     @Test
     fun `the Figma still has 7 cards`() {
         assertEquals(7, cards.size)
+    }
+
+    @Test
+    fun `only the children songs card opens the play-along lessons`() {
+        assertEquals(listOf(Res.string.home_lesson_children_songs), cards.filter { it.opensPlayAlong }.map { it.title })
     }
 }
