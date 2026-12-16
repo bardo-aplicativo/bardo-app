@@ -1,5 +1,13 @@
 package app.bardo.ui.playalong
 
+import app.bardo.tutoring.rhythm.MelodySpeed
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.animation.core.withInfiniteAnimationFrameNanos
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -87,10 +95,21 @@ import kotlin.math.floor
  * recorded. The microphone closes when the screen leaves or goes to the background.
  */
 @Composable
-fun MelodyRoute(
+fun MelodyRoute(track: MelodyTrack, onExit: () -> Unit) {
+    // The chosen speed makes a new pass with the melody at that tempo.
+    var speed by rememberSaveable { mutableStateOf(MelodySpeed.NORMAL) }
+    val timed = remember(track, speed) { speed.apply(track) }
+    val vm: MelodyViewModel = viewModel(key = "melody-${track.id}-${speed.name}", factory = MelodyViewModel.factory(timed))
+    MelodyRoute(timed, onExit, vm, speed, onSpeed = { speed = it })
+}
+
+@Composable
+private fun MelodyRoute(
     track: MelodyTrack,
     onExit: () -> Unit,
-    vm: MelodyViewModel = viewModel(key = "melody-${track.id}", factory = MelodyViewModel.factory(track)),
+    vm: MelodyViewModel,
+    speed: MelodySpeed,
+    onSpeed: (MelodySpeed) -> Unit,
 ) {
     LockToLandscape()
     val mic = rememberMicrophoneAccess(askAtOnce = false)
@@ -118,6 +137,8 @@ fun MelodyRoute(
         onAllowMic = { mic.ask() },
         onStart = vm::start,
         onStop = vm::pause,
+        speed = speed,
+        onSpeed = onSpeed,
         onTryAgain = vm::reset,
         onExit = onExit,
     )
@@ -140,6 +161,8 @@ fun MelodyScreen(
     onStop: () -> Unit,
     onTryAgain: () -> Unit,
     onExit: () -> Unit,
+    speed: MelodySpeed? = null,
+    onSpeed: (MelodySpeed) -> Unit = {},
 ) {
     val colors = MaterialTheme.colorScheme
     var now by remember { mutableStateOf<Double?>(null) }
@@ -212,6 +235,7 @@ fun MelodyScreen(
                         TomHead(TomMood.CALM, Modifier.size(80.dp))
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Text(stringResource(Res.string.melody_body, track.beatsPerMinute), style = MaterialTheme.typography.bodyLarge)
+                            speed?.let { SpeedChooser(it, onSpeed) }
                             PlayAlongLegend()
                             Text(stringResource(Res.string.melody_not_in_bkt), style = MaterialTheme.typography.bodyMedium, color = colors.inverseOnSurface)
                             val micError = state.micError
@@ -263,3 +287,35 @@ private fun nextNote(track: MelodyTrack, names: List<String>, noteSeconds: List<
 
 @Composable
 private fun yellow() = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary, contentColor = MaterialTheme.colorScheme.onSecondary)
+
+/** "Velocidade": devagar, normal or rápido, as three toggle chips (each at least 48 dp tall). */
+@Composable
+private fun SpeedChooser(speed: MelodySpeed, onSpeed: (MelodySpeed) -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(stringResource(Res.string.melody_speed), style = MaterialTheme.typography.titleSmall)
+        Row(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            MelodySpeed.entries.forEach { option ->
+                val chosen = option == speed
+                val label = stringResource(
+                    when (option) {
+                        MelodySpeed.SLOW -> Res.string.melody_speed_slow
+                        MelodySpeed.NORMAL -> Res.string.melody_speed_normal
+                        MelodySpeed.FAST -> Res.string.melody_speed_fast
+                    },
+                )
+                Text(
+                    label,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = if (chosen) colors.onSecondary else colors.onTertiary,
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .background(if (chosen) colors.secondary else colors.tertiaryContainer, RoundedCornerShape(50))
+                        .selectable(selected = chosen, role = Role.RadioButton, onClick = { onSpeed(option) })
+                        .wrapContentHeight(Alignment.CenterVertically)
+                        .padding(horizontal = 16.dp),
+                )
+            }
+        }
+    }
+}
