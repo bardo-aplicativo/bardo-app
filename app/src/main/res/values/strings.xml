@@ -168,6 +168,8 @@
 
     <!-- Lesson 3 as a lesson (Figma "Lição-video" and "Lição concluida", nodes 824:660, 824:689 and 824:1032) -->
         <string name="lesson3_intro_body">Assista ao vídeo e veja como montar o %1$s. Depois, é a sua vez de tocar: o Bardo vai ouvir cada corda.</string>
+    <string name="lesson_intro_youtube_search">Ver vídeos deste acorde no YouTube</string>
+    <string name="lesson_intro_youtube_query">acorde %1$s violão iniciante</string>
     <string name="lesson_intro_body_no_video">Veja no braço do violão como montar o %1$s. Depois, é a sua vez de tocar: o Bardo vai ouvir cada corda.</string>
     <string name="lesson3_go_to_practice">Ir para a prática</string>
     <string name="lesson3_ready_title">Agora vamos para a prática?</string>

@@ -23,6 +23,25 @@ object YouTubeEmbed {
         return "https://www.youtube.com/watch?v=$videoId"
     }
 
+    /**
+     * YouTube's search for [query], opened outside the app: for a chord lesson whose video the team
+     * has not chosen yet, so the student still finds a video of the chord.
+     */
+    fun searchUrl(query: String): String = "https://www.youtube.com/results?search_query=" + encodeQuery(query)
+
+    /** Percent-encodes [text] as UTF-8 for a URL query; spaces become "+". */
+    internal fun encodeQuery(text: String): String = buildString {
+        text.encodeToByteArray().forEach { byte ->
+            val b = byte.toInt() and 0xFF
+            val c = b.toChar()
+            when {
+                c in 'A'..'Z' || c in 'a'..'z' || c in '0'..'9' || c in "-_.~" -> append(c)
+                c == ' ' -> append('+')
+                else -> append('%').append("0123456789ABCDEF"[b shr 4]).append("0123456789ABCDEF"[b and 0xF])
+            }
+        }
+    }
+
     /** The player address: no related videos from other channels at the end, plays in the page, no full screen. */
     fun playerUrl(videoId: String): String {
         require(isValidId(videoId)) { "Not a YouTube video id: $videoId" }

@@ -62,5 +62,13 @@ class YouTubeEmbedTest {
         val page = YouTubeEmbed.segmentHtml("k7fqfSOpZgA", 0.0, 0.5, startSeconds = 10, endSeconds = 95)
         assertTrue(page.contains("var START_S = 10, END_S = 95;"))
     }
-}
 
+    @Test
+    fun `the search for a chord keeps accents and spaces safe in the address`() {
+        assertEquals(
+            "https://www.youtube.com/results?search_query=acorde+L%C3%A1+menor+viol%C3%A3o+iniciante",
+            YouTubeEmbed.searchUrl("acorde Lá menor violão iniciante"),
+        )
+        assertEquals("https://www.youtube.com/results?search_query=a%26b%3Fc", YouTubeEmbed.searchUrl("a&b?c"))
+    }
+}

@@ -39,6 +39,9 @@ import app.bardo.ui.components.AdaptivePanes
 import app.bardo.ui.components.BackArrowButton
 import app.bardo.ui.components.BardoPrimaryButton
 import app.bardo.ui.components.YouTubeVideoPlayer
+import app.bardo.ui.components.YouTubeEmbed
+import app.bardo.ui.components.BardoSecondaryButton
+import androidx.compose.ui.platform.LocalUriHandler
 
 /**
  * A guided chord lesson opens with the chord's video (lesson 3: Mi menor; without a video, the chord on the neck) (Figma "Lição-video", node 824:660). "Ir para a prática"
@@ -83,6 +86,15 @@ fun Lesson3IntroScreen(askingToPractice: Boolean, onGoToPractice: () -> Unit, on
                 end = {
                     Text(stringResource(if (lesson.video == null) Res.string.lesson_intro_body_no_video else Res.string.lesson3_intro_body, chordName(lesson.chord)), style = MaterialTheme.typography.bodyLarge)
                     BardoPrimaryButton(text = stringResource(Res.string.lesson3_go_to_practice), onClick = onGoToPractice)
+                    if (lesson.video == null) {
+                        // No video chosen for this chord yet: YouTube's search for it, outside the app.
+                        val uriHandler = LocalUriHandler.current
+                        val query = stringResource(Res.string.lesson_intro_youtube_query, chordName(lesson.chord))
+                        BardoSecondaryButton(
+                            text = stringResource(Res.string.lesson_intro_youtube_search),
+                            onClick = { runCatching { uriHandler.openUri(YouTubeEmbed.searchUrl(query)) } },
+                        )
+                    }
                 },
             )
             AnimatedVisibility(
