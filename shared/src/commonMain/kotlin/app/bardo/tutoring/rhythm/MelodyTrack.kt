@@ -1,0 +1,51 @@
+package app.bardo.tutoring.rhythm
+
+import app.bardo.domain.NoteMapper
+import app.bardo.domain.StringTarget
+import app.bardo.tutoring.lesson.PlayAlong
+
+/**
+ * A melody to play along, scrolling sideways (decided on 2026-12-15): one note at a time, each on its
+ * string and fret, coming to the yellow line on its beat. Evaluated (the note and the time), but
+ * **outside the BKT**: the skill in the BKT is the chord (CLAUDE.md, section 5), decided by the team on 2026-12-15.
+ *
+ * @property notes the notes in order, each with how many beats it lasts.
+ */
+data class MelodyTrack(
+    val id: String,
+    val notes: List<MelodyNote>,
+    val beatsPerMinute: Int = PlayAlong.BEATS_PER_MINUTE,
+    val beatsPerBar: Int = PlayAlong.BEATS_PER_BAR,
+    val countInBars: Int = PlayAlong.COUNT_IN_BARS,
+) {
+    init {
+        require(notes.isNotEmpty()) { "a melody has at least one note" }
+    }
+
+    /** One note: where to play it and how many beats it lasts. */
+    data class MelodyNote(val target: StringTarget.Play, val beats: Double = 1.0) {
+        init {
+            require(beats > 0)
+        }
+    }
+
+    val beatSeconds: Double get() = 60.0 / beatsPerMinute
+    val countInBeats: Int get() = countInBars * beatsPerBar
+
+    /** When each note comes, in seconds since the track started. */
+    val noteSeconds: List<Double>
+        get() {
+            var beat = countInBeats.toDouble()
+            return notes.map { note -> (beat * beatSeconds).also { beat += note.beats } }
+        }
+
+    /** When each beat to get ready comes, in seconds since the track started. */
+    val countInSeconds: List<Double> get() = (0 until countInBeats).map { it * beatSeconds }
+
+    /** The name of each note in Portuguese ("Mi", "Fá#"), for the screen. */
+    val noteNames: List<String>
+        get() = notes.map { NoteMapper.fromFrequency(it.target.expectedFrequencyHz)?.solfege ?: it.target.string.openNote }
+
+    /** The shortest note, in seconds: a pluck counts for the nearest note if it is less than half of this away. */
+    val shortestNoteSeconds: Double get() = notes.minOf { it.beats } * beatSeconds
+}

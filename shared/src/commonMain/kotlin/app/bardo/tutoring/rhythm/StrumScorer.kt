@@ -4,7 +4,7 @@ import app.bardo.domain.audio.StrumCheck
 import kotlin.math.abs
 
 /**
- * Matches the strums the student played with the beats that asked for one (decided in 2026-12-09,
+ * Matches the strums (or, since 2026-12-15, the notes of a melody) the student played with the beats that asked for one (decided in 2026-12-09,
  * CLAUDE.md, section 3). Times are in seconds since the track started.
  *
  * - A strum goes to the nearest beat that asked for one, if it is less than half a beat away.
@@ -33,7 +33,13 @@ class StrumScorer(
     val done: Boolean get() = results.none { it == BeatResult.PENDING }
 
     /** A strum at [atSeconds] that came out as [check]. Returns the beat it went to, or null. */
-    fun strum(atSeconds: Double, check: StrumCheck): Int? {
+    fun strum(atSeconds: Double, check: StrumCheck): Int? = play(atSeconds, right = check == StrumCheck.Correct)
+
+    /**
+     * Something played at [atSeconds]: a strum, or a note of a melody (since 2026-12-15), [right] when
+     * it was what the beat asked for. Returns the beat it went to, or null.
+     */
+    fun play(atSeconds: Double, right: Boolean): Int? {
         val nearest = beatTimes.indices.minByOrNull { abs(beatTimes[it] - atSeconds) } ?: return null
         val offset = atSeconds - beatTimes[nearest]
         if (abs(offset) >= beatSeconds / 2) return null
@@ -42,7 +48,7 @@ class StrumScorer(
         results[nearest] = when {
             offset < -tolerance -> BeatResult.EARLY
             offset > tolerance -> BeatResult.LATE
-            check == StrumCheck.Correct -> BeatResult.RIGHT
+            right -> BeatResult.RIGHT
             else -> BeatResult.WRONG_CHORD
         }
         return nearest

@@ -1,0 +1,180 @@
+package app.bardo.tutoring.rhythm
+
+import app.bardo.concurrency.guarded
+import app.bardo.concurrency.newGuard
+import app.bardo.domain.audio.MicrophoneError
+import app.bardo.domain.audio.NoteOnset
+import app.bardo.domain.audio.NoteOnsetListener
+import app.bardo.domain.audio.PitchDetector
+import app.bardo.domain.audio.PitchReading
+import app.bardo.domain.audio.StringCheckResult
+import app.bardo.domain.audio.StringChecker
+import app.bardo.learner.StrumAttempt
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+
+/**
+ * A melody that plays along in time, scrolling sideways (decided on 2026-12-15). The notes come along
+ * the strings to the yellow line; the microphone hears each pluck ([NoteOnsetListener]) and
+ * [StrumScorer] matches it to its note, with the same tolerance of time as the chords
+ * ([StrumTiming]). A note is right when [StringChecker] says it is (the same tolerance as a string
+ * of a chord). **Not in the BKT** (decided by the team on 2026-12-15): nothing is recorded.
+ *
+ * The clock works as in [TimedStrumController]: the sound's own time is turned into the track's.
+ */
+class MelodyController(
+    private val track: MelodyTrack,
+    private val detector: PitchDetector,
+    private val scope: CoroutineScope,
+    private val clock: () -> Double = TimedStrumController.monotonicSeconds(),
+) {
+    private val guard = newGuard()
+
+    /** When each note comes, in seconds since the track started. */
+    val noteSeconds: List<Double> = track.noteSeconds
+    val countInSeconds: List<Double> = track.countInSeconds
+    val beatSeconds: Double = track.beatSeconds
+    val beatsPerMinute: Int = track.beatsPerMinute
+
+    /** When the track is over: the last note, plus the time its check takes to arrive. */
+    val endSeconds: Double = noteSeconds.last() + StrumTiming.TOLERANCE_SECONDS + RESULT_DELAY_SECONDS + 0.1
+
+    private val _state = MutableStateFlow(readyState())
+    val state: StateFlow<MelodyState> = _state.asStateFlow()
+
+    private var scorer = newScorer()
+    private var startedAt: Double? = null
+    private var micOn = false
+    private var ticker: Job? = null
+    private var pass = 0
+
+    fun songSeconds(): Double? = guard.guarded { startedAt?.let { clock() - it } }
+
+    /** "Começar": the bar to get ready starts now, and the microphone opens. */
+    fun start() {
+        guard.guarded {
+            if (_state.value.phase == TimedStrumState.Phase.PLAYING) return
+            pass++
+            scorer = newScorer()
+            startedAt = clock()
+            _state.value = readyState().copy(phase = TimedStrumState.Phase.PLAYING)
+            micOn = true
+            detector.start(Listener(pass))
+            val thisPass = pass
+            ticker = scope.launch {
+                while (isActive) {
+                    delay(TimedStrumController.TICK_MILLIS)
+                    if (!tick(thisPass)) break
+                }
+            }
+        }
+    }
+
+    /** The screen left or "Parar": the pass ends with no result. */
+    fun pause() {
+        guard.guarded {
+            if (_state.value.phase != TimedStrumState.Phase.PLAYING) return
+            stopPlaying()
+            _state.value = readyState()
+        }
+    }
+
+    /** "Tentar de novo". */
+    fun reset() {
+        guard.guarded {
+            stopPlaying()
+            _state.value = readyState()
+        }
+    }
+
+    private inner class Listener(private val passNumber: Int) : PitchDetector.Listener {
+        private val onsets = NoteOnsetListener { onNote(it) }
+        private var heard = 0L
+        private var soundOffset = Double.POSITIVE_INFINITY
+
+        override fun onReading(reading: PitchReading) {
+            _state.update { if (it.phase == TimedStrumState.Phase.PLAYING && pass == passNumber) it.copy(levelDb = reading.levelDb) else it }
+        }
+
+        override fun onSamples(samples: FloatArray, count: Int, sampleRate: Int) {
+            guard.guarded {
+                heard += count
+                soundOffset = minOf(soundOffset, clock() - heard.toDouble() / sampleRate)
+            }
+            onsets.onSamples(samples, count, sampleRate)
+        }
+
+        override fun onError(error: MicrophoneError) = guard.guarded {
+            if (pass != passNumber) return@guarded
+            stopPlaying()
+            _state.value = readyState().copy(micError = error)
+        }
+
+        private fun onNote(note: NoteOnset) {
+            guard.guarded {
+                val start = startedAt
+                if (pass != passNumber || start == null || _state.value.phase != TimedStrumState.Phase.PLAYING) return
+                val at = soundOffset + note.atSeconds - StrumTiming.INPUT_LATENCY_SECONDS - start
+                val nearest = noteSeconds.indices.minByOrNull { kotlin.math.abs(noteSeconds[it] - at) } ?: return
+                val target = track.notes[nearest].target
+                val right = StringChecker.check(target, PitchReading(note.frequencyHz, 0.0)) is StringCheckResult.Correct
+                scorer.play(at, right) ?: return
+                _state.update { it.copy(notes = scorer.beats) }
+            }
+        }
+    }
+
+    private fun tick(passNumber: Int): Boolean = guard.guarded {
+        val start = startedAt
+        if (pass != passNumber || start == null || _state.value.phase != TimedStrumState.Phase.PLAYING) return false
+        val now = clock() - start
+        scorer.passTime(now)
+        _state.update { it.copy(notes = scorer.beats) }
+        if (now < endSeconds) return true
+        stopPlaying(cancelTicker = false)
+        val result = StrumAttempt(beats = noteSeconds.size, onTimeAndRight = scorer.onTimeAndRight)
+        _state.update {
+            it.copy(
+                phase = TimedStrumState.Phase.FINISHED,
+                notes = scorer.beats,
+                levelDb = null,
+                summary = MelodyState.Summary(result.onTimeAndRight, result.beats, result.isCorrect),
+            )
+        }
+        false
+    }
+
+    private fun stopPlaying(cancelTicker: Boolean = true) {
+        pass++
+        startedAt = null
+        if (cancelTicker) ticker?.cancel()
+        ticker = null
+        if (micOn) {
+            detector.stop()
+            micOn = false
+        }
+    }
+
+    private fun newScorer() = StrumScorer(
+        noteSeconds,
+        track.shortestNoteSeconds,
+        missedAfter = StrumTiming.TOLERANCE_SECONDS + RESULT_DELAY_SECONDS,
+    )
+
+    private fun readyState() = MelodyState(
+        phase = TimedStrumState.Phase.READY,
+        notes = List(noteSeconds.size) { BeatResult.PENDING },
+    )
+
+    companion object {
+        /** The note of a pluck arrives about 0.15 s after it ([NoteOnsetListener]); a little margin on top. */
+        const val RESULT_DELAY_SECONDS = 0.35
+    }
+}

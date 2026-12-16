@@ -1,0 +1,93 @@
+package app.bardo.ui.playalong
+
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import app.bardo.R
+import app.bardo.tutoring.lesson.PlayAlongCatalog
+import app.bardo.tutoring.rhythm.BeatResult
+import app.bardo.tutoring.rhythm.MelodyState
+import app.bardo.tutoring.rhythm.MelodyTrack
+import app.bardo.tutoring.rhythm.TimedStrumState
+import app.bardo.ui.theme.BardoTheme
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.Timeout
+import org.junit.runner.RunWith
+
+/** The play-along list and the melody that plays along (decided on 2026-12-15; melodies are outside the BKT). */
+@RunWith(AndroidJUnit4::class)
+class PlayAlongScreensTest {
+
+    @get:Rule(order = 0)
+    val timeout: Timeout = Timeout.seconds(120)
+
+    @get:Rule(order = 1)
+    val rule = createComposeRule()
+
+    private fun text(id: Int, vararg args: Any) =
+        InstrumentationRegistry.getInstrumentation().targetContext.getString(id, *args)
+
+    @Test
+    fun theListOpensAMelody() {
+        val opened = mutableListOf<MelodyTrack>()
+        rule.setContent { BardoTheme { PlayAlongListScreen(onChordTrack = {}, onMelody = { opened += it }, onExit = {}) } }
+        val title = text(R.string.melody_ode_to_joy)
+        rule.onNodeWithText(title).performScrollTo().performClick()
+        assertEquals(listOf(PlayAlongCatalog.ODE_TO_JOY), opened)
+    }
+
+    private fun melody(state: MelodyState, hasMic: Boolean = true, onStart: () -> Unit = {}) {
+        val track = PlayAlongCatalog.TWINKLE
+        rule.setContent {
+            BardoTheme {
+                MelodyScreen(
+                    title = text(R.string.melody_twinkle),
+                    track = track,
+                    state = state,
+                    noteSeconds = track.noteSeconds,
+                    countInSeconds = track.countInSeconds,
+                    songSeconds = { null },
+                    hasMic = hasMic,
+                    micDenied = false,
+                    onAllowMic = {},
+                    onStart = onStart,
+                    onStop = {},
+                    onTryAgain = {},
+                    onExit = {},
+                )
+            }
+        }
+    }
+
+    @Test
+    fun readySaysTheMelodyIsNotInTheBktAndStarts() {
+        var started = false
+        val notes = PlayAlongCatalog.TWINKLE.notes.size
+        melody(MelodyState(TimedStrumState.Phase.READY, List(notes) { BeatResult.PENDING }), onStart = { started = true })
+        rule.onNodeWithText(text(R.string.melody_not_in_bkt)).assertIsDisplayed()
+        rule.onNodeWithContentDescription(text(R.string.melody_lane_description, text(R.string.melody_twinkle))).assertIsDisplayed()
+        rule.onNodeWithText(text(R.string.timed_strum_start)).performScrollTo().performClick()
+        assertEquals(true, started)
+    }
+
+    @Test
+    fun theSummaryCountsTheNotes() {
+        val notes = PlayAlongCatalog.TWINKLE.notes.size
+        melody(
+            MelodyState(
+                TimedStrumState.Phase.FINISHED,
+                List(notes) { if (it < 10) BeatResult.RIGHT else BeatResult.MISSED },
+                summary = MelodyState.Summary(10, notes, correct = false),
+            ),
+        )
+        rule.onNodeWithText(text(R.string.melody_summary, 10, notes)).performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText(text(R.string.melody_summary_wrong, 80)).performScrollTo().assertIsDisplayed()
+    }
+}

@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.stringResource
 import app.bardo.tutoring.lesson.PlayAlongCatalog
 import app.bardo.tutoring.rhythm.ChordTrack
+import app.bardo.tutoring.rhythm.MelodyTrack
 import app.bardo.ui.components.BackArrowButton
 import app.bardo.ui.platform.PlatformBackHandler
 import app.bardo.ui.practice.chordName
@@ -40,7 +41,7 @@ fun trackTitle(track: ChordTrack): String {
  * card. **Provisional** look, with theme tokens only, until there are Figma screens for it.
  */
 @Composable
-fun PlayAlongListScreen(onChordTrack: (ChordTrack) -> Unit, onExit: () -> Unit) {
+fun PlayAlongListScreen(onChordTrack: (ChordTrack) -> Unit, onMelody: (MelodyTrack) -> Unit = {}, onExit: () -> Unit) {
     PlatformBackHandler(enabled = true, onBack = onExit)
     val colors = MaterialTheme.colorScheme
     Surface(Modifier.fillMaxSize(), color = colors.tertiary, contentColor = colors.onTertiary) {
@@ -58,21 +59,40 @@ fun PlayAlongListScreen(onChordTrack: (ChordTrack) -> Unit, onExit: () -> Unit) 
                 )
             }
             Text(stringResource(Res.string.play_along_intro), style = MaterialTheme.typography.bodyLarge)
+            Text(stringResource(Res.string.play_along_melody_section), style = MaterialTheme.typography.titleMedium, color = colors.inverseOnSurface)
+            PlayAlongCatalog.melodies.forEach { melody ->
+                val title = melodyTitle(melody)
+                ListCard(title, stringResource(Res.string.play_along_melody_subtitle), stringResource(Res.string.play_along_open, title)) { onMelody(melody) }
+            }
             Text(stringResource(Res.string.play_along_chords_section), style = MaterialTheme.typography.titleMedium, color = colors.inverseOnSurface)
             PlayAlongCatalog.chordTracks.forEach { track ->
-                val symbols = track.chords.joinToString(" · ") { it.symbol }
                 val title = trackTitle(track)
-                Column(
-                    Modifier
-                        .fillMaxWidth()
-                        .background(colors.surface, RoundedCornerShape(16.dp))
-                        .clickable(onClickLabel = stringResource(Res.string.play_along_open, title), role = Role.Button) { onChordTrack(track) }
-                        .padding(16.dp),
-                ) {
-                    Text(symbols, style = MaterialTheme.typography.titleLarge, color = colors.onSurface)
-                    Text(title, style = MaterialTheme.typography.bodyMedium, color = colors.onSurface)
-                }
+                ListCard(track.chords.joinToString(" · ") { it.symbol }, title, stringResource(Res.string.play_along_open, title)) { onChordTrack(track) }
             }
         }
+    }
+}
+
+/** The name of a melody ("Brilha, brilha, estrelinha"), from strings.xml. */
+@Composable
+fun melodyTitle(melody: MelodyTrack): String = stringResource(
+    when (melody.id) {
+        "ode_to_joy" -> Res.string.melody_ode_to_joy
+        else -> Res.string.melody_twinkle
+    },
+)
+
+@Composable
+private fun ListCard(title: String, subtitle: String, clickLabel: String, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .background(colors.surface, RoundedCornerShape(16.dp))
+            .clickable(onClickLabel = clickLabel, role = Role.Button, onClick = onClick)
+            .padding(16.dp),
+    ) {
+        Text(title, style = MaterialTheme.typography.titleLarge, color = colors.onSurface)
+        Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = colors.onSurface)
     }
 }

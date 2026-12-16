@@ -52,6 +52,11 @@ object BardoDestinations {
     const val CHORD_TRACK = "play-along/chords/{$CHORD_TRACK_ARG_ID}"
     fun chordTrack(id: String) = "play-along/chords/${encodeRouteArgument(id)}"
 
+    /** A melody that plays along, by id (2026-12-15; evaluated, outside the BKT). */
+    const val MELODY_ARG_ID = "melody"
+    const val MELODY = "play-along/melody/{$MELODY_ARG_ID}"
+    fun melody(id: String) = "play-along/melody/${encodeRouteArgument(id)}"
+
     /** The tuner: the "Afinando o violão" card and "Afinador" in the menu (CLAUDE.md, section 14). */
     const val TUNER = "tuner"
 

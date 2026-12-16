@@ -24,4 +24,24 @@ class PlayAlongCatalogTest {
         assertEquals(PlayAlong.COUNT_IN_BARS * PlayAlong.BEATS_PER_BAR * PlayAlong.BEAT_MILLIS / 1000.0, track.strumBeatSeconds.first())
         assertEquals(listOf(0.0, 1.0, 2.0, 3.0), track.countInSeconds)
     }
+
+    @Test
+    fun theMelodiesStayInTheFirstPositionAndFillWholeBars() {
+        PlayAlongCatalog.melodies.forEach { melody ->
+            melody.notes.forEach { assertTrue(it.target.fret <= 3, "${melody.id}: fret ${it.target.fret}") }
+            assertEquals(0.0, melody.notes.sumOf { it.beats } % melody.beatsPerBar, "${melody.id} does not end on a bar line")
+        }
+        val ids = PlayAlongCatalog.melodies.map { it.id }
+        assertEquals(ids.size, ids.toSet().size)
+        assertEquals(PlayAlongCatalog.TWINKLE, PlayAlongCatalog.melody("twinkle"))
+    }
+
+    @Test
+    fun theNotesOfAMelodyComeOnTheirBeats() {
+        val twinkle = PlayAlongCatalog.TWINKLE
+        val t = twinkle.noteSeconds
+        assertEquals(4.0, t[0]) // after the bar to get ready, at 60 beats per minute
+        assertEquals(10.0, t[6]) // "G" lasts two beats
+        assertEquals(12.0, t[7])
+    }
 }

@@ -89,6 +89,16 @@ o aluno monta o acorde, toca as cordas uma a uma e o app confere cada uma.
 | `⏳ PENDENTE` | O que conta como tentativa no BKT numa aula com tempo (seção 5), a tolerância de tempo (quanto antes ou depois da batida ainda vale) e o atraso do microfone de cada celular. Até decidir, a detecção do acorde inteiro **não entra no BKT** e nenhuma tela a usa. |
 
 **Revisto em 2026-12-15**, a pedido da equipe: o "Tocar junto" também **troca de acorde no tempo**, de compasso em compasso (`ChordTrack`, faixas em `PlayAlongCatalog`), aberto pelo card **"Músicas infantis"** (`PlayAlongListScreen`). Sem mudar a detecção: um `ChordStrumListener` por acorde da faixa ouve o mesmo som, e cada batida só aceita o resultado do acorde que ela pede. Cada acorde da faixa ganha a própria tentativa no BKT (seção 5). As faixas são exercícios provisórios (dois compassos de cada acorde, 60 tempos por minuto) até a equipe escolher músicas.
+Durante a passada, a tela mostra o **próximo acorde** ("Próximo acorde: Lá menor") para o aluno se preparar para a troca.
+
+**Melodia em rolagem lateral** (decidido em 2026-12-15 e 2026-12-16, a pedido da equipe): no mesmo "Tocar junto", as notas de uma melodia vêm andando **cada uma pela sua corda**, com o número da casa embaixo, até a linha amarela (`MelodyScreen`, `app.bardo.tutoring.rhythm.MelodyController`, melodias em `PlayAlongCatalog.melodies`: "Brilha, brilha, estrelinha" e "Ode à alegria", em domínio público, na primeira posição, casas 0 a 3).
+
+| Aspecto | Decisão |
+|---|---|
+| Detecção | `NoteOnsetListener`, em `app.bardo.domain.audio` (**arquivo novo, aprovado pela equipe em 2026-12-16**; os detectores que já existiam não mudaram): acha o toque pela subida do volume, como o `ChordStrumListener`, e a nota com o mesmo YIN (`SlidingPitchAnalyzer`), na mediana de 3 janelas logo depois do ataque. A nota chega cerca de 0,15 s depois do toque. |
+| Certo ou errado | A nota certa usa a mesma tolerância da corda certa (`StringChecker`, 30 cents, seção 4); o tempo, a mesma tolerância das batidas (0,15 s, `StrumTiming`). Uma nota de outra casa ou corda fica vermelha; cedo ou atrasada, amarela. |
+| BKT | **Não entra no BKT** (decidido pela equipe em 2026-12-15): a habilidade do BKT é o acorde (seção 5). A tela diz isso ao aluno e mostra só quantas notas saíram certas e no tempo, com a mesma regra dos 80% para "Lição Concluída!". Nada é gravado. |
+| Valores provisórios | Toque novo com subida de `6` dB; no mínimo `0,12` s entre dois toques; a nota é lida a partir de `0,03` s depois do ataque (`NoteOnsetListener`). Trocar pelos medidos com violão real. As melodias também são provisórias: trocar só em `PlayAlongCatalog`. |
 
 Detalhes da decisão e lista de telas: `docs/decisao-corda-por-corda.md`.
 
@@ -144,6 +154,7 @@ O que conta como tentativa:
 - "Refazer só as erradas" **não conta** como tentativa.
 - **Na aula com tempo** (decidido em 2026-12-09, seção 3): a passada inteira pelos 16 tempos é **uma tentativa**. **Acerto:** pelo menos 80% dos tempos com o acorde certo e dentro de 0,15 s da batida (`StrumAttempt.MIN_PERCENT`). **Erro:** qualquer outra coisa. Parar no meio não conta. A tentativa é gravada sem resultados por corda.
 - **No "Tocar junto" que troca de acorde** (decidido em 2026-12-15): a passada gera **uma tentativa para cada acorde** da faixa, contando só os tempos daquele acorde, com a mesma regra dos 80%.
+- **Na melodia em rolagem lateral** (decidido em 2026-12-15): **não há tentativa**. A nota e o tempo são conferidos, mas nada vai para o BKT nem para o histórico (seção 3).
 
 Atualização após cada tentativa (não alterar sem aprovação, ver seção 7):
 
@@ -388,7 +399,7 @@ Implementado em 2026-12-07, a partir das telas do Figma "Tela de lição" (nós 
 |---|---|
 | Por que o resultado vem antes do "Tocar junto" | O resultado é da tentativa corda por corda (etapa 4). O "Tocar junto" mostra o próprio resultado no fim da passada; o resumo (etapa 7) mostra a faixa depois da última tentativa. |
 | Progresso e controles | Em cima de todas as etapas: "Etapa 3 de 7 · Posição dos dedos", uma barrinha por etapa e **"Etapa anterior" / "Próxima etapa"** (`GuidedLessonBar`). O Voltar do celular volta uma etapa. Sem tentativa, "Próxima etapa" na prática guiada pula o resultado. Voltar à prática guiada depois de uma tentativa começa uma tentativa nova. |
-| Quem decide | A ordem das etapas é da Tutoria (`app.bardo.tutoring.lesson.GuidedLessonStage`); a demonstração e a batida também (`ChordDemo`, `PlayAlong`). A tela é `app.bardo.ui.practice.Lesson3Route`. |
+| Quem decide | A ordem das etapas é da Tutoria (`app.bardo.tutoring.lesson.GuidedLessonStage`); a demonstração e a batida também (`ChordDemo`, `PlayAlong`). A tela é `app.bardo.ui.practice.GuidedChordLessonRoute` (a mesma para todos os acordes, seção 11, "Aulas de outros acordes"). |
 | "Poxa, parece que você errou muitas vezes." | Depois de **3 resultados seguidos que não saíram certos** (contando "Repetir esta corda"; `ChordPracticeController.WRONG_IN_A_ROW_FOR_HELP`, **provisório**). "Preciso de ajuda!" volta à etapa 3; "Quero continuar tentando" fecha o aviso; o link volta à tela inicial. Não muda nada no BKT. |
 | "Oi! Você ainda está aqui?" (Figma "Aluno-parado") | **Não implementado**: depende do tempo sem toque até avisar o aluno, que está `⏳ PENDENTE` em `docs/componentes.md`, seção 3. |
 | Provisórios | A batida do "Tocar junto" (a equipe ainda não escolheu uma música; trocar só em `PlayAlong`); o tempo de cada passo da demonstração; o limite de 3 erros seguidos. O vídeo de referência da aula não pôde ser aberto daqui (o YouTube fica fora da rede desta sessão): o conteúdo segue a decisão da seção 11, não o vídeo. |
@@ -422,7 +433,7 @@ Decidido em 2026-12-15, a pedido da equipe ("continue desenvolvendo outras aulas
 | O que não é | Não é um afinador: o app não guia o aluno enquanto ele gira a tarraxa. Isso continua com o afinador de fora (aula 2). |
 | Corda tocada sem nota clara | Implementado em 2026-12-01: não conta como desafinada; o app pede para tocar a mesma corda de novo. Rever se a equipe preferir outra regra. |
 | "Conferir de novo" | Implementado em 2026-12-01: confere só as cordas que estavam desafinadas. Rever se a equipe preferir conferir as 6 de novo. |
-| Onde fica | Tutoria: `app.bardo.tutoring.practice.TuningCheckController`, com o mesmo `StringStrikeListener` da prática. Tela provisória: `app.bardo.ui.practice.TuningCheckScreen`. A aula 3 (`Lesson3Route`) mostra a conferência e, depois, o Mi menor. |
+| Onde fica | Tutoria: `app.bardo.tutoring.practice.TuningCheckController`, com o mesmo `StringStrikeListener` da prática. Tela provisória: `app.bardo.ui.practice.TuningCheckScreen`. A aula 3 (`GuidedChordLessonRoute`) mostra a conferência e, depois, o Mi menor. |
 
 #### Fora da fatia
 
@@ -515,7 +526,7 @@ Implementado em 2026-12-01, a partir do Figma ("home", nó 656:618, e "Menu hamb
 | "Olá, <nome>!" | O nome de usuário da conta que entrou, guardado no celular pelo login (`KnownAccountStore`). |
 | Cards | Decidido em 2026-12-01: **iguais ao Figma**, 7 cards em 3 módulos (`app.bardo.ui.home.HomeCatalog`). Desde 2026-12-04, o card **"Partes do violão"** mostra as estrelas e o "0/3" do próprio aluno (seção 15); nos outros, os números e as estrelas ainda não vêm do progresso. |
 | Módulos trancados | Decidido em 2026-12-04: os **Módulos 2 e 3** ficam cinza, com um cadeado, até o aluno ter as **3 estrelas de "Partes do violão"**. Tocar num card deles mostra "Conclua o Módulo 1 (as 3 estrelas de Partes do violão) para abrir este módulo.". Os cards do Módulo 1 ficam sempre abertos. |
-| Cards que abrem algo | Decidido em 2026-12-01: **"Afinando o violão"** abre o **afinador** (seção 14), **"Partes do violão"** abre os **tutoriais de Partes do violão** (desde 2026-12-04, seção 15; antes abria a aula 1), **"Cordas, casas e dedos"** abre a **aula 2**. Desde 2026-12-15, **"Acordes menores"**, **"Acordes maiores"** e **"Acordes com sétima"** abrem a lista dos acordes do card (seção 11, "Aulas de outros acordes"); o Mi menor (aula 3) é o primeiro dos menores. "Músicas infantis" abre o **Tocar junto** em rolagem lateral (seção 3, revisão de 2026-12-15). |
+| Cards que abrem algo | Decidido em 2026-12-01: **"Afinando o violão"** abre o **afinador** (seção 14), **"Partes do violão"** abre os **tutoriais de Partes do violão** (desde 2026-12-04, seção 15; antes abria a aula 1), **"Cordas, casas e dedos"** abre a **aula 2**. Desde 2026-12-15, **"Acordes menores"**, **"Acordes maiores"** e **"Acordes com sétima"** abrem a lista dos acordes do card (seção 11, "Aulas de outros acordes"); o Mi menor (aula 3) é o primeiro dos menores. "Músicas infantis" abre o **Tocar junto** em rolagem lateral, com as melodias e as faixas que trocam de acorde (seção 3, revisão de 2026-12-15). |
 | Fotos dos cards | Desde 2026-12-05, os 3 cards do Módulo 1 têm as fotos mandadas pela equipe (`img_card_tuning`, `img_card_guitar_parts`, `img_card_strings_frets`, em `res/drawable-nodpi`, cortadas no formato do card). Os cards dos Módulos 2 e 3 continuam com a cabeça do Pombo. **Falta registrar de onde vêm as fotos** (licença, seção 4). |
 | Menu | As três linhas, no canto superior esquerdo, abrem o menu deslizando da esquerda, com um escurecimento sutil atrás; tocar nelas de novo, fora do menu ou no Voltar do celular fecha. |
 | Ícones do menu | Adicionados em 2026-12-04, do Figma ("Ícones e botões de navegação"): diapasão em "Afinador" (`ic_tuner`, nó 846:684), livro com nota em "Biblioteca" (`ic_library`, nó 846:579) e o símbolo do Bardo em "Perguntas frequentes" (`ic_faq`, nó 846:303). Mesmo cinza claro dos ícones de "Minha conta" e "Sair". |

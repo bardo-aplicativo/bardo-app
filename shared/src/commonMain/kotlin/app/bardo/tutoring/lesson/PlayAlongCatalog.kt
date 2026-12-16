@@ -1,7 +1,11 @@
 package app.bardo.tutoring.lesson
 
 import app.bardo.domain.ChordCatalog
+import app.bardo.domain.GuitarString
+import app.bardo.domain.StringTarget
 import app.bardo.tutoring.rhythm.ChordTrack
+import app.bardo.tutoring.rhythm.MelodyTrack
+import app.bardo.tutoring.rhythm.MelodyTrack.MelodyNote
 
 /**
  * The play-along lessons that change chords, scrolling sideways (decided on 2026-12-15): one strum down
@@ -20,4 +24,45 @@ object PlayAlongCatalog {
     val chordTracks: List<ChordTrack> = listOf(E_MINOR_A_MINOR, C_G_SEVEN, G_C_D, A_D_E)
 
     fun chordTrack(id: String): ChordTrack? = chordTracks.firstOrNull { it.id == id }
+
+    // The notes of the melodies, in the first position (frets 0 to 3), on the 5th, 4th and 3rd strings.
+    private val C3 = StringTarget.Play(GuitarString.FIFTH, 3, 3)
+    private val D3 = StringTarget.Play(GuitarString.FOURTH, 0, null)
+    private val E3 = StringTarget.Play(GuitarString.FOURTH, 2, 2)
+    private val F3 = StringTarget.Play(GuitarString.FOURTH, 3, 3)
+    private val G3 = StringTarget.Play(GuitarString.THIRD, 0, null)
+    private val A3 = StringTarget.Play(GuitarString.THIRD, 2, 2)
+
+    /** Each note with how many beats it lasts. */
+    private fun notes(vararg n: Pair<StringTarget.Play, Int>) = n.map { (t, beats) -> MelodyNote(t, beats.toDouble()) }
+    private infix fun StringTarget.Play.x(beats: Int) = this to beats
+
+    /**
+     * Melodies that play along (decided on 2026-12-15): one note at a time, evaluated but **outside the
+     * BKT**. Both are in the public domain. **Provisional:** until the team chooses songs; change only here.
+     */
+    val ODE_TO_JOY = MelodyTrack(
+        "ode_to_joy",
+        notes(
+            E3 x 1, E3 x 1, F3 x 1, G3 x 1, G3 x 1, F3 x 1, E3 x 1, D3 x 1,
+            C3 x 1, C3 x 1, D3 x 1, E3 x 1, E3 x 1, D3 x 1, D3 x 2,
+            E3 x 1, E3 x 1, F3 x 1, G3 x 1, G3 x 1, F3 x 1, E3 x 1, D3 x 1,
+            C3 x 1, C3 x 1, D3 x 1, E3 x 1, D3 x 1, C3 x 1, C3 x 2,
+        ),
+    )
+    val TWINKLE = MelodyTrack(
+        "twinkle",
+        notes(
+            C3 x 1, C3 x 1, G3 x 1, G3 x 1, A3 x 1, A3 x 1, G3 x 2,
+            F3 x 1, F3 x 1, E3 x 1, E3 x 1, D3 x 1, D3 x 1, C3 x 2,
+            G3 x 1, G3 x 1, F3 x 1, F3 x 1, E3 x 1, E3 x 1, D3 x 2,
+            G3 x 1, G3 x 1, F3 x 1, F3 x 1, E3 x 1, E3 x 1, D3 x 2,
+            C3 x 1, C3 x 1, G3 x 1, G3 x 1, A3 x 1, A3 x 1, G3 x 2,
+            F3 x 1, F3 x 1, E3 x 1, E3 x 1, D3 x 1, D3 x 1, C3 x 2,
+        ),
+    )
+
+    val melodies: List<MelodyTrack> = listOf(TWINKLE, ODE_TO_JOY)
+
+    fun melody(id: String): MelodyTrack? = melodies.firstOrNull { it.id == id }
 }

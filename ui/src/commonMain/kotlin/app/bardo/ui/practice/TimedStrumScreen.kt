@@ -52,6 +52,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
+import app.bardo.domain.ChordCatalog
 import app.bardo.learner.StrumAttempt
 import app.bardo.tutoring.lesson.PlayAlong
 import app.bardo.tutoring.rhythm.BeatResult
@@ -165,6 +166,9 @@ fun TimedStrumScreen(
                 state.phase == TimedStrumState.Phase.FINISHED && summary != null -> TimedStrumSummary(summary, state.chordSymbol, onTryAgain, onDone)
                 state.phase == TimedStrumState.Phase.PLAYING -> {
                     Text(headline(state, now, countInSeconds.size, 60_000L / beatsPerMinute), style = MaterialTheme.typography.titleLarge)
+                    if (changesChords) nextChord(state.beatChords, strumBeatSeconds, now)?.let {
+                        Text(stringResource(Res.string.timed_track_next, it), style = MaterialTheme.typography.bodyLarge, color = colors.inverseOnSurface)
+                    }
                     OutlinedButton(onClick = onStop) { Text(stringResource(Res.string.timed_strum_stop), color = colors.onTertiary) }
                 }
                 else -> {
@@ -205,6 +209,18 @@ private fun headline(state: TimedStrumState, now: Double?, countInBeats: Int, be
             BeatResult.PENDING, null -> Res.string.timed_strum_waiting
         },
     )
+}
+
+/**
+ * In a track that changes chords: the name of the next chord that is not the one of the coming beat,
+ * so the student sees the change coming ("Próximo acorde: Lá menor"). Null after the last change.
+ */
+@Composable
+private fun nextChord(beatChords: List<String>, strumBeatSeconds: List<Double>, now: Double?): String? {
+    val coming = strumBeatSeconds.indexOfFirst { it > (now ?: 0.0) - 0.1 }.takeIf { it >= 0 } ?: return null
+    val symbol = beatChords.drop(coming).firstOrNull { it != beatChords[coming] } ?: return null
+    val chord = ChordCatalog.all.firstOrNull { it.symbol == symbol } ?: return symbol
+    return chordName(chord)
 }
 
 /** The end of the pass: the title, the band of the chord, how many beats were right and the buttons. */
