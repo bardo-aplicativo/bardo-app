@@ -212,13 +212,14 @@ private fun headline(state: TimedStrumState, now: Double?, countInBeats: Int, be
 }
 
 /**
- * In a track that changes chords: the name of the next chord that is not the one of the coming beat,
- * so the student sees the change coming ("Próximo acorde: Lá menor"). Null after the last change.
+ * In a track that changes chords: the name of the next chord that is not the one in the hand now
+ * (the last beat that passed), so the student sees the change coming ("Próximo acorde: Lá menor"). Null after the last change.
  */
 @Composable
 private fun nextChord(beatChords: List<String>, strumBeatSeconds: List<Double>, now: Double?): String? {
     val coming = strumBeatSeconds.indexOfFirst { it > (now ?: 0.0) - 0.1 }.takeIf { it >= 0 } ?: return null
-    val symbol = beatChords.drop(coming).firstOrNull { it != beatChords[coming] } ?: return null
+    val current = beatChords.getOrNull(coming - 1) ?: beatChords[coming] // the chord in the hand now
+    val symbol = beatChords.drop(coming).firstOrNull { it != current } ?: return null
     val chord = ChordCatalog.all.firstOrNull { it.symbol == symbol } ?: return symbol
     return chordName(chord)
 }
