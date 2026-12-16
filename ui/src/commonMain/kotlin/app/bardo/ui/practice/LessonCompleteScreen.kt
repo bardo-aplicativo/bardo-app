@@ -39,6 +39,7 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import app.bardo.tutoring.gamification.Reward
 import app.bardo.ui.resources.*
 import app.bardo.tutoring.MasteryLevel
 import app.bardo.tutoring.practice.ChordPracticeState
@@ -65,6 +66,7 @@ fun LessonCompleteScreen(
     onPlayAgain: () -> Unit,
     onBackToTrail: () -> Unit,
     onContinue: (() -> Unit)? = null,
+    reward: Reward? = null,
 ) {
     val colors = MaterialTheme.colorScheme
     val jump = remember { Animatable(0.6f) }
@@ -116,6 +118,7 @@ fun LessonCompleteScreen(
                     textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth(),
                 )
+                reward?.let { RewardCard(it, Modifier.align(Alignment.CenterHorizontally)) }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally)) {
                     if (onContinue == null) {
                         Button(

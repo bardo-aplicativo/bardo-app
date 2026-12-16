@@ -67,6 +67,7 @@ private fun GuidedChordLesson(onExit: () -> Unit, practiceVm: ChordPracticeViewM
     var tuned by rememberSaveable { mutableStateOf(false) }
     val practice by practiceVm.state.collectAsState()
     val timed by timedVm.state.collectAsState()
+    val stringReward by practiceVm.reward.collectAsState()
     val hasResult = practice.summary != null
     // The result stays on screen while it leaves, even after "Tentar de novo" cleared it.
     val lastSummary = remember { mutableStateOf<ChordPracticeState.Summary?>(null) }
@@ -137,6 +138,7 @@ private fun GuidedChordLesson(onExit: () -> Unit, practiceVm: ChordPracticeViewM
                             onPlayAgain = { goTo(GuidedLessonStage.GUIDED_PRACTICE) },
                             onBackToTrail = onExit,
                             onContinue = { goTo(GuidedLessonStage.PLAY_ALONG) },
+                            reward = stringReward,
                         )
                     }
                     GuidedLessonStage.PLAY_ALONG -> TimedStrumRoute(onDone = { goTo(GuidedLessonStage.SUMMARY) }, onExit = onExit, vm = timedVm)

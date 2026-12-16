@@ -616,3 +616,18 @@ Decidido em 2026-12-08: o Bardo também roda no navegador, em **https://tourmali
 | Dependências novas | Compose Multiplatform (`org.jetbrains.compose`, JetBrains, Apache 2.0), já previsto na fase 3 da seção 16. Desde 2026-12-08, para o app completo: Kotlin 2.3.20 e Compose Multiplatform 1.11.1 (o supabase-kt para navegador pede o Kotlin 2.3), as versões da JetBrains de `lifecycle-viewmodel-compose`, `lifecycle-runtime-compose` (2.11.0) e `navigation-compose` (2.9.2), `ktor-client-js`/`ktor-client-darwin`, e `kotlinx-serialization-json` e `kotlinx-datetime` declarados no `shared` (já vinham com o supabase-kt). Todos Apache 2.0. Na compilação do site, o Node.js e o Binaryen são baixados pelo Gradle, e os pacotes JavaScript vêm pelo npm (`kotlin.js.yarn=false`, `kotlin-js-store/`). |
 | Falta conferir | Com violão real no navegador (como em `docs/teste-tarsos.md`), e o login e os vídeos no site publicado: daqui o navegador de teste não alcança o Supabase nem o YouTube. |
 
+
+---
+
+## 18. Pontos, níveis e conquistas (gamificação)
+
+Decidido em 2026-12-16, a pedido da equipe ("deixar o app o mais comercial possível, com gamificação").
+
+| Aspecto | Decisão |
+|---|---|
+| O que é | Pontos (XP) a cada passada, **níveis** (um a cada 300 pontos), **dias seguidos** de prática e **8 conquistas** ("Primeira música", "Sem errar nada", "Troca de acordes", "Melodista", "10 seguidas", "3 dias seguidos", "Uma semana tocando", "Nível 5"). |
+| Separado do BKT | Os pontos **nunca** mudam o P(L) nem a faixa de maestria (seção 5), e a faixa continua sendo o que decide o progresso. A melodia, que não entra no BKT, dá pontos. |
+| Quando ganha | No fim de cada passada: o "Tocar junto" (acorde, faixa que troca de acorde e melodia) e a prática corda por corda. Parar no meio não dá pontos. |
+| Onde aparece | No fim da passada, um cartão com os pontos subindo, o nível, os dias seguidos e as conquistas novas (`RewardCard`); na Home, embaixo da saudação, o nível, os pontos, os dias seguidos e todas as conquistas, as que faltam em cinza (`PracticeStatsBar`). |
+| Camadas | As regras são da Tutoria (`app.bardo.tutoring.gamification`: `XpRules`, `Achievement`, `RewardUseCase`); o Aluno só guarda (`app.bardo.learner.progress.PracticeStats`, um arquivo por conta no celular, `practice-<e-mail embaralhado>.json`); a tela só mostra. Ainda não vai ao Supabase (tabela nova, zona protegida). "Excluir conta (teste)" apaga esse arquivo também. |
+| Provisório | Os números de `XpRules` (10 pontos por batida, nota ou corda certa; 20 por terminar; 50 por acertar a tentativa; 50 por não errar nada; 25 pela primeira passada do dia; 300 por nível) e a lista de conquistas. Trocar só em `XpRules` e `Achievement`. |
