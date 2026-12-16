@@ -1,0 +1,149 @@
+package app.bardo.ui.practice
+
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import app.bardo.tutoring.rhythm.BeatResult
+import app.bardo.ui.components.BackArrowButton
+import app.bardo.ui.resources.*
+import app.bardo.ui.theme.FretboardColors
+import org.jetbrains.compose.resources.stringResource
+
+/** Tom's face for the last result: happy when right, confused when wrong, listening otherwise. */
+fun moodFor(results: List<BeatResult>): TomMood = when (results.lastOrNull { it != BeatResult.PENDING }) {
+    BeatResult.RIGHT -> TomMood.HAPPY
+    BeatResult.WRONG_CHORD, BeatResult.MISSED -> TomMood.CONFUSED
+    else -> TomMood.CALM
+}
+
+/** How many came out right in a row, counting back from the last judged one. */
+fun streakOf(results: List<BeatResult>): Int =
+    results.filter { it != BeatResult.PENDING }.takeLastWhile { it == BeatResult.RIGHT }.size
+
+/** The top of the play-along screens: back, the name of the track and the score ("12 de 30"). */
+@Composable
+fun PlayAlongTopBar(title: String, results: List<BeatResult>, onExit: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        BackArrowButton(onClick = onExit)
+        Text(
+            title,
+            style = MaterialTheme.typography.headlineSmall,
+            color = colors.inverseOnSurface,
+            modifier = Modifier.padding(start = 12.dp).weight(1f),
+        )
+        val right = results.count { it == BeatResult.RIGHT }
+        val streak = streakOf(results)
+        if (streak >= STREAK_TO_SHOW) {
+            Text(
+                stringResource(Res.string.play_along_streak, streak),
+                style = MaterialTheme.typography.labelLarge,
+                color = colors.onSecondary,
+                modifier = Modifier.padding(end = 8.dp).background(colors.secondary, RoundedCornerShape(50)).padding(horizontal = 12.dp, vertical = 6.dp),
+            )
+        }
+        Text(
+            stringResource(Res.string.play_along_score, right, results.size),
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+            color = colors.onSurface,
+            modifier = Modifier.background(colors.surface, RoundedCornerShape(50)).padding(horizontal = 14.dp, vertical = 6.dp),
+        )
+    }
+}
+
+/** How far the track is, as a thin bar under the neck. */
+@Composable
+fun PlayAlongProgress(fraction: Float, description: String) {
+    val shown by animateFloatAsState(fraction.coerceIn(0f, 1f), label = "progress")
+    LinearProgressIndicator(
+        progress = { shown },
+        modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(50)).semantics { contentDescription = description },
+        color = MaterialTheme.colorScheme.secondary,
+        trackColor = MaterialTheme.colorScheme.tertiaryContainer,
+    )
+}
+
+/** While playing: Tom reacting, what to do now, and what comes next. */
+@Composable
+fun PlayAlongFeedback(results: List<BeatResult>, headline: String, next: String?, trailing: @Composable () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        TomHead(moodFor(results), Modifier.size(64.dp))
+        Column(Modifier.weight(1f)) {
+            Text(headline, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            next?.let { Text(it, style = MaterialTheme.typography.bodyLarge, color = colors.inverseOnSurface) }
+        }
+        trailing()
+    }
+}
+
+/** The three colours, explained before playing. */
+@Composable
+fun PlayAlongLegend() {
+    Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
+        LegendItem(FretboardColors.correct, stringResource(Res.string.play_along_legend_right))
+        LegendItem(FretboardColors.almost, stringResource(Res.string.play_along_legend_close))
+        LegendItem(FretboardColors.wrong, stringResource(Res.string.play_along_legend_wrong))
+    }
+}
+
+@Composable
+private fun LegendItem(color: Color, label: String) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Box(Modifier.size(14.dp).background(color, CircleShape))
+        Text(label, style = MaterialTheme.typography.bodyMedium)
+    }
+}
+
+/**
+ * At the end: how the beats or notes came out, as one bar split by colour, with the counts under it
+ * ("10 certas · 3 fora do tempo · 2 erradas ou perdidas").
+ */
+@Composable
+fun ResultBreakdown(results: List<BeatResult>) {
+    val right = results.count { it == BeatResult.RIGHT }
+    val close = results.count { it == BeatResult.EARLY || it == BeatResult.LATE }
+    val wrong = results.size - right - close
+    val words = listOfNotNull(
+        stringResource(Res.string.play_along_breakdown_right, right),
+        close.takeIf { it > 0 }?.let { stringResource(Res.string.play_along_breakdown_close, it) },
+        wrong.takeIf { it > 0 }?.let { stringResource(Res.string.play_along_breakdown_wrong, it) },
+    ).joinToString(" · ")
+    Column(Modifier.fillMaxWidth().semantics { contentDescription = words }, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(Modifier.fillMaxWidth().height(14.dp).clip(RoundedCornerShape(50))) {
+            listOf(right to FretboardColors.correct, close to FretboardColors.almost, wrong to FretboardColors.wrong)
+                .filter { it.first > 0 }
+                .forEach { (n, color) -> Box(Modifier.weight(n.toFloat()).fillMaxHeight().background(color)) }
+            if (results.isEmpty()) Spacer(Modifier.weight(1f))
+        }
+        Text(words, style = MaterialTheme.typography.bodyLarge)
+    }
+}
+
+/** A run of right ones from this many on shows "5 seguidas!". */
+private const val STREAK_TO_SHOW = 3

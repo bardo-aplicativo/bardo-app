@@ -277,7 +277,7 @@
     <string name="melody_twinkle">Brilha, brilha, estrelinha</string>
     <string name="melody_ode_to_joy">Ode à alegria</string>
     <string name="melody_lane_description">Braço do violão com as notas de %1$s vindo até a linha amarela, cada uma na sua corda e casa</string>
-    <string name="melody_body">As notas vêm andando pelas cordas até a linha amarela. Toque cada nota, uma corda só, quando ela chegar. O número embaixo da nota é a casa (0 é a corda solta). %1$d tempos por minuto.</string>
+    <string name="melody_body">As notas vêm andando pelas cordas até a linha amarela. Toque cada nota, uma corda só, quando ela chegar. O número pequeno ao lado da nota é a casa (0 é a corda solta). %1$d tempos por minuto.</string>
     <string name="melody_not_in_bkt">O Bardo confere a nota e o tempo, mas a melodia ainda não conta para o domínio dos acordes.</string>
     <string name="melody_mic_needed">Para conferir as notas e o tempo, o Bardo precisa ouvir o seu violão pelo microfone.</string>
     <string name="melody_waiting">Toque quando a nota chegar na linha amarela!</string>
@@ -292,6 +292,14 @@
     <string name="melody_summary_correct">Você tocou a melodia no tempo. Muito bem!</string>
     <string name="melody_summary_wrong">Para valer, acerte %1$d%% das notas. Tente de novo, sem pressa.</string>
     <string name="timed_track_next">Próximo acorde: %1$s</string>
+    <string name="play_along_score">%1$d de %2$d</string>
+    <string name="play_along_streak">%1$d seguidas!</string>
+    <string name="play_along_legend_right">Certo e no tempo</string>
+    <string name="play_along_legend_close">Cedo ou atrasado</string>
+    <string name="play_along_legend_wrong">Errado ou perdido</string>
+    <string name="play_along_breakdown_right">%1$d certas</string>
+    <string name="play_along_breakdown_close">%1$d fora do tempo</string>
+    <string name="play_along_breakdown_wrong">%1$d erradas ou perdidas</string>
     <string name="chord_list_intro">Escolha um acorde. Cada um é uma aula: ver, montar, tocar corda por corda e tocar junto.</string>
     <string name="chord_list_not_started">Ainda não praticado</string>
     <string name="chord_list_open">Abrir a aula do %1$s</string>
