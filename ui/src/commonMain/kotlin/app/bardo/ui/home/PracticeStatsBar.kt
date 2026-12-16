@@ -57,24 +57,28 @@ fun PracticeStatsBar(summary: RewardUseCase.Summary, modifier: Modifier = Modifi
                 fontWeight = FontWeight.Bold,
                 color = colors.primary,
             )
-            LinearProgressIndicator(
-                progress = { summary.levelProgress },
-                modifier = Modifier.weight(1f).height(10.dp).clip(RoundedCornerShape(50)),
-                color = colors.secondary,
-                trackColor = colors.surfaceVariant,
-            )
             Text(
                 stringResource(Res.string.home_stats_xp, summary.totalXp),
                 style = MaterialTheme.typography.labelLarge,
                 color = colors.onSurface,
+                modifier = Modifier.weight(1f),
             )
-            Text(
-                stringResource(Res.string.home_stats_days, summary.daysInARow),
-                style = MaterialTheme.typography.labelLarge,
-                color = colors.onSecondary,
-                modifier = Modifier.background(colors.secondary, RoundedCornerShape(50)).padding(horizontal = 10.dp, vertical = 4.dp),
-            )
+            if (summary.daysInARow > 0) {
+                Text(
+                    stringResource(Res.string.home_stats_days, summary.daysInARow),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = colors.onSecondary,
+                    modifier = Modifier.background(colors.secondary, RoundedCornerShape(50)).padding(horizontal = 10.dp, vertical = 4.dp),
+                )
+            }
         }
+        // The bar gets its own line, so it keeps its width on a narrow phone.
+        LinearProgressIndicator(
+            progress = { summary.levelProgress },
+            modifier = Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(50)),
+            color = colors.secondary,
+            trackColor = colors.surfaceVariant,
+        )
         Row(
             Modifier.horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
