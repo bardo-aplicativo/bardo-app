@@ -41,5 +41,13 @@ object HomeCatalog {
             ),
             needsModuleOne = true,
         ),
+        // Decided on 2026-12-14, a pedido da equipe: free study, open without finishing another lesson
+        // (CLAUDE.md, section 18). Not in the Figma drawing.
+        HomeModule(
+            Res.string.home_module_free_practice,
+            listOf(
+                HomeLessonCard(Res.string.home_level_free, Res.string.home_lesson_guided_phrase, done = 0, total = null, opensGuidedPhrase = true),
+            ),
+        ),
     )
 }

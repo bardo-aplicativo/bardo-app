@@ -39,6 +39,9 @@ object BardoDestinations {
     /** The tuner: the "Afinando o violão" card and "Afinador" in the menu (CLAUDE.md, section 14). */
     const val TUNER = "tuner"
 
+    /** "Guitarra guiada": free study of a phrase, from the "Prática livre" card (CLAUDE.md, section 18). */
+    const val GUIDED_PHRASE = "practice/guided-phrase"
+
     /** "Partes do violão" (Módulo 1): tutorials, "Sua vez!", exercise and "Lição Concluída!" (2026-12-04). */
     const val PARTS = "lesson1/parts"
 

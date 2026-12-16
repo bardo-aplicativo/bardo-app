@@ -89,6 +89,7 @@ fun HomeScreen(
     modifier: Modifier = Modifier,
     onLesson: (LessonId) -> Unit = {},
     onTuner: () -> Unit = {},
+    onGuidedPhrase: () -> Unit = {},
     onLockedModule: () -> Unit = {},
 ) {
     BoxWithConstraints(modifier.fillMaxSize().background(MaterialTheme.colorScheme.tertiary)) {
@@ -98,7 +99,7 @@ fun HomeScreen(
             Row(Modifier.fillMaxSize()) {
                 HomeRail(menuOpen = state.menuOpen, onMenuClick = onMenuClick)
                 HomeBody(
-                    state, onMenuDismiss, onMenuItem, onSignOut, onDeleteAccount, onLesson, onTuner, onLockedModule,
+                    state, onMenuDismiss, onMenuItem, onSignOut, onDeleteAccount, onLesson, onTuner, onGuidedPhrase, onLockedModule,
                     lyingDown = true,
                     modifier = Modifier.fillMaxHeight().weight(1f),
                 )
@@ -107,7 +108,7 @@ fun HomeScreen(
             Column(Modifier.fillMaxSize()) {
                 HomeTopBar(menuOpen = state.menuOpen, onMenuClick = onMenuClick)
                 HomeBody(
-                    state, onMenuDismiss, onMenuItem, onSignOut, onDeleteAccount, onLesson, onTuner, onLockedModule,
+                    state, onMenuDismiss, onMenuItem, onSignOut, onDeleteAccount, onLesson, onTuner, onGuidedPhrase, onLockedModule,
                     lyingDown = false,
                     modifier = Modifier.fillMaxWidth().weight(1f),
                 )
@@ -126,6 +127,7 @@ private fun HomeBody(
     onDeleteAccount: () -> Unit,
     onLesson: (LessonId) -> Unit,
     onTuner: () -> Unit,
+    onGuidedPhrase: () -> Unit,
     onLockedModule: () -> Unit,
     lyingDown: Boolean,
     modifier: Modifier = Modifier,
@@ -133,13 +135,14 @@ private fun HomeBody(
     Box(modifier) {
         val userName = state.userName ?: stringResource(Res.string.default_user_name)
         if (lyingDown) {
-            HomeContentLyingDown(userName, state.parts, onLesson, onTuner, onLockedModule)
+            HomeContentLyingDown(userName, state.parts, onLesson, onTuner, onGuidedPhrase, onLockedModule)
         } else {
             HomeContent(
                 userName = userName,
                 parts = state.parts,
                 onLesson = onLesson,
                 onTuner = onTuner,
+                onGuidedPhrase = onGuidedPhrase,
                 onLockedModule = onLockedModule,
             )
         }
@@ -225,6 +228,7 @@ private fun HomeContent(
     parts: PartsProgress,
     onLesson: (LessonId) -> Unit,
     onTuner: () -> Unit,
+    onGuidedPhrase: () -> Unit,
     onLockedModule: () -> Unit,
 ) {
     Column(
@@ -259,7 +263,7 @@ private fun HomeContent(
                 ModuleTitle(module, locked)
                 module.lessons.forEach { listed ->
                     val card = withProgress(listed, parts)
-                    LessonCard(card, cardAction(card, locked, onLesson, onTuner, onLockedModule), greyed = locked)
+                    LessonCard(card, cardAction(card, locked, onLesson, onTuner, onGuidedPhrase, onLockedModule), greyed = locked)
                 }
             }
         }
@@ -296,11 +300,13 @@ private fun cardAction(
     locked: Boolean,
     onLesson: (LessonId) -> Unit,
     onTuner: () -> Unit,
+    onGuidedPhrase: () -> Unit,
     onLockedModule: () -> Unit,
 ): (() -> Unit)? = when {
     locked -> onLockedModule
     card.opens != null -> { { onLesson(card.opens) } }
     card.opensTuner -> onTuner
+    card.opensGuidedPhrase -> onGuidedPhrase
     else -> null
 }
 
@@ -337,6 +343,7 @@ private fun HomeContentLyingDown(
     parts: PartsProgress,
     onLesson: (LessonId) -> Unit,
     onTuner: () -> Unit,
+    onGuidedPhrase: () -> Unit,
     onLockedModule: () -> Unit,
 ) {
     Column(
@@ -379,7 +386,7 @@ private fun HomeContentLyingDown(
                             val card = withProgress(listed, parts)
                             LessonCard(
                                 card,
-                                cardAction(card, locked, onLesson, onTuner, onLockedModule),
+                                cardAction(card, locked, onLesson, onTuner, onGuidedPhrase, onLockedModule),
                                 greyed = locked,
                                 modifier = Modifier.width(380.dp),
                             )
@@ -457,7 +464,8 @@ private fun LessonCard(card: HomeLessonCard, onOpen: (() -> Unit)?, greyed: Bool
             )
         }
         Spacer(Modifier.weight(1f))
-        Row(
+        // Free study keeps no progress: no stars, no "0/?" (CLAUDE.md, section 18).
+        if (!card.opensGuidedPhrase) Row(
             modifier = Modifier.fillMaxWidth().padding(start = 17.dp, end = 24.dp, bottom = 23.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {

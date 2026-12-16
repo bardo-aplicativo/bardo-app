@@ -46,6 +46,7 @@ import app.bardo.ui.auth.WelcomeBackScreen
 import app.bardo.ui.components.SocialProvider
 import app.bardo.tutoring.lesson.LessonId
 import app.bardo.ui.home.HomeMenuItem
+import app.bardo.ui.guided.GuidedPhraseRoute
 import app.bardo.ui.home.HomeRoute
 import app.bardo.ui.personalization.PersonalizationRoute
 import app.bardo.ui.lesson.LessonRoute
@@ -368,6 +369,7 @@ fun BardoNavHost(navController: NavHostController = rememberNavController()) {
                         }
                     },
                     onTuner = { navController.navigate(D.TUNER) },
+                    onGuidedPhrase = { navController.navigate(D.GUIDED_PHRASE) },
                     onSignedOut = { goTo(D.WELCOME_BACK) },
                     onAccountDeleted = {
                         say { getString(Res.string.delete_account_done) }
@@ -394,6 +396,11 @@ fun BardoNavHost(navController: NavHostController = rememberNavController()) {
                     onLeave = { if (navController.currentDestination?.route == D.PARTS) navController.popBackStack() },
                     onMessage = showMessage,
                 )
+            }
+
+            composable(D.GUIDED_PHRASE) {
+                // Guard: a second Back while leaving must not close the Home too.
+                GuidedPhraseRoute(onBack = { if (navController.currentDestination?.route == D.GUIDED_PHRASE) navController.popBackStack() })
             }
 
             composable(D.TUNER) {
