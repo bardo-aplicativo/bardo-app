@@ -64,5 +64,9 @@ object PlayAlongCatalog {
 
     val melodies: List<MelodyTrack> = listOf(TWINKLE, ODE_TO_JOY)
 
+    /** The best score of the melody [melodyId] at any speed, from [bests] (record key "melody-<id>-<tempo>"). */
+    fun melodyBest(bests: Map<String, Int>, melodyId: String): Int? =
+        bests.filterKeys { it.startsWith("melody-$melodyId-") }.values.maxOrNull()
+
     fun melody(id: String): MelodyTrack? = melodies.firstOrNull { it.id == id }
 }

@@ -32,7 +32,7 @@ class TimedStrumViewModel(
         else PracticeEvent.PlayAlong(
             if (s.beatChords.distinct().size > 1) PracticeEvent.Kind.CHORD_TRACK else PracticeEvent.Kind.CHORD,
             summary.onTimeAndRight, summary.beats, summary.correct, bestRun(s.beats),
-            songId = "chords-" + s.beatChords.ifEmpty { listOf(s.chordSymbol) }.joinToString("-"),
+            songId = PracticeEvent.chordSongId(s.beatChords.ifEmpty { listOf(s.chordSymbol) }),
         )
     }, reward)
 

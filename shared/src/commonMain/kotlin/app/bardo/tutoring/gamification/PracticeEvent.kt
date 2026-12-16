@@ -25,4 +25,12 @@ sealed interface PracticeEvent {
     data class StringPass(val strings: Int, val right: Int, val correct: Boolean) : PracticeEvent
 
     enum class Kind { CHORD, CHORD_TRACK, MELODY }
+
+    companion object {
+        /** The record key of a chord play-along: its chords in order ("chords-Em-Am"). */
+        fun chordSongId(chords: List<String>): String = "chords-" + chords.distinct().joinToString("-")
+
+        /** The record key of a melody at one speed ("melody-twinkle-60"). */
+        fun melodySongId(melodyId: String, beatsPerMinute: Int): String = "melody-$melodyId-$beatsPerMinute"
+    }
 }

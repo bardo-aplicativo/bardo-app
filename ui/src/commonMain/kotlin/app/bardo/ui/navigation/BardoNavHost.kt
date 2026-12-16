@@ -1,5 +1,7 @@
 package app.bardo.ui.navigation
 
+import app.bardo.ui.practice.defaultBests
+import androidx.compose.runtime.produceState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -414,7 +416,10 @@ fun BardoNavHost(navController: NavHostController = rememberNavController()) {
             }
 
             composable(D.PLAY_ALONG) {
+                // Read again each time the list shows, so a new record appears on coming back.
+                val bests by produceState(emptyMap<String, Int>()) { value = defaultBests() }
                 PlayAlongListScreen(
+                    bests = bests,
                     onChordTrack = { navController.navigate(D.chordTrack(it.id)) },
                     onMelody = { navController.navigate(D.melody(it.id)) },
                     onExit = { if (navController.currentDestination?.route == D.PLAY_ALONG) navController.popBackStack() },

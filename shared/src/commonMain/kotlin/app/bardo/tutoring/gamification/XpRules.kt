@@ -44,10 +44,14 @@ object XpRules {
     const val TWO_STARS_PERCENT = 80
 
     /** 0 to 3 stars for a play-along pass, by the percent right and in time. */
-    fun starsFor(event: PracticeEvent.PlayAlong): Int = when {
-        event.total > 0 && event.right == event.total -> 3
-        event.percent >= TWO_STARS_PERCENT -> 2
-        event.percent >= ONE_STAR_PERCENT -> 1
+    fun starsFor(event: PracticeEvent.PlayAlong): Int =
+        if (event.total > 0 && event.right == event.total) 3 else starsForPercent(event.percent)
+
+    /** The stars of a score in percent (100: 3 stars). */
+    fun starsForPercent(percent: Int): Int = when {
+        percent >= 100 -> 3
+        percent >= TWO_STARS_PERCENT -> 2
+        percent >= ONE_STAR_PERCENT -> 1
         else -> 0
     }
 

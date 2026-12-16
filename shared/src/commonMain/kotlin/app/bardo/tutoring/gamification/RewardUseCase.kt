@@ -43,6 +43,9 @@ class RewardUseCase(private val store: PracticeStatsStore) {
         )
     }
 
+    /** The best score of each song, in percent, by its record key ([PracticeEvent.chordSongId], [PracticeEvent.melodySongId]). */
+    fun bests(): Map<String, Int> = store.load().bests
+
     /** What the student has so far, for the Home. */
     fun summary(today: LocalDate): Summary {
         val stats = store.load()

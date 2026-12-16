@@ -33,7 +33,7 @@ class MelodyViewModel(
         val summary = s.summary
         if (s.phase != TimedStrumState.Phase.FINISHED || summary == null) null
         else PracticeEvent.PlayAlong(PracticeEvent.Kind.MELODY, summary.onTimeAndRight, summary.notes, summary.correct, bestRun(s.notes),
-            songId = "melody-${track.id}-${track.beatsPerMinute}")
+            songId = PracticeEvent.melodySongId(track.id, track.beatsPerMinute))
     }, reward)
     val noteSeconds: List<Double> get() = controller.noteSeconds
     val countInSeconds: List<Double> get() = controller.countInSeconds

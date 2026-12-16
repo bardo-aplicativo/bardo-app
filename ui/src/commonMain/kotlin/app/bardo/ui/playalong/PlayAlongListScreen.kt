@@ -1,5 +1,13 @@
 package app.bardo.ui.playalong
 
+import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.layout.widthIn
+import org.jetbrains.compose.resources.painterResource
+import app.bardo.tutoring.gamification.XpRules
+import app.bardo.tutoring.gamification.PracticeEvent
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.Image
 import app.bardo.ui.components.pressScale
 import androidx.compose.runtime.remember
 import androidx.compose.foundation.LocalIndication
@@ -45,12 +53,18 @@ fun trackTitle(track: ChordTrack): String {
  * card. **Provisional** look, with theme tokens only, until there are Figma screens for it.
  */
 @Composable
-fun PlayAlongListScreen(onChordTrack: (ChordTrack) -> Unit, onMelody: (MelodyTrack) -> Unit = {}, onExit: () -> Unit) {
+fun PlayAlongListScreen(
+    onChordTrack: (ChordTrack) -> Unit,
+    onMelody: (MelodyTrack) -> Unit = {},
+    onExit: () -> Unit,
+    bests: Map<String, Int> = emptyMap(),
+) {
     PlatformBackHandler(enabled = true, onBack = onExit)
     val colors = MaterialTheme.colorScheme
     Surface(Modifier.fillMaxSize(), color = colors.tertiary, contentColor = colors.onTertiary) {
         Column(
-            Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(16.dp),
+            Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState())
+                .wrapContentWidth(Alignment.CenterHorizontally).widthIn(max = 900.dp).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -66,12 +80,15 @@ fun PlayAlongListScreen(onChordTrack: (ChordTrack) -> Unit, onMelody: (MelodyTra
             Text(stringResource(Res.string.play_along_melody_section), style = MaterialTheme.typography.titleMedium, color = colors.inverseOnSurface)
             PlayAlongCatalog.melodies.forEach { melody ->
                 val title = melodyTitle(melody)
-                ListCard(title, stringResource(Res.string.play_along_melody_subtitle), stringResource(Res.string.play_along_open, title)) { onMelody(melody) }
+                // The best of any speed: the record shown on the card.
+                val best = PlayAlongCatalog.melodyBest(bests, melody.id)
+                ListCard(title, stringResource(Res.string.play_along_melody_subtitle), stringResource(Res.string.play_along_open, title), best) { onMelody(melody) }
             }
             Text(stringResource(Res.string.play_along_chords_section), style = MaterialTheme.typography.titleMedium, color = colors.inverseOnSurface)
             PlayAlongCatalog.chordTracks.forEach { track ->
                 val title = trackTitle(track)
-                ListCard(track.chords.joinToString(" · ") { it.symbol }, title, stringResource(Res.string.play_along_open, title)) { onChordTrack(track) }
+                val best = bests[PracticeEvent.chordSongId(track.chords.map { it.symbol })]
+                ListCard(track.chords.joinToString(" · ") { it.symbol }, title, stringResource(Res.string.play_along_open, title), best) { onChordTrack(track) }
             }
         }
     }
@@ -87,7 +104,7 @@ fun melodyTitle(melody: MelodyTrack): String = stringResource(
 )
 
 @Composable
-private fun ListCard(title: String, subtitle: String, clickLabel: String, onClick: () -> Unit) {
+private fun ListCard(title: String, subtitle: String, clickLabel: String, best: Int?, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val press = remember { MutableInteractionSource() }
     Column(
@@ -98,7 +115,32 @@ private fun ListCard(title: String, subtitle: String, clickLabel: String, onClic
             .clickable(interactionSource = press, indication = LocalIndication.current, onClickLabel = clickLabel, role = Role.Button, onClick = onClick)
             .padding(16.dp),
     ) {
-        Text(title, style = MaterialTheme.typography.titleLarge, color = colors.onSurface)
-        Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = colors.onSurface)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(title, style = MaterialTheme.typography.titleLarge, color = colors.onSurface)
+                Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = colors.onSurface)
+            }
+            if (best != null) BestBadge(best)
+        }
+    }
+}
+
+/** The song's record: its stars and the best percent ("Recorde: 90%"). */
+@Composable
+private fun BestBadge(best: Int) {
+    val colors = MaterialTheme.colorScheme
+    val stars = XpRules.starsForPercent(best)
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Row {
+            repeat(3) { i ->
+                Image(
+                    painterResource(if (i < stars) Res.drawable.ic_star_filled else Res.drawable.ic_star_outline),
+                    contentDescription = null,
+                    colorFilter = if (i < stars) null else ColorFilter.tint(colors.onSurfaceVariant),
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+        }
+        Text(stringResource(Res.string.reward_best, best), style = MaterialTheme.typography.labelMedium, color = colors.onSurface)
     }
 }

@@ -19,6 +19,11 @@ val defaultReward: (PracticeEvent) -> Reward? = { event ->
     }.getOrNull()
 }
 
+/** The best score of each song for the account on this device; empty if it cannot be read. */
+fun defaultBests(): Map<String, Int> = runCatching {
+    RewardUseCase.forAccount(AccountServices.knownAccountStore().load()?.email).bests()
+}.getOrDefault(emptyMap())
+
 /**
  * Watches [states]: when a pass ends ([eventOf] gives an event), asks [reward] once for its points;
  * when a new pass starts, clears it. For the result screens of the play-along lessons.
