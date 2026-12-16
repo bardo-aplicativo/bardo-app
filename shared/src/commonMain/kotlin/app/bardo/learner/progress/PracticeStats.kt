@@ -6,9 +6,11 @@ package app.bardo.learner.progress
  * none of it changes the mastery of any chord, and the BKT never reads it.
  *
  * @property days the days with practice, as ISO dates ("2026-12-16").
+ * @property bests the best score of each song, in percent right and in time, by the song's id.
  */
 data class PracticeStats(
     val xp: Int = 0,
     val days: Set<String> = emptySet(),
     val achievements: Set<String> = emptySet(),
+    val bests: Map<String, Int> = emptyMap(),
 )

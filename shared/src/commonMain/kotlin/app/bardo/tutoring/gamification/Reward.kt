@@ -7,6 +7,9 @@ package app.bardo.tutoring.gamification
  * @property levelUp true when this event reached a new [level].
  * @property daysInARow the days in a row with practice, counting today.
  * @property newAchievements the achievements won with this event.
+ * @property stars 0 to 3 stars for a play-along pass ([XpRules.starsFor]); null for other events.
+ * @property newRecord this pass beat the song's best score (not on the first time).
+ * @property bestPercent the song's best score after this pass, in percent; null without a song.
  */
 data class Reward(
     val xp: Int,
@@ -16,4 +19,7 @@ data class Reward(
     val levelUp: Boolean,
     val daysInARow: Int,
     val newAchievements: List<Achievement>,
+    val stars: Int? = null,
+    val newRecord: Boolean = false,
+    val bestPercent: Int? = null,
 )

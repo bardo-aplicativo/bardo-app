@@ -23,7 +23,12 @@ class RewardUseCase(private val store: PracticeStatsStore) {
         val level = XpRules.level(total)
         val inARow = XpRules.daysInARow(days, today)
         val won = XpRules.achievementsFor(event, level, inARow).map { it.id }.toSet() - before.achievements
-        store.save(before.copy(xp = total, days = days, achievements = before.achievements + won))
+        val play = event as? PracticeEvent.PlayAlong
+        val song = play?.songId
+        val oldBest = song?.let { before.bests[it] }
+        val best = if (song == null) null else maxOf(oldBest ?: 0, play.percent)
+        val bests = if (song == null || best == null) before.bests else before.bests + (song to best)
+        store.save(before.copy(xp = total, days = days, achievements = before.achievements + won, bests = bests))
         return Reward(
             xp = xp,
             totalXp = total,
@@ -32,6 +37,9 @@ class RewardUseCase(private val store: PracticeStatsStore) {
             levelUp = level > XpRules.level(before.xp),
             daysInARow = inARow,
             newAchievements = won.mapNotNull(Achievement::byId).sortedBy { it.ordinal },
+            stars = play?.let(XpRules::starsFor),
+            newRecord = oldBest != null && play != null && play.percent > oldBest,
+            bestPercent = best,
         )
     }
 

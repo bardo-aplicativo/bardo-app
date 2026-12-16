@@ -7,8 +7,19 @@ sealed interface PracticeEvent {
      *
      * @property right how many beats or notes came out right and in time, of [total].
      * @property bestRun the most right ones in a row.
+     * @property songId which song (and speed) it was, to keep its record; null: no record.
      */
-    data class PlayAlong(val kind: Kind, val right: Int, val total: Int, val correct: Boolean, val bestRun: Int) : PracticeEvent
+    data class PlayAlong(
+        val kind: Kind,
+        val right: Int,
+        val total: Int,
+        val correct: Boolean,
+        val bestRun: Int,
+        val songId: String? = null,
+    ) : PracticeEvent {
+        /** Right and in time, in percent. */
+        val percent: Int get() = if (total == 0) 0 else right * 100 / total
+    }
 
     /** A pass through the strings of a chord, to the summary (lesson stage 4). */
     data class StringPass(val strings: Int, val right: Int, val correct: Boolean) : PracticeEvent

@@ -39,6 +39,18 @@ object XpRules {
             (if (event.correct) CORRECT_BONUS else 0)
     }
 
+    /** The least percent for 1 and 2 stars; 3 stars is everything right (provisional). */
+    const val ONE_STAR_PERCENT = 50
+    const val TWO_STARS_PERCENT = 80
+
+    /** 0 to 3 stars for a play-along pass, by the percent right and in time. */
+    fun starsFor(event: PracticeEvent.PlayAlong): Int = when {
+        event.total > 0 && event.right == event.total -> 3
+        event.percent >= TWO_STARS_PERCENT -> 2
+        event.percent >= ONE_STAR_PERCENT -> 1
+        else -> 0
+    }
+
     /** Level 1 from 0 points, one more every [PER_LEVEL]. */
     fun level(xp: Int): Int = 1 + xp / PER_LEVEL
 

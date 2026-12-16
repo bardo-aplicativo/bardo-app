@@ -45,4 +45,24 @@ class RewardUseCaseTest {
         assertEquals(3, XpRules.daysInARow(setOf("2026-12-13", "2026-12-14", "2026-12-15"), day))
         assertEquals(0, XpRules.daysInARow(setOf("2026-12-10"), day))
     }
+
+    @Test
+    fun starsGoByThePercentAndTheRecordIsKeptPerSong() {
+        val store = InMemoryPracticeStatsStore()
+        val use = RewardUseCase(store)
+        fun pass(right: Int) = PracticeEvent.PlayAlong(PracticeEvent.Kind.MELODY, right, 10, right >= 8, right, songId = "melody-twinkle-60")
+        val first = use.reward(pass(6), day)
+        assertEquals(1, first.stars)
+        assertFalse(first.newRecord) // the first time is not a record
+        assertEquals(60, first.bestPercent)
+        val better = use.reward(pass(9), day)
+        assertEquals(2, better.stars)
+        assertTrue(better.newRecord)
+        assertEquals(90, store.load().bests["melody-twinkle-60"])
+        val worse = use.reward(pass(4), day)
+        assertEquals(0, worse.stars)
+        assertFalse(worse.newRecord)
+        assertEquals(90, worse.bestPercent)
+        assertEquals(3, use.reward(pass(10), day).stars)
+    }
 }

@@ -2,6 +2,10 @@ package app.bardo.ui.practice
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
+import kotlinx.coroutines.delay
+import androidx.compose.ui.draw.scale
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -23,6 +27,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -46,7 +51,9 @@ fun RewardCard(reward: Reward, modifier: Modifier = Modifier) {
     LaunchedEffect(reward) { counted.animateTo(reward.xp.toFloat(), tween(900)) }
     val level = remember(reward) { Animatable(0f) }
     LaunchedEffect(reward) { level.animateTo(reward.levelProgress, tween(1100)) }
-    val description = stringResource(Res.string.reward_description, reward.xp, reward.level, reward.daysInARow)
+    val stars = reward.stars?.let { stringResource(Res.string.reward_stars, it) + ". " } ?: ""
+    val record = if (reward.newRecord) stringResource(Res.string.reward_new_record) + " " else ""
+    val description = stars + record + stringResource(Res.string.reward_description, reward.xp, reward.level, reward.daysInARow)
     Column(
         modifier
             .widthIn(max = 560.dp)
@@ -56,6 +63,7 @@ fun RewardCard(reward: Reward, modifier: Modifier = Modifier) {
             .semantics(mergeDescendants = true) { contentDescription = description },
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
+        reward.stars?.let { PassStars(it) }
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -69,6 +77,10 @@ fun RewardCard(reward: Reward, modifier: Modifier = Modifier) {
             )
             if (reward.levelUp) Pill(stringResource(Res.string.reward_level_up, reward.level))
             if (reward.daysInARow > 1) Pill(stringResource(Res.string.reward_days, reward.daysInARow))
+            if (reward.newRecord) Pill(stringResource(Res.string.reward_new_record))
+            else reward.bestPercent?.let {
+                Text(stringResource(Res.string.reward_best, it), style = MaterialTheme.typography.labelLarge, color = colors.onSurface)
+            }
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(stringResource(Res.string.reward_level, reward.level), style = MaterialTheme.typography.titleSmall, color = colors.onSurface)
@@ -97,6 +109,31 @@ private fun Pill(text: String) {
         color = colors.onSecondary,
         modifier = Modifier.background(colors.secondary, RoundedCornerShape(50)).padding(horizontal = 12.dp, vertical = 6.dp),
     )
+}
+
+/** Three big stars that pop in one after the other, as many lit as the pass earned. */
+@Composable
+private fun PassStars(stars: Int) {
+    val description = stringResource(Res.string.reward_stars, stars)
+    Row(
+        Modifier.fillMaxWidth().semantics(mergeDescendants = true) { contentDescription = description },
+        horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+    ) {
+        repeat(3) { i ->
+            val pop = remember(stars) { Animatable(0f) }
+            LaunchedEffect(stars) {
+                delay(250L + 300L * i)
+                pop.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow))
+            }
+            Image(
+                painterResource(if (i < stars) Res.drawable.ic_star_filled else Res.drawable.ic_star_outline),
+                contentDescription = null,
+                // An unlit star in grey, so it still shows on the white card (WCAG 1.4.11).
+                colorFilter = if (i < stars) null else ColorFilter.tint(MaterialTheme.colorScheme.onSurfaceVariant),
+                modifier = Modifier.size(if (i == 1) 52.dp else 42.dp).scale(pop.value),
+            )
+        }
+    }
 }
 
 /** One achievement: a star and its name. */
