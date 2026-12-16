@@ -1,5 +1,11 @@
 package app.bardo.ui.practice
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -141,6 +147,20 @@ fun PlayAlongProgress(fraction: Float, description: String) {
 @Composable
 fun PlayAlongFeedback(results: List<BeatResult>, headline: String, next: String?, trailing: @Composable () -> Unit) {
     val colors = MaterialTheme.colorScheme
+    // A short buzz for each judged beat or note, so the hand feels the result without looking away
+    // from the guitar; a stronger one for a wrong or missed one.
+    val haptics = LocalHapticFeedback.current
+    val judged = results.count { it != BeatResult.PENDING }
+    var felt by remember { mutableStateOf(judged) }
+    LaunchedEffect(judged) {
+        if (judged > felt) {
+            val last = results.lastOrNull { it != BeatResult.PENDING }
+            haptics.performHapticFeedback(
+                if (last == BeatResult.WRONG_CHORD || last == BeatResult.MISSED) HapticFeedbackType.LongPress else HapticFeedbackType.TextHandleMove,
+            )
+        }
+        felt = judged
+    }
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         TomHead(moodFor(results), Modifier.size(64.dp))
         Column(Modifier.weight(1f)) {
