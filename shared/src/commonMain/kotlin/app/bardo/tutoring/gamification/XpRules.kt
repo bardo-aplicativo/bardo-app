@@ -1,0 +1,73 @@
+package app.bardo.tutoring.gamification
+
+import kotlinx.datetime.DatePeriod
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.minus
+
+/**
+ * How many points each thing is worth, the levels and the days in a row (decided on 2026-12-16, to
+ * make practising feel like a game). **Provisional** numbers: change only here. Nothing here reads
+ * or changes the BKT.
+ */
+object XpRules {
+    /** Each beat or note right and in time. */
+    const val PER_RIGHT = 10
+
+    /** Each string right on the first try. */
+    const val PER_STRING = 10
+
+    /** Finishing a pass, right or not: trying counts. */
+    const val FINISHED = 20
+
+    /** A right pass (80%, as in the BKT attempt). */
+    const val CORRECT_BONUS = 50
+
+    /** Every beat or note right. */
+    const val PERFECT_BONUS = 50
+
+    /** The first practice of the day. */
+    const val FIRST_OF_DAY = 25
+
+    /** Points to go up one level. */
+    const val PER_LEVEL = 300
+
+    fun xpFor(event: PracticeEvent): Int = when (event) {
+        is PracticeEvent.PlayAlong -> FINISHED + event.right * PER_RIGHT +
+            (if (event.correct) CORRECT_BONUS else 0) +
+            (if (event.total > 0 && event.right == event.total) PERFECT_BONUS else 0)
+        is PracticeEvent.StringPass -> FINISHED + event.right * PER_STRING +
+            (if (event.correct) CORRECT_BONUS else 0)
+    }
+
+    /** Level 1 from 0 points, one more every [PER_LEVEL]. */
+    fun level(xp: Int): Int = 1 + xp / PER_LEVEL
+
+    /** How far into the current level, from 0 to 1. */
+    fun levelProgress(xp: Int): Float = (xp % PER_LEVEL).toFloat() / PER_LEVEL
+
+    /** The days in a row with practice, ending [today] (or yesterday, if there is none today yet). */
+    fun daysInARow(days: Set<String>, today: LocalDate): Int {
+        val set = days.mapNotNull { runCatching { LocalDate.parse(it) }.getOrNull() }.toSet()
+        var day = if (today in set) today else today.minus(DatePeriod(days = 1))
+        var count = 0
+        while (day in set) {
+            count++
+            day = day.minus(DatePeriod(days = 1))
+        }
+        return count
+    }
+
+    /** The achievements an event wins, given the state after it. */
+    fun achievementsFor(event: PracticeEvent, level: Int, daysInARow: Int): Set<Achievement> = buildSet {
+        if (event is PracticeEvent.PlayAlong) {
+            add(Achievement.FIRST_SONG)
+            if (event.total > 0 && event.right == event.total) add(Achievement.PERFECT)
+            if (event.correct && event.kind == PracticeEvent.Kind.CHORD_TRACK) add(Achievement.CHORD_CHANGER)
+            if (event.correct && event.kind == PracticeEvent.Kind.MELODY) add(Achievement.MELODIST)
+            if (event.bestRun >= 10) add(Achievement.STREAK_10)
+        }
+        if (daysInARow >= 3) add(Achievement.DAYS_3)
+        if (daysInARow >= 7) add(Achievement.DAYS_7)
+        if (level >= 5) add(Achievement.LEVEL_5)
+    }
+}

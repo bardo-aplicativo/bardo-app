@@ -51,7 +51,9 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.bardo.domain.StringTarget
 import app.bardo.learner.StrumAttempt
+import app.bardo.tutoring.gamification.Reward
 import app.bardo.tutoring.rhythm.BeatResult
+import app.bardo.ui.practice.RewardCard
 import app.bardo.tutoring.rhythm.MelodyState
 import app.bardo.tutoring.rhythm.MelodyTrack
 import app.bardo.tutoring.rhythm.TimedStrumState
@@ -99,7 +101,9 @@ fun MelodyRoute(
         }
     }
     val state by vm.state.collectAsState()
+    val reward by vm.reward.collectAsState()
     MelodyScreen(
+        reward = reward,
         title = melodyTitle(track),
         track = track,
         state = state,
@@ -122,6 +126,7 @@ fun MelodyScreen(
     title: String,
     track: MelodyTrack,
     state: MelodyState,
+    reward: Reward? = null,
     noteSeconds: List<Double>,
     countInSeconds: List<Double>,
     songSeconds: () -> Double?,
@@ -181,6 +186,7 @@ fun MelodyScreen(
                                 style = MaterialTheme.typography.bodyLarge,
                             )
                             ResultBreakdown(state.notes)
+                            reward?.let { RewardCard(it) }
                             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                 Button(
                                     onClick = onTryAgain,

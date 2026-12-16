@@ -56,6 +56,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.bardo.domain.ChordCatalog
 import app.bardo.learner.StrumAttempt
+import app.bardo.tutoring.gamification.Reward
 import app.bardo.tutoring.lesson.PlayAlong
 import app.bardo.tutoring.rhythm.BeatResult
 import app.bardo.tutoring.rhythm.TimedStrumState
@@ -94,8 +95,10 @@ fun TimedStrumRoute(
         }
     }
     val state by vm.state.collectAsState()
+    val reward by vm.reward.collectAsState()
     TimedStrumScreen(
         state = state,
+        reward = reward,
         strumBeatSeconds = vm.strumBeatSeconds,
         countInSeconds = vm.countInSeconds,
         beatsPerMinute = vm.beatsPerMinute,
@@ -119,6 +122,7 @@ fun TimedStrumRoute(
 @Composable
 fun TimedStrumScreen(
     state: TimedStrumState,
+    reward: Reward? = null,
     strumBeatSeconds: List<Double>,
     countInSeconds: List<Double> = defaultCountIn,
     beatsPerMinute: Int = PlayAlong.BEATS_PER_MINUTE,
@@ -168,7 +172,7 @@ fun TimedStrumScreen(
                 )
                 val summary = state.summary
                 when {
-                    state.phase == TimedStrumState.Phase.FINISHED && summary != null -> TimedStrumSummary(summary, state.beats, state.chordSymbol, onTryAgain, onDone)
+                    state.phase == TimedStrumState.Phase.FINISHED && summary != null -> TimedStrumSummary(summary, state.beats, reward, state.chordSymbol, onTryAgain, onDone)
                     state.phase == TimedStrumState.Phase.PLAYING -> {
                         PlayAlongProgress(
                             ((now ?: 0.0) / (strumBeatSeconds.last() + beatSeconds)).toFloat(),
@@ -244,15 +248,17 @@ private fun nextChord(beatChords: List<String>, strumBeatSeconds: List<Double>, 
 
 /** The end of the pass: the title, the band of the chord, how many beats were right and the buttons. */
 @Composable
-private fun TimedStrumSummary(summary: TimedStrumState.Summary, beats: List<BeatResult>, chordSymbol: String, onTryAgain: () -> Unit, onDone: () -> Unit) {
+private fun TimedStrumSummary(summary: TimedStrumState.Summary, beats: List<BeatResult>, reward: Reward?, chordSymbol: String, onTryAgain: () -> Unit, onDone: () -> Unit) {
     Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
         TomHead(if (summary.correct) TomMood.HAPPY else TomMood.CONFUSED, Modifier.size(96.dp))
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) { TimedStrumSummaryBody(summary, beats, chordSymbol, onTryAgain, onDone) }
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            TimedStrumSummaryBody(summary, beats, chordSymbol, onTryAgain, onDone, reward)
+        }
     }
 }
 
 @Composable
-private fun TimedStrumSummaryBody(summary: TimedStrumState.Summary, beats: List<BeatResult>, chordSymbol: String, onTryAgain: () -> Unit, onDone: () -> Unit) {
+private fun TimedStrumSummaryBody(summary: TimedStrumState.Summary, beats: List<BeatResult>, chordSymbol: String, onTryAgain: () -> Unit, onDone: () -> Unit, reward: Reward?) {
     val colors = MaterialTheme.colorScheme
     Text(
         stringResource(if (summary.correct) Res.string.lesson_complete_title else Res.string.lesson_complete_title_retry),
@@ -265,6 +271,7 @@ private fun TimedStrumSummaryBody(summary: TimedStrumState.Summary, beats: List<
         style = MaterialTheme.typography.bodyLarge,
     )
     ResultBreakdown(beats)
+    reward?.let { RewardCard(it) }
     if (summary.perChord.isEmpty()) {
         summary.level?.let { MasteryGauge(it, chordSymbol) }
     } else {

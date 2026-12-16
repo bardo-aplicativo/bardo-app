@@ -17,5 +17,6 @@ object LocalLearnerData {
         files.file(PersonalizationStores.fileNameFor(email)).delete()
         files.file(LessonProgressStores.fileNameFor(email)).delete()
         files.file(LessonProgressStores.tutorialsFileNameFor(email)).delete()
+        files.file(LessonProgressStores.practiceStatsFileNameFor(email)).delete()
     }
 }
