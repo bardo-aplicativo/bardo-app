@@ -1,5 +1,6 @@
 package app.bardo.ui.home
 
+import app.bardo.tutoring.gamification.RewardUseCase
 import app.bardo.tutoring.lesson.PartsProgress
 
 /**
@@ -26,6 +27,8 @@ data class HomeUiState(
     val accountDeleted: Boolean = false,
     val deleteFailed: Boolean = false,
     val parts: PartsProgress = PartsProgress(),
+    /** Points, level, days in a row and achievements (gamification, 2026-12-16); null until read. */
+    val practice: RewardUseCase.Summary? = null,
 ) {
     /** The three lines: open the menu if it is closed, close it if it is open. */
     fun toggleMenu() = copy(menuOpen = !menuOpen)

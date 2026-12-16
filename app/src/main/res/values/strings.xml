@@ -304,6 +304,9 @@
     <string name="reward_level">Nível %1$d</string>
     <string name="reward_level_up">Subiu para o nível %1$d!</string>
     <string name="reward_days">%1$d dias seguidos</string>
+    <string name="home_stats_xp">%1$d XP</string>
+    <string name="home_stats_days">Dias seguidos: %1$d</string>
+    <string name="home_stats_description">Nível %1$d, %2$d pontos, %3$d dias seguidos de prática, %4$d de %5$d conquistas.</string>
     <string name="reward_new_achievements">Conquistas novas</string>
     <string name="reward_description">Você ganhou %1$d pontos. Nível %2$d. %3$d dias seguidos de prática.</string>
     <string name="achievement_first_song">Primeira música</string>

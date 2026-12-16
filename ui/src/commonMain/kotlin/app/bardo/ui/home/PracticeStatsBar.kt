@@ -1,0 +1,86 @@
+package app.bardo.ui.home
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import app.bardo.tutoring.gamification.Achievement
+import app.bardo.tutoring.gamification.RewardUseCase
+import app.bardo.ui.practice.AchievementBadge
+import app.bardo.ui.resources.*
+import org.jetbrains.compose.resources.stringResource
+
+/**
+ * The student's points on the Home (gamification, 2026-12-16): level and its bar, total points,
+ * days in a row and every achievement, the ones not won yet in grey. Presentation only; nothing
+ * here comes from the BKT.
+ */
+@Composable
+fun PracticeStatsBar(summary: RewardUseCase.Summary, modifier: Modifier = Modifier) {
+    val colors = MaterialTheme.colorScheme
+    val won = summary.achievements.toSet()
+    val description = stringResource(
+        Res.string.home_stats_description,
+        summary.level, summary.totalXp, summary.daysInARow, won.size, Achievement.entries.size,
+    )
+    Column(
+        modifier
+            .widthIn(max = 720.dp)
+            .fillMaxWidth()
+            .background(colors.surface, RoundedCornerShape(20.dp))
+            .padding(14.dp)
+            .semantics(mergeDescendants = true) { contentDescription = description },
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(
+                stringResource(Res.string.reward_level, summary.level),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = colors.primary,
+            )
+            LinearProgressIndicator(
+                progress = { summary.levelProgress },
+                modifier = Modifier.weight(1f).height(10.dp).clip(RoundedCornerShape(50)),
+                color = colors.secondary,
+                trackColor = colors.surfaceVariant,
+            )
+            Text(
+                stringResource(Res.string.home_stats_xp, summary.totalXp),
+                style = MaterialTheme.typography.labelLarge,
+                color = colors.onSurface,
+            )
+            Text(
+                stringResource(Res.string.home_stats_days, summary.daysInARow),
+                style = MaterialTheme.typography.labelLarge,
+                color = colors.onSecondary,
+                modifier = Modifier.background(colors.secondary, RoundedCornerShape(50)).padding(horizontal = 10.dp, vertical = 4.dp),
+            )
+        }
+        Row(
+            Modifier.horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            // Won first, so the student sees what they already have.
+            Achievement.entries.sortedBy { it !in won }.forEach { AchievementBadge(it, unlocked = it in won) }
+        }
+    }
+}

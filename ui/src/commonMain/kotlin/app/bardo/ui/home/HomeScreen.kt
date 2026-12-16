@@ -13,6 +13,7 @@ import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.draw.alpha
+import app.bardo.tutoring.gamification.RewardUseCase
 import app.bardo.tutoring.lesson.PartsProgress
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -138,11 +139,12 @@ private fun HomeBody(
     Box(modifier) {
         val userName = state.userName ?: stringResource(Res.string.default_user_name)
         if (lyingDown) {
-            HomeContentLyingDown(userName, state.parts, onLesson, onChords, onPlayAlong, onTuner, onLockedModule)
+            HomeContentLyingDown(userName, state.parts, state.practice, onLesson, onChords, onPlayAlong, onTuner, onLockedModule)
         } else {
             HomeContent(
                 userName = userName,
                 parts = state.parts,
+                practice = state.practice,
                 onLesson = onLesson,
                 onChords = onChords,
                 onPlayAlong = onPlayAlong,
@@ -230,6 +232,7 @@ private fun MenuButton(open: Boolean, onClick: () -> Unit) {
 private fun HomeContent(
     userName: String,
     parts: PartsProgress,
+    practice: RewardUseCase.Summary?,
     onLesson: (LessonId) -> Unit,
     onChords: (ChordFamily) -> Unit,
     onPlayAlong: () -> Unit,
@@ -260,6 +263,7 @@ private fun HomeContent(
                 modifier = Modifier.fillMaxWidth(),
             )
         }
+        practice?.let { PracticeStatsBar(it, Modifier.align(Alignment.CenterHorizontally)) }
         HomeCatalog.modules.forEach { module ->
             // Módulos 2 and 3 stay grey and closed until the three stars of "Partes do violão".
             val locked = module.needsModuleOne && !parts.moduleOneDone
@@ -348,6 +352,7 @@ private fun HomeRail(menuOpen: Boolean, onMenuClick: () -> Unit) {
 private fun HomeContentLyingDown(
     userName: String,
     parts: PartsProgress,
+    practice: RewardUseCase.Summary?,
     onLesson: (LessonId) -> Unit,
     onChords: (ChordFamily) -> Unit,
     onPlayAlong: () -> Unit,
@@ -377,6 +382,10 @@ private fun HomeContentLyingDown(
                 color = MaterialTheme.colorScheme.onTertiary,
                 modifier = Modifier.weight(1f),
             )
+        }
+        practice?.let {
+            Spacer(Modifier.height(16.dp))
+            PracticeStatsBar(it, Modifier.padding(start = 40.dp, end = 24.dp))
         }
         Spacer(Modifier.height(33.dp))
         Row(

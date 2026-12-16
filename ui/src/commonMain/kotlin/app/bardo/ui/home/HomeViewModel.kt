@@ -7,6 +7,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import app.bardo.account.AccountServices
 import app.bardo.account.AuthResult
 import app.bardo.tutoring.ForgetStudentUseCase
+import app.bardo.tutoring.gamification.RewardUseCase
 import app.bardo.tutoring.lesson.PartsProgress
 import app.bardo.tutoring.lesson.PartsProgressUseCase
 import kotlinx.coroutines.CancellationException
@@ -28,6 +29,7 @@ class HomeViewModel(
     private val signOut: suspend () -> Unit,
     private val deleteAccount: suspend () -> Boolean = { false },
     private val loadParts: suspend () -> PartsProgress = { PartsProgress() },
+    private val loadPractice: suspend () -> RewardUseCase.Summary? = { null },
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(HomeUiState(userName = userName))
@@ -37,7 +39,8 @@ class HomeViewModel(
     fun refreshParts() {
         viewModelScope.launch {
             val parts = loadParts()
-            _state.update { it.copy(parts = parts) }
+            val practice = runCatching { loadPractice() }.getOrNull()
+            _state.update { it.copy(parts = parts, practice = practice) }
         }
     }
 
@@ -107,6 +110,7 @@ class HomeViewModel(
                         val email = known.load()?.email
                         email?.let { PartsProgressUseCase.forAccount(it).load() } ?: PartsProgress()
                     },
+                    loadPractice = { RewardUseCase.forAccount(known.load()?.email).summary(RewardUseCase.today()) },
                 )
             }
         }
