@@ -1,5 +1,9 @@
 package app.bardo.ui.playalong
 
+import app.bardo.ui.components.pressScale
+import androidx.compose.runtime.remember
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -85,11 +89,13 @@ fun melodyTitle(melody: MelodyTrack): String = stringResource(
 @Composable
 private fun ListCard(title: String, subtitle: String, clickLabel: String, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
+    val press = remember { MutableInteractionSource() }
     Column(
         Modifier
             .fillMaxWidth()
+            .pressScale(press)
             .background(colors.surface, RoundedCornerShape(16.dp))
-            .clickable(onClickLabel = clickLabel, role = Role.Button, onClick = onClick)
+            .clickable(interactionSource = press, indication = LocalIndication.current, onClickLabel = clickLabel, role = Role.Button, onClick = onClick)
             .padding(16.dp),
     ) {
         Text(title, style = MaterialTheme.typography.titleLarge, color = colors.onSurface)

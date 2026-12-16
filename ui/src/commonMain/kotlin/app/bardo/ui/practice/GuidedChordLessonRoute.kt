@@ -1,5 +1,9 @@
 package app.bardo.ui.practice
 
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.layout.widthIn
 import app.bardo.ui.platform.PlatformBackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
@@ -97,9 +101,10 @@ private fun GuidedChordLesson(onExit: () -> Unit, practiceVm: ChordPracticeViewM
             stage = stage,
             onPrevious = previous?.let { { goTo(it) } },
             onNext = next?.let { { goTo(it) } },
-            modifier = Modifier.padding(top = 4.dp),
+            modifier = Modifier.fillMaxWidth().wrapContentWidth(Alignment.CenterHorizontally).widthIn(max = 1200.dp).padding(top = 4.dp),
         )
-        Box(Modifier.weight(1f)) {
+        // On a computer or tablet the lesson keeps a readable width, centred.
+        Box(Modifier.weight(1f).fillMaxWidth().wrapContentWidth(Alignment.CenterHorizontally).widthIn(max = 1200.dp)) {
             AnimatedContent(
                 targetState = stage,
                 transitionSpec = {

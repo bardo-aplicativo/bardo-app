@@ -1,5 +1,14 @@
 package app.bardo.ui.chords
 
+import app.bardo.ui.components.pressScale
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.runtime.remember
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -71,7 +80,11 @@ fun ChordListRoute(
 fun ChordListScreen(family: ChordFamily, items: List<ChordListItem>, onChord: (ChordLesson) -> Unit, onExit: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     Surface(Modifier.fillMaxSize(), color = colors.tertiary, contentColor = colors.onTertiary) {
-        Column(Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        // On a computer or tablet the list keeps a readable width, centred.
+        Column(
+            Modifier.fillMaxSize().safeDrawingPadding().wrapContentWidth(Alignment.CenterHorizontally).widthIn(max = 1100.dp).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 BackArrowButton(onClick = onExit)
                 Text(
@@ -83,7 +96,7 @@ fun ChordListScreen(family: ChordFamily, items: List<ChordListItem>, onChord: (C
             }
             Text(stringResource(Res.string.chord_list_intro), style = MaterialTheme.typography.bodyLarge)
             LazyVerticalGrid(
-                columns = GridCells.Adaptive(150.dp),
+                columns = GridCells.Adaptive(170.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
@@ -100,10 +113,14 @@ private fun ChordCard(item: ChordListItem, onClick: () -> Unit) {
     val band = item.level?.let { stringResource(it.labelRes) } ?: stringResource(Res.string.chord_list_not_started)
     val open = stringResource(Res.string.chord_list_open, name)
     val description = stringResource(Res.string.chord_list_card_description, item.lesson.chord.symbol, name, band)
+    val press = remember { MutableInteractionSource() }
     Column(
         Modifier
+            .fillMaxWidth()
+            .heightIn(min = 180.dp) // the same height for every card, even when the band wraps
+            .pressScale(press)
             .background(colors.surface, RoundedCornerShape(16.dp))
-            .clickable(onClickLabel = open, role = Role.Button, onClick = onClick)
+            .clickable(interactionSource = press, indication = LocalIndication.current, onClickLabel = open, role = Role.Button, onClick = onClick)
             .clearAndSetSemantics {
                 contentDescription = description
                 role = Role.Button
@@ -118,6 +135,6 @@ private fun ChordCard(item: ChordListItem, onClick: () -> Unit) {
         }
         Text(name, style = MaterialTheme.typography.titleMedium, color = colors.onSurface)
         val level = item.level
-        if (level != null) MasteryBandLabel(level) else Text(band, style = MaterialTheme.typography.labelMedium, color = colors.onSurface)
+        if (level != null) MasteryBandLabel(level) else Text(band, style = MaterialTheme.typography.labelMedium, color = colors.onSurface, textAlign = TextAlign.Center)
     }
 }
