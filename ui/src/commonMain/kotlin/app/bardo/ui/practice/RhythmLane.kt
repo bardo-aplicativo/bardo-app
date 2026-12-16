@@ -11,6 +11,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -145,7 +147,7 @@ fun RhythmLane(
             val alpha = if (judged != null && judged > FADE_AFTER) max(0f, 1f - ((judged - FADE_AFTER) / FADE_SECONDS).toFloat()) else 1f
             if (alpha <= 0f) return@forEachIndexed
             val isNext = i == next && item.atSeconds - now < beatSeconds * 1.5
-            if (item.stringNumber == null) chordCard(cx, item.label, color, alpha, isNext, measurer)
+            if (item.stringNumber == null) chordCard(cx, item.label, color, alpha, isNext, measurer, item.result)
             else noteDot(cx, rowY(item.stringNumber), gap, tail, item, color, alpha, isNext, measurer)
         }
     }
@@ -164,6 +166,7 @@ private fun DrawScope.chordCard(
     alpha: Float,
     isNext: Boolean,
     measurer: androidx.compose.ui.text.TextMeasurer,
+    result: BeatResult,
 ) {
     val card = Size(54.dp.toPx(), size.height * 0.7f)
     val topLeft = Offset(cx - card.width / 2, (size.height - card.height) / 2)
@@ -178,6 +181,7 @@ private fun DrawScope.chordCard(
     val style = TextStyle(color = FretboardColors.onFinger.copy(alpha = alpha), fontSize = 20.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
     val text = measurer.measure(label, style)
     drawText(text, topLeft = Offset(cx - text.size.width / 2f, size.height / 2 - text.size.height / 2f))
+    resultMark(Offset(cx + card.width / 2, topLeft.y), 11.dp.toPx(), result, alpha)
 }
 
 private fun DrawScope.noteDot(
@@ -210,6 +214,38 @@ private fun DrawScope.noteDot(
         val fretStyle = TextStyle(color = FretboardColors.onFinger.copy(alpha = alpha), fontSize = 10.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
         val f = measurer.measure(fret.toString(), fretStyle)
         drawText(f, topLeft = Offset(at.x - f.size.width / 2f, at.y - f.size.height / 2f))
+    }
+    resultMark(Offset(cx - r * 0.85f, cy + r * 0.85f), 9.dp.toPx(), item.result, alpha)
+}
+
+/**
+ * The result as a shape as well as a colour (WCAG 1.4.1, use of colour): a tick for right, a clock
+ * hand for early or late, a cross for wrong or missed; nothing while it is still to come.
+ */
+internal fun DrawScope.resultMark(center: Offset, radius: Float, result: BeatResult, alpha: Float = 1f) {
+    if (result == BeatResult.PENDING) return
+    val ink = FretboardColors.onFinger.copy(alpha = alpha)
+    drawCircle(FretboardColors.fingerBorder.copy(alpha = alpha), radius, center)
+    drawCircle(resultColor(result).copy(alpha = alpha), radius * 0.82f, center)
+    val stroke = Stroke(radius * 0.26f, cap = StrokeCap.Round)
+    val r = radius * 0.45f
+    when (result) {
+        BeatResult.RIGHT -> drawPath(
+            Path().apply {
+                moveTo(center.x - r, center.y)
+                lineTo(center.x - r * 0.25f, center.y + r * 0.75f)
+                lineTo(center.x + r, center.y - r * 0.7f)
+            },
+            ink, style = stroke,
+        )
+        BeatResult.EARLY, BeatResult.LATE -> {
+            drawLine(ink, center, Offset(center.x, center.y - r), stroke.width, StrokeCap.Round)
+            drawLine(ink, center, Offset(center.x + r * 0.8f, center.y), stroke.width, StrokeCap.Round)
+        }
+        else -> {
+            drawLine(ink, Offset(center.x - r, center.y - r), Offset(center.x + r, center.y + r), stroke.width, StrokeCap.Round)
+            drawLine(ink, Offset(center.x + r, center.y - r), Offset(center.x - r, center.y + r), stroke.width, StrokeCap.Round)
+        }
     }
 }
 

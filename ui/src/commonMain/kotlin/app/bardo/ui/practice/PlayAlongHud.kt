@@ -7,6 +7,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.foundation.Canvas
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.layout.ColumnScope
@@ -141,7 +144,13 @@ fun PlayAlongFeedback(results: List<BeatResult>, headline: String, next: String?
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         TomHead(moodFor(results), Modifier.size(64.dp))
         Column(Modifier.weight(1f)) {
-            Text(headline, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            // Read aloud by TalkBack when it changes, without moving the focus (WCAG 4.1.3).
+            Text(
+                headline,
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            )
             next?.let { Text(it, style = MaterialTheme.typography.bodyLarge, color = colors.inverseOnSurface) }
         }
         trailing()
@@ -154,16 +163,17 @@ fun PlayAlongFeedback(results: List<BeatResult>, headline: String, next: String?
 fun PlayAlongLegend() {
     // Wraps on a narrow phone instead of squeezing the last item.
     FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        LegendItem(FretboardColors.correct, stringResource(Res.string.play_along_legend_right))
-        LegendItem(FretboardColors.almost, stringResource(Res.string.play_along_legend_close))
-        LegendItem(FretboardColors.wrong, stringResource(Res.string.play_along_legend_wrong))
+        LegendItem(BeatResult.RIGHT, stringResource(Res.string.play_along_legend_right))
+        LegendItem(BeatResult.LATE, stringResource(Res.string.play_along_legend_close))
+        LegendItem(BeatResult.MISSED, stringResource(Res.string.play_along_legend_wrong))
     }
 }
 
 @Composable
-private fun LegendItem(color: Color, label: String) {
+private fun LegendItem(result: BeatResult, label: String) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        Box(Modifier.size(14.dp).background(color, CircleShape))
+        // The same mark the lane draws, so the colours are never the only clue (WCAG 1.4.1).
+        Canvas(Modifier.size(20.dp)) { resultMark(center, size.minDimension / 2, result) }
         Text(label, style = MaterialTheme.typography.bodyMedium)
     }
 }
