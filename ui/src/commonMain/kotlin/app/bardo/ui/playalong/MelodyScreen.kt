@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
@@ -70,6 +71,8 @@ import app.bardo.ui.practice.PlayAlongTopBar
 import app.bardo.ui.practice.ResultBreakdown
 import app.bardo.ui.practice.RhythmLane
 import app.bardo.ui.practice.TomHead
+import app.bardo.ui.practice.MAX_CONTENT_WIDTH
+import app.bardo.ui.practice.TomBeside
 import app.bardo.ui.practice.TomMood
 import app.bardo.ui.practice.spokenNoteName
 import app.bardo.ui.resources.*
@@ -149,10 +152,11 @@ fun MelodyScreen(
     val names = track.noteNames
 
     Surface(Modifier.fillMaxSize(), color = colors.tertiary, contentColor = colors.onTertiary) {
-        BoxWithConstraints(Modifier.fillMaxSize()) {
+        // On a computer or tablet the lesson keeps a readable width, centred.
+        BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
             val laneHeight = if (state.phase == TimedStrumState.Phase.FINISHED) 110.dp else (maxHeight * 0.5f).coerceIn(170.dp, 300.dp)
             Column(
-                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+                Modifier.widthIn(max = MAX_CONTENT_WIDTH).fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 PlayAlongTopBar(title, state.notes, onExit)
@@ -172,8 +176,7 @@ fun MelodyScreen(
                 )
                 val summary = state.summary
                 when {
-                    state.phase == TimedStrumState.Phase.FINISHED && summary != null -> Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                        TomHead(if (summary.correct) TomMood.HAPPY else TomMood.CONFUSED, Modifier.size(96.dp))
+                    state.phase == TimedStrumState.Phase.FINISHED && summary != null -> TomBeside(if (summary.correct) TomMood.HAPPY else TomMood.CONFUSED, 96.dp) {
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Text(
                                 stringResource(if (summary.correct) Res.string.lesson_complete_title else Res.string.lesson_complete_title_retry),

@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
@@ -149,10 +150,11 @@ fun TimedStrumScreen(
     val beatSeconds = 60.0 / beatsPerMinute
     val changesChords = state.beatChords.distinct().size > 1
     Surface(Modifier.fillMaxSize(), color = colors.tertiary, contentColor = colors.onTertiary) {
-        BoxWithConstraints(Modifier.fillMaxSize()) {
+        // On a computer or tablet the lesson keeps a readable width, centred.
+        BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
             val laneHeight = if (state.phase == TimedStrumState.Phase.FINISHED) 110.dp else (maxHeight * 0.45f).coerceIn(150.dp, 280.dp)
             Column(
-                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+                Modifier.widthIn(max = MAX_CONTENT_WIDTH).fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 if (trackTitle == null) LessonTitleRow(onExit) else PlayAlongTopBar(trackTitle, state.beats, onExit)
@@ -249,11 +251,8 @@ private fun nextChord(beatChords: List<String>, strumBeatSeconds: List<Double>, 
 /** The end of the pass: the title, the band of the chord, how many beats were right and the buttons. */
 @Composable
 private fun TimedStrumSummary(summary: TimedStrumState.Summary, beats: List<BeatResult>, reward: Reward?, chordSymbol: String, onTryAgain: () -> Unit, onDone: () -> Unit) {
-    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-        TomHead(if (summary.correct) TomMood.HAPPY else TomMood.CONFUSED, Modifier.size(96.dp))
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            TimedStrumSummaryBody(summary, beats, chordSymbol, onTryAgain, onDone, reward)
-        }
+    TomBeside(if (summary.correct) TomMood.HAPPY else TomMood.CONFUSED, 96.dp) {
+        TimedStrumSummaryBody(summary, beats, chordSymbol, onTryAgain, onDone, reward)
     }
 }
 

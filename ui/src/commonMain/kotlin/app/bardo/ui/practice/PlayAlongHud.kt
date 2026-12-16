@@ -5,7 +5,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -48,16 +53,9 @@ fun streakOf(results: List<BeatResult>): Int =
 @Composable
 fun PlayAlongTopBar(title: String, results: List<BeatResult>, onExit: () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        BackArrowButton(onClick = onExit)
-        Text(
-            title,
-            style = MaterialTheme.typography.headlineSmall,
-            color = colors.inverseOnSurface,
-            modifier = Modifier.padding(start = 12.dp).weight(1f),
-        )
-        val right = results.count { it == BeatResult.RIGHT }
-        val streak = streakOf(results)
+    val right = results.count { it == BeatResult.RIGHT }
+    val streak = streakOf(results)
+    val pills: @Composable () -> Unit = {
         if (streak >= STREAK_TO_SHOW) {
             Text(
                 stringResource(Res.string.play_along_streak, streak),
@@ -73,6 +71,54 @@ fun PlayAlongTopBar(title: String, results: List<BeatResult>, onExit: () -> Unit
             color = colors.onSurface,
             modifier = Modifier.background(colors.surface, RoundedCornerShape(50)).padding(horizontal = 14.dp, vertical = 6.dp),
         )
+    }
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        // On a narrow phone the score goes under the title, so the title keeps its width.
+        val narrow = maxWidth < NARROW
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                BackArrowButton(onClick = onExit)
+                Text(
+                    title,
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = colors.inverseOnSurface,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(start = 12.dp).weight(1f),
+                )
+                if (!narrow) pills()
+            }
+            if (narrow) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) { pills() }
+            }
+        }
+    }
+}
+
+/** Below this width the screens stack instead of putting things side by side. */
+internal val NARROW = 520.dp
+
+/** The widest the play-along screens get, so a computer screen does not stretch the text. */
+val MAX_CONTENT_WIDTH = 1100.dp
+
+/**
+ * Tom beside the result on a wide screen; above it, smaller, on a narrow phone, so the result
+ * and the points card keep the whole width.
+ */
+@Composable
+fun TomBeside(mood: TomMood, size: Dp, content: @Composable ColumnScope.() -> Unit) {
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        if (maxWidth < NARROW) {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                TomHead(mood, Modifier.size(size * 0.7f))
+                content()
+            }
+        } else {
+            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                TomHead(mood, Modifier.size(size))
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp), content = content)
+            }
+        }
     }
 }
 
@@ -104,8 +150,10 @@ fun PlayAlongFeedback(results: List<BeatResult>, headline: String, next: String?
 
 /** The three colours, explained before playing. */
 @Composable
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 fun PlayAlongLegend() {
-    Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
+    // Wraps on a narrow phone instead of squeezing the last item.
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         LegendItem(FretboardColors.correct, stringResource(Res.string.play_along_legend_right))
         LegendItem(FretboardColors.almost, stringResource(Res.string.play_along_legend_close))
         LegendItem(FretboardColors.wrong, stringResource(Res.string.play_along_legend_wrong))
