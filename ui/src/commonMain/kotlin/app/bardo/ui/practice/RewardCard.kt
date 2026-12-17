@@ -1,5 +1,6 @@
 package app.bardo.ui.practice
 
+import app.bardo.ui.platform.reduceMotion
 import kotlin.random.Random
 import app.bardo.ui.theme.FretboardColors
 import androidx.compose.animation.core.LinearEasing
@@ -56,15 +57,16 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 fun RewardCard(reward: Reward, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
-    val counted = remember(reward) { Animatable(0f) }
+    val still = reduceMotion()
+    val counted = remember(reward) { Animatable(if (still) reward.xp.toFloat() else 0f) }
     LaunchedEffect(reward) { counted.animateTo(reward.xp.toFloat(), tween(900)) }
-    val level = remember(reward) { Animatable(0f) }
+    val level = remember(reward) { Animatable(if (still) reward.levelProgress else 0f) }
     LaunchedEffect(reward) { level.animateTo(reward.levelProgress, tween(1100)) }
     val stars = reward.stars?.let { stringResource(Res.string.reward_stars, it) + ". " } ?: ""
     val record = if (reward.newRecord) stringResource(Res.string.reward_new_record) + " " else ""
     val description = stars + record + stringResource(Res.string.reward_description, reward.xp, reward.level, reward.daysInARow)
     // Confetti over the card for the big moments: a new level, a new record or 3 stars.
-    val celebrate = reward.levelUp || reward.newRecord || reward.stars == 3 || reward.dailyGoalReached
+    val celebrate = !still && (reward.levelUp || reward.newRecord || reward.stars == 3 || reward.dailyGoalReached)
     val confetti = remember(reward) { Animatable(if (celebrate) 0f else 1f) }
     LaunchedEffect(reward) { if (celebrate) confetti.animateTo(1f, tween(CONFETTI_MILLIS, easing = LinearEasing)) }
     val confettiColors = listOf(colors.secondary, colors.primary, colors.tertiary, FretboardColors.toPlay)
@@ -164,8 +166,10 @@ private fun PassStars(stars: Int) {
         horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
     ) {
         repeat(3) { i ->
-            val pop = remember(stars) { Animatable(0f) }
+            val still = reduceMotion()
+            val pop = remember(stars) { Animatable(if (still) 1f else 0f) }
             LaunchedEffect(stars) {
+                if (still) return@LaunchedEffect
                 delay(250L + 300L * i)
                 pop.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow))
             }

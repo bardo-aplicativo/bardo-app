@@ -1,5 +1,6 @@
 package app.bardo.ui.practice
 
+import app.bardo.ui.platform.reduceMotion
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
@@ -107,12 +108,14 @@ fun Fretboard(
             fingered.forEach { (i, _) -> launch { dotScale[i].animateTo(if (i in fingersShown) 1f else 0f, pop) } }
         }
     }
-    val pulse by rememberInfiniteTransition(label = "current string").animateFloat(
+    val still = reduceMotion()
+    val pulsing by rememberInfiniteTransition(label = "current string").animateFloat(
         initialValue = 0f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(tween(900, easing = FastOutSlowInEasing), RepeatMode.Reverse),
         label = "pulse",
     )
+    val pulse = if (still) 0.5f else pulsing
     val loudness by androidx.compose.animation.core.animateFloatAsState(volume, tween(120), label = "volume")
     val measurer = rememberTextMeasurer()
     val fingerText = TextStyle(color = FretboardColors.onFinger, fontSize = 15.sp, fontWeight = FontWeight.Bold)
