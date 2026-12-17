@@ -1,5 +1,6 @@
 package app.bardo.ui.practice
 
+import app.bardo.ui.platform.reduceMotion
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -58,8 +59,10 @@ fun RhythmLane(
     showItems: Boolean,
     description: String,
     modifier: Modifier = Modifier,
+    bigCount: String? = null,
 ) {
     val measurer = rememberTextMeasurer()
+    val still = reduceMotion()
     // When each item was judged (by the clock of the track): it bursts and fades from then, since
     // a result arrives a little after its beat.
     val judgedAt = remember { mutableMapOf<Int, Double>() }
@@ -155,6 +158,18 @@ fun RhythmLane(
             val isNext = i == next && item.atSeconds - now < beatSeconds * 1.5
             if (item.stringNumber == null) chordCard(cx, item.label, color, alpha, isNext, measurer, item.result)
             else noteDot(cx, rowY(item.stringNumber), gap, tail, item, color, alpha, isNext, measurer)
+        }
+        // While the student gets ready (the bar to start, or after "Continuar"): the count, big, in the
+        // middle of the neck, popping on each beat (still when the system asks for less motion).
+        if (bigCount != null) {
+            val phase = if (now >= 0) ((now / beatSeconds) % 1.0).toFloat() else 0f
+            val pop = if (still) 1f else 1f + 0.35f * (1f - phase).let { it * it * it }
+            val style = TextStyle(color = FretboardColors.onFinger, fontSize = (64f * pop).sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+            val text = measurer.measure(bigCount, style)
+            val center = Offset((lineX + size.width) / 2, size.height / 2)
+            drawCircle(FretboardColors.binding, size.height * 0.36f * pop, center)
+            drawCircle(FretboardColors.current, size.height * 0.36f * pop, center, style = Stroke(3.dp.toPx()))
+            drawText(text, topLeft = Offset(center.x - text.size.width / 2f, center.y - text.size.height / 2f))
         }
     }
 }

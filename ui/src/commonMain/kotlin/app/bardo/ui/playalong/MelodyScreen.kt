@@ -73,6 +73,7 @@ import app.bardo.tutoring.rhythm.MelodyTrack
 import app.bardo.tutoring.rhythm.TimedStrumState
 import app.bardo.ui.components.BackArrowButton
 import app.bardo.ui.components.spaceBarAction
+import app.bardo.ui.practice.countInNumber
 import app.bardo.ui.platform.hasKeyboard
 import app.bardo.ui.components.LockToLandscape
 import app.bardo.ui.platform.micDeniedMessage
@@ -217,6 +218,10 @@ fun MelodyScreen(
                     showItems = state.phase != TimedStrumState.Phase.FINISHED,
                     description = stringResource(Res.string.melody_lane_description, title),
                     modifier = Modifier.fillMaxWidth().height(laneHeight),
+                    bigCount = if (state.phase != TimedStrumState.Phase.PLAYING) null
+                    else state.resumeAtSeconds?.let { at ->
+                        now?.takeIf { it < at }?.let { ceil((at - it) / track.beatSeconds).toInt().coerceAtLeast(1).toString() }
+                    } ?: countInNumber(now, countInSeconds.size, track.beatSeconds),
                 )
                 val summary = state.summary
                 when {

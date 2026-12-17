@@ -182,6 +182,7 @@ fun TimedStrumScreen(
                     description = if (changesChords) stringResource(Res.string.timed_track_lane_description, state.beatChords.distinct().joinToString(", "))
                     else stringResource(Res.string.timed_strum_lane_description, state.chordSymbol),
                     modifier = Modifier.fillMaxWidth().height(laneHeight),
+                    bigCount = if (state.phase == TimedStrumState.Phase.PLAYING) countInNumber(now, countInSeconds.size, beatSeconds) else null,
                 )
                 val summary = state.summary
                 when {
@@ -313,3 +314,10 @@ private fun volumeFraction(levelDb: Double?): Float = (((levelDb ?: -60.0) + 60.
 
 /** The bar to get ready of [PlayAlong]. */
 private val defaultCountIn: List<Double> = (0 until PlayAlong.COUNT_IN_BARS * PlayAlong.BEATS_PER_BAR).map { it * PlayAlong.BEAT_MILLIS / 1000.0 }
+
+/** "1" to "4" during the bar to get ready, as the headline counts; null once the song plays. */
+internal fun countInNumber(now: Double?, countInBeats: Int, beatSeconds: Double): String? {
+    val t = now ?: return null
+    val beat = kotlin.math.floor(t / beatSeconds).toInt()
+    return if (beat in 0 until countInBeats) (beat + 1).toString() else null
+}
