@@ -95,6 +95,8 @@ import app.bardo.ui.practice.TomBeside
 import app.bardo.ui.practice.TomMood
 import app.bardo.ui.practice.spokenNoteName
 import app.bardo.ui.resources.*
+import app.bardo.ui.audio.ListenButton
+import app.bardo.ui.audio.ReferenceTrack
 import app.bardo.ui.theme.FretboardColors
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -292,6 +294,7 @@ fun MelodyScreen(
                                 Text(stringResource(Res.string.play_along_space_hint), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.inverseOnSurface)
                             }
                             Text(stringResource(Res.string.melody_not_in_bkt), style = MaterialTheme.typography.bodyMedium, color = colors.inverseOnSurface)
+                            ListenButton(remember(track) { { ReferenceTrack.of(track) } })
                             val micError = state.micError
                             when {
                                 micError != null -> MicrophoneErrorMessage(micError, onAllowMic, onStart)

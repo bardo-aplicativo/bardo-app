@@ -1,5 +1,6 @@
 package app.bardo.ui.practice
 
+import app.bardo.tutoring.rhythm.ChordTrack
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.wrapContentWidth
@@ -146,7 +147,7 @@ private fun GuidedChordLesson(onExit: () -> Unit, practiceVm: ChordPracticeViewM
                             reward = stringReward,
                         )
                     }
-                    GuidedLessonStage.PLAY_ALONG -> TimedStrumRoute(onDone = { goTo(GuidedLessonStage.SUMMARY) }, onExit = onExit, vm = timedVm)
+                    GuidedLessonStage.PLAY_ALONG -> TimedStrumRoute(onDone = { goTo(GuidedLessonStage.SUMMARY) }, onExit = onExit, vm = timedVm, track = ChordTrack.single(LocalChordLesson.current.chord))
                     GuidedLessonStage.SUMMARY -> LessonSummaryScreen(
                         chordSymbol = practice.chordSymbol,
                         // The band after the latest attempt: the pass in time comes after the string by string one.

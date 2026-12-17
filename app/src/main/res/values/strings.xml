@@ -308,6 +308,8 @@
     <string name="pass_stat_percent_value">%1$d%%</string>
     <string name="pass_stat_best_run">Sequência</string>
     <string name="pass_stat_description">%1$s: %2$s</string>
+    <string name="play_along_listen">Ouvir a música</string>
+    <string name="play_along_listen_stop">Parar a música</string>
     <string name="play_along_streak">%1$d seguidas!</string>
     <string name="play_along_streak_big">%1$d seguidas! Que ritmo!</string>
     <string name="play_along_legend_right">Certo e no tempo</string>

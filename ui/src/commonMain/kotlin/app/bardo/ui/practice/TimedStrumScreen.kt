@@ -66,6 +66,9 @@ import app.bardo.tutoring.rhythm.TimedStrumState
 import app.bardo.ui.platform.micDeniedMessage
 import app.bardo.ui.platform.rememberMicrophoneAccess
 import app.bardo.ui.resources.*
+import app.bardo.ui.audio.ListenButton
+import app.bardo.ui.audio.ReferenceTrack
+import app.bardo.tutoring.rhythm.ChordTrack
 import app.bardo.ui.theme.FretboardColors
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.floor
@@ -87,6 +90,7 @@ fun TimedStrumRoute(
     trackTitle: String? = null,
     vm: TimedStrumViewModel = viewModel(factory = TimedStrumViewModel.Factory),
     next: NextSong? = null,
+    track: ChordTrack? = null,
 ) {
     val mic = rememberMicrophoneAccess(askAtOnce = false)
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -117,6 +121,7 @@ fun TimedStrumRoute(
         onDone = onDone,
         onExit = onExit,
         next = next,
+        reference = track?.let { t -> { ReferenceTrack.of(t) } },
     )
 }
 
@@ -142,6 +147,7 @@ fun TimedStrumScreen(
     onDone: () -> Unit,
     onExit: () -> Unit,
     next: NextSong? = null,
+    reference: (() -> FloatArray)? = null,
 ) {
     val colors = MaterialTheme.colorScheme
     var now by remember { mutableStateOf<Double?>(null) }
@@ -216,6 +222,7 @@ fun TimedStrumScreen(
                                 Text(stringResource(Res.string.play_along_space_hint), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.inverseOnSurface)
                             }
                             Text(stringResource(Res.string.timed_strum_evaluated), style = MaterialTheme.typography.bodyMedium, color = colors.inverseOnSurface)
+                            reference?.let { ListenButton(it) }
                             val micError = state.micError // a local copy: the state comes from the shared module
                             when {
                                 micError != null -> MicrophoneErrorMessage(micError, onAllowMic, onStart)
