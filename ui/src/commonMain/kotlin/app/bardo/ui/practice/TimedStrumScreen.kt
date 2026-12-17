@@ -287,6 +287,7 @@ private fun TimedStrumSummaryBody(summary: TimedStrumState.Summary, beats: List<
         else stringResource(Res.string.timed_strum_summary_wrong, StrumAttempt.MIN_PERCENT),
         style = MaterialTheme.typography.bodyLarge,
     )
+    PassStatTiles(beats, reward?.xp)
     ResultBreakdown(beats)
     reward?.let { RewardCard(it) }
     if (summary.perChord.isEmpty()) {

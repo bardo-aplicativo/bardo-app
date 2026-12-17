@@ -302,7 +302,14 @@
     <string name="melody_summary_wrong">Para valer, acerte %1$d%% das notas. Tente de novo, sem pressa.</string>
     <string name="timed_track_next">Próximo acorde: %1$s</string>
     <string name="play_along_score">%1$d de %2$d</string>
+    <string name="pass_stat_xp">Pontos</string>
+    <string name="pass_stat_xp_value">+%1$d</string>
+    <string name="pass_stat_accuracy">Precisão</string>
+    <string name="pass_stat_percent_value">%1$d%%</string>
+    <string name="pass_stat_best_run">Sequência</string>
+    <string name="pass_stat_description">%1$s: %2$s</string>
     <string name="play_along_streak">%1$d seguidas!</string>
+    <string name="play_along_streak_big">%1$d seguidas! Que ritmo!</string>
     <string name="play_along_legend_right">Certo e no tempo</string>
     <string name="play_along_legend_close">Cedo ou atrasado</string>
     <string name="play_along_legend_wrong">Errado ou perdido</string>

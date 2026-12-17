@@ -7,6 +7,11 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.ui.graphics.graphicsLayer
+import app.bardo.ui.platform.reduceMotion
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -64,13 +69,28 @@ fun PlayAlongTopBar(title: String, results: List<BeatResult>, onExit: () -> Unit
     val colors = MaterialTheme.colorScheme
     val right = results.count { it == BeatResult.RIGHT }
     val streak = streakOf(results)
+    // The run pill pops each time it grows, and more at every 5 in a row: the "combo" of game-like
+    // learning apps (2026-12-17). Still when the system asks for less motion (WCAG 2.3.3).
+    val still = reduceMotion()
+    val pop = remember { Animatable(1f) }
+    LaunchedEffect(streak) {
+        if (!still && streak >= STREAK_TO_SHOW) {
+            pop.snapTo(if (streak % STREAK_MILESTONE == 0) 1.45f else 1.2f)
+            pop.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium))
+        }
+    }
     val pills: @Composable () -> Unit = {
         if (streak >= STREAK_TO_SHOW) {
+            val milestone = streak >= STREAK_MILESTONE
             Text(
-                stringResource(Res.string.play_along_streak, streak),
+                stringResource(if (milestone) Res.string.play_along_streak_big else Res.string.play_along_streak, streak),
                 style = MaterialTheme.typography.labelLarge,
-                color = colors.onSecondary,
-                modifier = Modifier.padding(end = 8.dp).background(colors.secondary, RoundedCornerShape(50)).padding(horizontal = 12.dp, vertical = 6.dp),
+                fontWeight = if (milestone) FontWeight.Bold else null,
+                color = if (milestone) FretboardColors.onLight else colors.onSecondary,
+                modifier = Modifier.padding(end = 8.dp)
+                    .graphicsLayer { scaleX = pop.value; scaleY = pop.value }
+                    .background(if (milestone) FretboardColors.toPlay else colors.secondary, RoundedCornerShape(50))
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
             )
         }
         Text(
@@ -225,3 +245,6 @@ fun ResultBreakdown(results: List<BeatResult>) {
 
 /** A run of right ones from this many on shows "5 seguidas!". */
 private const val STREAK_TO_SHOW = 3
+
+/** From this many in a row the pill turns orange and pops bigger at every multiple. */
+private const val STREAK_MILESTONE = 5

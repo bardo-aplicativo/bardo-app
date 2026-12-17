@@ -68,6 +68,7 @@ import app.bardo.learner.StrumAttempt
 import app.bardo.tutoring.gamification.Reward
 import app.bardo.tutoring.rhythm.BeatResult
 import app.bardo.ui.practice.RewardCard
+import app.bardo.ui.practice.PassStatTiles
 import app.bardo.tutoring.rhythm.MelodyState
 import app.bardo.tutoring.rhythm.MelodyTrack
 import app.bardo.tutoring.rhythm.TimedStrumState
@@ -242,6 +243,7 @@ fun MelodyScreen(
                                 else stringResource(Res.string.melody_summary_wrong, StrumAttempt.MIN_PERCENT),
                                 style = MaterialTheme.typography.bodyLarge,
                             )
+                            PassStatTiles(state.notes, reward?.xp)
                             ResultBreakdown(state.notes)
                             reward?.let { RewardCard(it) }
                             PassEndButtons(onTryAgain, onExit, next)
