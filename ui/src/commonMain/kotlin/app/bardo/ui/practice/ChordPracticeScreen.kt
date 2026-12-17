@@ -1,5 +1,6 @@
 package app.bardo.ui.practice
 
+import androidx.compose.ui.text.font.FontWeight
 import app.bardo.ui.platform.micDeniedMessage
 
 import app.bardo.ui.platform.rememberMicrophoneAccess
@@ -343,7 +344,8 @@ private fun CurrentStringBar(
                 } else if (feedback == null) {
                     Column {
                         if (state.phase == Phase.LISTENING) {
-                            Text(stringResource(Res.string.practice_headline_listening), style = MaterialTheme.typography.titleMedium, color = colors.secondary)
+                            // Large bold text: yellow on dark teal (4.3:1) passes as large text (WCAG 1.4.3).
+                            Text(stringResource(Res.string.practice_headline_listening), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = colors.secondary)
                         }
                         Text(stringResource(Res.string.practice_listening), style = MaterialTheme.typography.bodyMedium)
                         val volume = stringResource(Res.string.practice_volume)
@@ -356,8 +358,9 @@ private fun CurrentStringBar(
                     }
                 } else {
                     Column {
-                        Text(stringResource(headlineRes(feedback)), style = MaterialTheme.typography.titleMedium, color = feedbackColor(feedback))
-                        Text(feedbackText(feedback), style = MaterialTheme.typography.bodyLarge, color = feedbackColor(feedback))
+                        Text(stringResource(headlineRes(feedback)), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = feedbackColor(feedback))
+                        // The detail in white: small yellow text on dark teal would be 4.3:1, under 4.5 (WCAG 1.4.3).
+                        Text(feedbackText(feedback), style = MaterialTheme.typography.bodyLarge, color = colors.onTertiary)
                     }
                 }
             }
