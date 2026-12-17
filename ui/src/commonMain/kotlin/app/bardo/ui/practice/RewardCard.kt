@@ -194,6 +194,7 @@ fun AchievementBadge(achievement: Achievement, unlocked: Boolean = true) {
         Image(
             painterResource(if (unlocked) Res.drawable.ic_star_filled else Res.drawable.ic_star_outline),
             contentDescription = null,
+            colorFilter = if (unlocked) null else ColorFilter.tint(colors.onSurfaceVariant), // visible on grey (WCAG 1.4.11)
             modifier = Modifier.size(20.dp),
         )
         Text(
