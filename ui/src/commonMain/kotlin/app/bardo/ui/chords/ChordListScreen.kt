@@ -1,5 +1,9 @@
 package app.bardo.ui.chords
 
+import app.bardo.tutoring.gamification.PracticeEvent
+import app.bardo.ui.practice.RecordStars
+import app.bardo.ui.practice.defaultBests
+import androidx.compose.runtime.produceState
 import app.bardo.ui.components.pressScale
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -69,7 +73,9 @@ fun ChordListRoute(
     LaunchedEffect(Unit) { vm.refresh() } // again on coming back from a lesson
     val items by vm.items.collectAsState()
     PlatformBackHandler(enabled = true, onBack = onExit)
-    ChordListScreen(family, items, onChord, onExit)
+    // The record of each chord's "Tocar junto", read again on coming back from a lesson.
+    val bests by produceState(emptyMap<String, Int>(), items) { value = defaultBests() }
+    ChordListScreen(family, items, onChord, onExit, bests)
 }
 
 /**
@@ -77,7 +83,13 @@ fun ChordListRoute(
  * one card per chord with its symbol, its name and its band (never the number, CLAUDE.md, section 5).
  */
 @Composable
-fun ChordListScreen(family: ChordFamily, items: List<ChordListItem>, onChord: (ChordLesson) -> Unit, onExit: () -> Unit) {
+fun ChordListScreen(
+    family: ChordFamily,
+    items: List<ChordListItem>,
+    onChord: (ChordLesson) -> Unit,
+    onExit: () -> Unit,
+    bests: Map<String, Int> = emptyMap(),
+) {
     val colors = MaterialTheme.colorScheme
     Surface(Modifier.fillMaxSize(), color = colors.tertiary, contentColor = colors.onTertiary) {
         // On a computer or tablet the list keeps a readable width, centred.
@@ -100,19 +112,22 @@ fun ChordListScreen(family: ChordFamily, items: List<ChordListItem>, onChord: (C
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                items(items, key = { it.lesson.chord.id }) { item -> ChordCard(item, onClick = { onChord(item.lesson) }) }
+                items(items, key = { it.lesson.chord.id }) { item ->
+                    ChordCard(item, bests[PracticeEvent.chordSongId(listOf(item.lesson.chord.symbol))], onClick = { onChord(item.lesson) })
+                }
             }
         }
     }
 }
 
 @Composable
-private fun ChordCard(item: ChordListItem, onClick: () -> Unit) {
+private fun ChordCard(item: ChordListItem, best: Int?, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val name = chordName(item.lesson.chord)
     val band = item.level?.let { stringResource(it.labelRes) } ?: stringResource(Res.string.chord_list_not_started)
     val open = stringResource(Res.string.chord_list_open, name)
-    val description = stringResource(Res.string.chord_list_card_description, item.lesson.chord.symbol, name, band)
+    val record = best?.let { ". " + stringResource(Res.string.reward_best, it) } ?: ""
+    val description = stringResource(Res.string.chord_list_card_description, item.lesson.chord.symbol, name, band) + record
     val press = remember { MutableInteractionSource() }
     Column(
         Modifier
@@ -136,5 +151,6 @@ private fun ChordCard(item: ChordListItem, onClick: () -> Unit) {
         Text(name, style = MaterialTheme.typography.titleMedium, color = colors.onSurface)
         val level = item.level
         if (level != null) MasteryBandLabel(level) else Text(band, style = MaterialTheme.typography.labelMedium, color = colors.onSurface, textAlign = TextAlign.Center)
+        best?.let { RecordStars(it) }
     }
 }

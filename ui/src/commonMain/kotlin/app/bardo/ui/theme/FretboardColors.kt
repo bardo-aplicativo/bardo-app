@@ -25,6 +25,9 @@ object FretboardColors {
     val fingerBorder: Color = BardoTealDeepest
     val onFinger: Color = BardoWhite
 
+    /** Dark text on the light result colours (orange, teal, yellow), for 4.5:1 contrast (WCAG 1.4.3). */
+    val onLight: Color = BardoBlack
+
     // The neck that scrolls sideways ("Tocar junto"), made from the same palette.
     /** The lit top of the wood and the shade at its bottom. */
     val woodLight: Color = lerp(BardoFretboardWood, BardoWhite, 0.12f)

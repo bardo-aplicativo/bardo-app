@@ -55,7 +55,7 @@ fun PracticeStatsBar(summary: RewardUseCase.Summary, modifier: Modifier = Modifi
                 stringResource(Res.string.reward_level, summary.level),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
-                color = colors.primary,
+                color = colors.onSurface, // teal on white is 3.2:1, too little for this size (WCAG 1.4.3)
             )
             Text(
                 stringResource(Res.string.home_stats_xp, summary.totalXp),
@@ -76,7 +76,7 @@ fun PracticeStatsBar(summary: RewardUseCase.Summary, modifier: Modifier = Modifi
         LinearProgressIndicator(
             progress = { summary.levelProgress },
             modifier = Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(50)),
-            color = colors.secondary,
+            color = colors.tertiary, // 7:1 against the white card (WCAG 1.4.11); yellow was 1.6:1
             trackColor = colors.surfaceVariant,
         )
         Row(

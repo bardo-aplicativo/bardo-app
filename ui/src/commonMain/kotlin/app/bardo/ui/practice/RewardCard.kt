@@ -87,7 +87,7 @@ fun RewardCard(reward: Reward, modifier: Modifier = Modifier) {
             LinearProgressIndicator(
                 progress = { level.value },
                 modifier = Modifier.weight(1f).height(10.dp).clip(RoundedCornerShape(50)),
-                color = colors.secondary,
+                color = colors.tertiary, // 7:1 against the white card (WCAG 1.4.11); yellow was 1.6:1
                 trackColor = colors.surfaceVariant,
             )
         }

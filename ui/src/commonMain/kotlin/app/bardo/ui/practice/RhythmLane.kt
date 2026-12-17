@@ -178,7 +178,7 @@ private fun DrawScope.chordCard(
     drawRoundRect(FretboardColors.shadow.copy(alpha = FretboardColors.shadow.alpha * alpha), topLeft + Offset(3.dp.toPx(), 4.dp.toPx()), card, radius)
     drawRoundRect(color.copy(alpha = alpha), topLeft, card, radius)
     drawRoundRect(FretboardColors.onFinger.copy(alpha = alpha), topLeft, card, radius, style = Stroke(2.5f.dp.toPx()))
-    val style = TextStyle(color = FretboardColors.onFinger.copy(alpha = alpha), fontSize = 20.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+    val style = TextStyle(color = inkOn(result).copy(alpha = alpha), fontSize = 20.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
     val text = measurer.measure(label, style)
     drawText(text, topLeft = Offset(cx - text.size.width / 2f, size.height / 2 - text.size.height / 2f))
     resultMark(Offset(cx + card.width / 2, topLeft.y), 11.dp.toPx(), result, alpha)
@@ -203,7 +203,7 @@ private fun DrawScope.noteDot(
     drawCircle(FretboardColors.shadow.copy(alpha = FretboardColors.shadow.alpha * alpha), r, Offset(cx + 2.dp.toPx(), cy + 3.dp.toPx()))
     drawCircle(faded, r, Offset(cx, cy))
     drawCircle(FretboardColors.onFinger.copy(alpha = alpha), r, Offset(cx, cy), style = Stroke(2.dp.toPx()))
-    val nameStyle = TextStyle(color = FretboardColors.onFinger.copy(alpha = alpha), fontSize = 13.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+    val nameStyle = TextStyle(color = inkOn(item.result).copy(alpha = alpha), fontSize = 13.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
     val name = measurer.measure(item.label, nameStyle)
     drawText(name, topLeft = Offset(cx - name.size.width / 2f, cy - name.size.height / 2f))
     // The fret in a small badge on the right, as on a tab ("0" is the open string).
@@ -224,7 +224,7 @@ private fun DrawScope.noteDot(
  */
 internal fun DrawScope.resultMark(center: Offset, radius: Float, result: BeatResult, alpha: Float = 1f) {
     if (result == BeatResult.PENDING) return
-    val ink = FretboardColors.onFinger.copy(alpha = alpha)
+    val ink = inkOn(result).copy(alpha = alpha)
     drawCircle(FretboardColors.fingerBorder.copy(alpha = alpha), radius, center)
     drawCircle(resultColor(result).copy(alpha = alpha), radius * 0.82f, center)
     val stroke = Stroke(radius * 0.26f, cap = StrokeCap.Round)
@@ -248,6 +248,10 @@ internal fun DrawScope.resultMark(center: Offset, radius: Float, result: BeatRes
         }
     }
 }
+
+/** Text on a result colour: dark on orange, teal and yellow, white on red (WCAG 1.4.3, 4.5:1). */
+fun inkOn(result: BeatResult): Color =
+    if (result == BeatResult.WRONG_CHORD || result == BeatResult.MISSED) FretboardColors.onFinger else FretboardColors.onLight
 
 /** The colour of a result: teal right, yellow early or late, red wrong or missed, orange still to come. */
 fun resultColor(result: BeatResult): Color = when (result) {

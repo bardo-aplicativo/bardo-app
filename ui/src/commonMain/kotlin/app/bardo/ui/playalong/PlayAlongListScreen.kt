@@ -1,5 +1,6 @@
 package app.bardo.ui.playalong
 
+import app.bardo.ui.practice.RecordStars
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.layout.widthIn
 import org.jetbrains.compose.resources.painterResource
@@ -120,27 +121,8 @@ private fun ListCard(title: String, subtitle: String, clickLabel: String, best: 
                 Text(title, style = MaterialTheme.typography.titleLarge, color = colors.onSurface)
                 Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = colors.onSurface)
             }
-            if (best != null) BestBadge(best)
+            if (best != null) RecordStars(best)
         }
     }
 }
 
-/** The song's record: its stars and the best percent ("Recorde: 90%"). */
-@Composable
-private fun BestBadge(best: Int) {
-    val colors = MaterialTheme.colorScheme
-    val stars = XpRules.starsForPercent(best)
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Row {
-            repeat(3) { i ->
-                Image(
-                    painterResource(if (i < stars) Res.drawable.ic_star_filled else Res.drawable.ic_star_outline),
-                    contentDescription = null,
-                    colorFilter = if (i < stars) null else ColorFilter.tint(colors.onSurfaceVariant),
-                    modifier = Modifier.size(20.dp),
-                )
-            }
-        }
-        Text(stringResource(Res.string.reward_best, best), style = MaterialTheme.typography.labelMedium, color = colors.onSurface)
-    }
-}
