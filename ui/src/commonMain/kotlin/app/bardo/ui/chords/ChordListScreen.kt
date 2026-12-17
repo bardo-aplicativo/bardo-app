@@ -1,6 +1,17 @@
 package app.bardo.ui.chords
 
 import app.bardo.tutoring.gamification.PracticeEvent
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.draw.clip
+import app.bardo.tutoring.MasteryLevel
 import app.bardo.ui.practice.RecordStars
 import app.bardo.ui.practice.defaultBests
 import androidx.compose.runtime.produceState
@@ -23,9 +34,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -79,9 +87,12 @@ fun ChordListRoute(
 }
 
 /**
- * **Provisional** look, with theme tokens only, until the Figma screens of the chord lessons are in:
- * one card per chord with its symbol, its name and its band (never the number, CLAUDE.md, section 5).
+ * **Provisional** list, until the Figma screens of the chord lessons are in. Since 2026-12-17 each chord is
+ * drawn like the lesson cards of the Home (Figma "Group 32", the team's element library): the dark rounded
+ * card, a picture on top (here the chord chart), the title and, at the bottom, the band (never the number,
+ * CLAUDE.md, section 5) and the record. The cards stay centred and keep their size on any screen.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ChordListScreen(
     family: ChordFamily,
@@ -92,10 +103,10 @@ fun ChordListScreen(
 ) {
     val colors = MaterialTheme.colorScheme
     Surface(Modifier.fillMaxSize(), color = colors.tertiary, contentColor = colors.onTertiary) {
-        // On a computer or tablet the list keeps a readable width, centred.
         Column(
-            Modifier.fillMaxSize().safeDrawingPadding().wrapContentWidth(Alignment.CenterHorizontally).widthIn(max = 1100.dp).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState())
+                .wrapContentWidth(Alignment.CenterHorizontally).widthIn(max = 1100.dp).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 BackArrowButton(onClick = onExit)
@@ -106,22 +117,35 @@ fun ChordListScreen(
                     modifier = Modifier.padding(start = 12.dp),
                 )
             }
-            Text(stringResource(Res.string.chord_list_intro), style = MaterialTheme.typography.bodyLarge)
-            LazyVerticalGrid(
-                columns = GridCells.Adaptive(170.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                items(items, key = { it.lesson.chord.id }) { item ->
-                    ChordCard(item, bests[PracticeEvent.chordSongId(listOf(item.lesson.chord.symbol))], onClick = { onChord(item.lesson) })
+            Text(stringResource(Res.string.chord_list_intro), style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                val columns = ((maxWidth + CARD_GAP) / (MIN_CARD_WIDTH + CARD_GAP)).toInt().coerceIn(1, maxOf(1, items.size))
+                val cardWidth = minOf(MAX_CARD_WIDTH, (maxWidth - CARD_GAP * (columns - 1)) / columns)
+                FlowRow(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(CARD_GAP, Alignment.CenterHorizontally),
+                    verticalArrangement = Arrangement.spacedBy(CARD_GAP),
+                ) {
+                    items.forEach { item ->
+                        ChordCard(
+                            item,
+                            bests[PracticeEvent.chordSongId(listOf(item.lesson.chord.symbol))],
+                            onClick = { onChord(item.lesson) },
+                            modifier = Modifier.width(cardWidth),
+                        )
+                    }
                 }
             }
         }
     }
 }
 
+private val CARD_GAP = 16.dp
+private val MIN_CARD_WIDTH = 160.dp
+private val MAX_CARD_WIDTH = 230.dp
+
 @Composable
-private fun ChordCard(item: ChordListItem, best: Int?, onClick: () -> Unit) {
+private fun ChordCard(item: ChordListItem, best: Int?, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
     val name = chordName(item.lesson.chord)
     val band = item.level?.let { stringResource(it.labelRes) } ?: stringResource(Res.string.chord_list_not_started)
@@ -130,27 +154,53 @@ private fun ChordCard(item: ChordListItem, best: Int?, onClick: () -> Unit) {
     val description = stringResource(Res.string.chord_list_card_description, item.lesson.chord.symbol, name, band) + record
     val press = remember { MutableInteractionSource() }
     Column(
-        Modifier
-            .fillMaxWidth()
-            .heightIn(min = 180.dp) // the same height for every card, even when the band wraps
+        modifier
+            .height(270.dp)
             .pressScale(press)
-            .background(colors.surface, RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(32.dp))
+            .background(colors.tertiaryContainer)
             .clickable(interactionSource = press, indication = LocalIndication.current, onClickLabel = open, role = Role.Button, onClick = onClick)
             .clearAndSetSemantics {
                 contentDescription = description
                 role = Role.Button
                 onClick(label = open) { onClick(); true }
-            }
-            .padding(16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+            },
     ) {
-        Box(Modifier.size(72.dp).background(colors.primary, RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
-            Text(item.lesson.chord.symbol, style = MaterialTheme.typography.headlineMedium, color = colors.onPrimary)
+        // The picture of the card: the chord chart, on the light surface so its lines read well.
+        Box(Modifier.fillMaxWidth().height(131.dp).background(colors.surface), contentAlignment = Alignment.Center) {
+            ChordBox(item.lesson.chord, Modifier.padding(top = 14.dp, bottom = 8.dp).size(width = 100.dp, height = 109.dp))
         }
-        Text(name, style = MaterialTheme.typography.titleMedium, color = colors.onSurface)
-        val level = item.level
-        if (level != null) MasteryBandLabel(level) else Text(band, style = MaterialTheme.typography.labelMedium, color = colors.onSurface, textAlign = TextAlign.Center)
-        best?.let { RecordStars(it) }
+        Column(Modifier.padding(start = 17.dp, top = 10.dp, end = 17.dp)) {
+            Text(item.lesson.chord.symbol, style = MaterialTheme.typography.headlineSmall, color = colors.onTertiaryContainer, maxLines = 1)
+            Text(name, style = MaterialTheme.typography.labelMedium, color = colors.onTertiaryContainer, maxLines = 1, modifier = Modifier.offset(y = (-3).dp))
+        }
+        Spacer(Modifier.weight(1f))
+        Column(Modifier.fillMaxWidth().padding(start = 17.dp, end = 17.dp, bottom = 18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            BandSteps(item.level)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(band, style = MaterialTheme.typography.labelMedium, color = colors.onTertiaryContainer, maxLines = 1, modifier = Modifier.weight(1f))
+                best?.let { RecordStars(it) }
+            }
+        }
+    }
+}
+
+/** The band as three steps (one per band, CLAUDE.md, section 5), in the yellow of the Home stars; none before practising. */
+@Composable
+private fun BandSteps(level: MasteryLevel?) {
+    val filled = when (level) {
+        null -> 0
+        MasteryLevel.NOT_MASTERED -> 1
+        MasteryLevel.LEARNING -> 2
+        MasteryLevel.MASTERED -> 3
+    }
+    val colors = MaterialTheme.colorScheme
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        repeat(3) { step ->
+            Box(
+                Modifier.weight(1f).height(6.dp).clip(RoundedCornerShape(3.dp))
+                    .background(if (step < filled) colors.secondary else colors.onTertiaryContainer.copy(alpha = 0.25f)),
+            )
+        }
     }
 }
