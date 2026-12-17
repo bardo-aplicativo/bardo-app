@@ -223,11 +223,11 @@ private fun DrawScope.drawResult(center: Offset, radius: Float, feedback: String
                 lineTo(center.x - radius * 0.1f, center.y + radius * 0.4f)
                 lineTo(center.x + radius * 0.55f, center.y - radius * 0.4f)
             }
-            drawPath(tick, mark, style = stroke)
+            drawPath(tick, FretboardColors.onLight, style = stroke) // dark on teal: 6.6:1 (WCAG 1.4.11)
         }
         StringFeedback.ALMOST -> {
             drawCircle(FretboardColors.almost, radius * 1.15f, center)
-            drawCircle(mark, radius * 0.22f, center)
+            drawCircle(FretboardColors.onLight, radius * 0.22f, center) // dark on yellow; white was 1.6:1
         }
         else -> {
             drawCircle(FretboardColors.wrong, radius * 1.15f, center)
