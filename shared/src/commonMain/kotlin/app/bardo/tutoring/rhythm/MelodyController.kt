@@ -65,22 +65,60 @@ class MelodyController(
             scorer = newScorer()
             startedAt = clock()
             _state.value = readyState().copy(phase = TimedStrumState.Phase.PLAYING)
-            micOn = true
-            detector.start(Listener(pass))
-            val thisPass = pass
-            ticker = scope.launch {
-                while (isActive) {
-                    delay(TimedStrumController.TICK_MILLIS)
-                    if (!tick(thisPass)) break
-                }
+            listen()
+        }
+    }
+
+    /**
+     * "Pausar" (since 2026-12-17; WCAG 2.2.2 and ISO 9241-110, the student controls the pace): the
+     * microphone closes and the melody waits where it is. The notes already judged keep their result.
+     */
+    fun hold() {
+        guard.guarded {
+            val start = startedAt
+            if (_state.value.phase != TimedStrumState.Phase.PLAYING || start == null) return
+            val at = clock() - start
+            stopPlaying()
+            _state.update { it.copy(phase = TimedStrumState.Phase.READY, levelDb = null, pausedAtSeconds = at, resumeAtSeconds = null) }
+        }
+    }
+
+    /**
+     * "Continuar": the melody goes back [RESUME_LEAD_BARS] bar from where it stopped, so the student
+     * gets ready again, and goes on. Notes already judged keep their result; one still waiting gets
+     * its chance again.
+     */
+    fun resume() {
+        guard.guarded {
+            val at = _state.value.pausedAtSeconds ?: return
+            if (_state.value.phase != TimedStrumState.Phase.READY) return
+            val from = (at - RESUME_LEAD_BARS * track.beatsPerBar * beatSeconds).coerceAtLeast(0.0)
+            pass++
+            startedAt = clock() - from
+            _state.update {
+                it.copy(phase = TimedStrumState.Phase.PLAYING, pausedAtSeconds = null, resumeAtSeconds = at, micError = null)
+            }
+            listen()
+        }
+    }
+
+    private fun listen() {
+        micOn = true
+        detector.start(Listener(pass))
+        val thisPass = pass
+        ticker = scope.launch {
+            while (isActive) {
+                delay(TimedStrumController.TICK_MILLIS)
+                if (!tick(thisPass)) break
             }
         }
     }
 
-    /** The screen left or "Parar": the pass ends with no result. */
+    /** The screen left: the pass ends with no result (a held pass too). */
     fun pause() {
         guard.guarded {
-            if (_state.value.phase != TimedStrumState.Phase.PLAYING) return
+            val held = _state.value.pausedAtSeconds != null
+            if (_state.value.phase != TimedStrumState.Phase.PLAYING && !held) return
             stopPlaying()
             _state.value = readyState()
         }
@@ -176,5 +214,8 @@ class MelodyController(
     companion object {
         /** The note of a pluck arrives about 0.15 s after it ([NoteOnsetListener]); a little margin on top. */
         const val RESULT_DELAY_SECONDS = 0.35
+
+        /** How far "Continuar" goes back, in bars (provisional). */
+        const val RESUME_LEAD_BARS = 1
     }
 }

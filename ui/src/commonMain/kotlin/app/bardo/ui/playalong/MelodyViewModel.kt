@@ -42,6 +42,8 @@ class MelodyViewModel(
     fun songSeconds(): Double? = controller.songSeconds()
     fun start() = controller.start()
     fun pause() = controller.pause()
+    fun hold() = controller.hold()
+    fun resume() = controller.resume()
     fun reset() = controller.reset()
 
     override fun onCleared() = controller.pause()

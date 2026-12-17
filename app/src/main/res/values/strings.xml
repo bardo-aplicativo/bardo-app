@@ -229,6 +229,10 @@
     <string name="timed_strum_start">Começar</string>
     <string name="timed_strum_stop">Parar</string>
     <string name="timed_strum_count_in">Prepare-se… %1$d</string>
+    <string name="melody_paused_title">Pausado</string>
+    <string name="melody_paused_body">As notas que você já tocou continuam contando. Ao continuar, a melodia volta um compasso para você se preparar.</string>
+    <string name="melody_restart">Recomeçar do início</string>
+    <string name="melody_resume_in">Prepare-se: continua em %1$d</string>
     <string name="timed_strum_waiting">Toque quando o acorde chegar na linha amarela!</string>
     <string name="timed_strum_right">Isso! Certo e no tempo.</string>
     <string name="timed_strum_early">Um pouco cedo. Espere o acorde chegar na linha.</string>

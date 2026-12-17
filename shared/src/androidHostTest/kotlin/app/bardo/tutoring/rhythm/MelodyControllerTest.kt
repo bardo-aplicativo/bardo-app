@@ -110,4 +110,30 @@ class MelodyControllerTest {
         assertEquals(null, controller.state.value.summary)
         assertEquals(null, mic.listener)
     }
+
+    @Test
+    fun `pausing keeps the notes and continuing goes back a bar`() {
+        setNow(0.0)
+        controller.start()
+        val t = controller.noteSeconds
+        val signal = GuitarSignal(seconds = t[0] + 1.0)
+        signal.pluck(e3.expectedFrequencyHz, t[0] + 0.04, stopAtSeconds = t[0] + 0.95)
+        play(signal)
+        controller.hold()
+        val held = controller.state.value
+        val at = held.pausedAtSeconds ?: fail("not held: $held")
+        assertEquals(TimedStrumState.Phase.READY, held.phase)
+        assertEquals(BeatResult.RIGHT, held.notes[0])
+        assertEquals(null, mic.listener)
+
+        setNow(100.0) // time passes while the melody waits
+        controller.resume()
+        val resumed = controller.state.value
+        assertEquals(TimedStrumState.Phase.PLAYING, resumed.phase)
+        assertEquals(BeatResult.RIGHT, resumed.notes[0])
+        assertEquals(at, resumed.resumeAtSeconds)
+        val bar = track.beatsPerBar * controller.beatSeconds
+        assertEquals((at - bar).coerceAtLeast(0.0), controller.songSeconds()!!, 1e-9)
+        assertTrue(mic.listener != null)
+    }
 }

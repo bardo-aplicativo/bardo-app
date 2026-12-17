@@ -47,6 +47,11 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.material3.Icon
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
@@ -85,7 +90,9 @@ import app.bardo.ui.practice.TomMood
 import app.bardo.ui.practice.spokenNoteName
 import app.bardo.ui.resources.*
 import app.bardo.ui.theme.FretboardColors
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
+import kotlin.math.ceil
 import kotlin.math.floor
 
 /**
@@ -115,7 +122,7 @@ private fun MelodyRoute(
     val mic = rememberMicrophoneAccess(askAtOnce = false)
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
-        val observer = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_PAUSE) vm.pause() }
+        val observer = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_PAUSE) vm.hold() }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose {
             lifecycleOwner.lifecycle.removeObserver(observer)
@@ -136,7 +143,8 @@ private fun MelodyRoute(
         micDenied = mic.denied,
         onAllowMic = { mic.ask() },
         onStart = vm::start,
-        onStop = vm::pause,
+        onStop = vm::hold,
+        onResume = vm::resume,
         speed = speed,
         onSpeed = onSpeed,
         onTryAgain = vm::reset,
@@ -161,13 +169,14 @@ fun MelodyScreen(
     onStop: () -> Unit,
     onTryAgain: () -> Unit,
     onExit: () -> Unit,
+    onResume: () -> Unit = {},
     speed: MelodySpeed? = null,
     onSpeed: (MelodySpeed) -> Unit = {},
 ) {
     val colors = MaterialTheme.colorScheme
     var now by remember { mutableStateOf<Double?>(null) }
     LaunchedEffect(state.phase) {
-        now = null
+        now = state.pausedAtSeconds
         if (state.phase == TimedStrumState.Phase.PLAYING) {
             while (true) withInfiniteAnimationFrameNanos { now = songSeconds() }
         }
@@ -228,7 +237,31 @@ fun MelodyScreen(
                             stringResource(Res.string.melody_progress, state.notes.count { it == BeatResult.RIGHT }, state.notes.size),
                         )
                         PlayAlongFeedback(state.notes, headline(state, now, countInSeconds.size, track.beatSeconds), nextNote(track, names, noteSeconds, now)) {
-                            OutlinedButton(onClick = onStop) { Text(stringResource(Res.string.timed_strum_stop), color = colors.onTertiary) }
+                            OutlinedButton(onClick = onStop) {
+                                Icon(painterResource(Res.drawable.ic_pause), contentDescription = null, Modifier.size(18.dp), tint = colors.onTertiary)
+                                Spacer(Modifier.width(8.dp))
+                                Text(stringResource(Res.string.guided_pause), color = colors.onTertiary)
+                            }
+                        }
+                    }
+                    state.pausedAtSeconds != null -> Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                        TomHead(TomMood.CALM, Modifier.size(80.dp))
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Text(
+                                stringResource(Res.string.melody_paused_title),
+                                style = MaterialTheme.typography.headlineSmall,
+                                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                            )
+                            Text(stringResource(Res.string.melody_progress, state.notes.count { it == BeatResult.RIGHT }, state.notes.size), style = MaterialTheme.typography.titleMedium)
+                            Text(stringResource(Res.string.melody_paused_body), style = MaterialTheme.typography.bodyLarge)
+                            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                Button(onClick = onResume, colors = yellow(), contentPadding = PaddingValues(horizontal = 28.dp, vertical = 14.dp)) {
+                                    Icon(painterResource(Res.drawable.ic_play), contentDescription = null, Modifier.size(20.dp))
+                                    Spacer(Modifier.width(8.dp))
+                                    Text(stringResource(Res.string.guided_resume), style = MaterialTheme.typography.titleMedium)
+                                }
+                                OutlinedButton(onClick = onTryAgain) { Text(stringResource(Res.string.melody_restart), color = colors.onTertiary) }
+                            }
                         }
                     }
                     else -> Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -261,6 +294,10 @@ fun MelodyScreen(
 @Composable
 private fun headline(state: MelodyState, now: Double?, countInBeats: Int, beatSeconds: Double): String {
     val beat = now?.let { floor(it / beatSeconds).toInt() } ?: 0
+    val resumeAt = state.resumeAtSeconds
+    if (resumeAt != null && now != null && now < resumeAt) {
+        return stringResource(Res.string.melody_resume_in, ceil((resumeAt - now) / beatSeconds).toInt().coerceAtLeast(1))
+    }
     if (beat < countInBeats) return stringResource(Res.string.timed_strum_count_in, beat.coerceAtLeast(0) + 1)
     val last = state.notes.indexOfLast { it != BeatResult.PENDING }
     return stringResource(
