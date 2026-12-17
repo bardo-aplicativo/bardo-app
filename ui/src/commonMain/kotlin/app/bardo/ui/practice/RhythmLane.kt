@@ -109,13 +109,19 @@ fun RhythmLane(
 
         // What already passed is in shade; the line glows more the louder the guitar.
         drawRect(FretboardColors.passed, size = Size(lineX, size.height))
-        val glow = (14f + 26f * volume).dp.toPx()
+        // A visual metronome: the line flashes on every beat and fades until the next one, so the
+        // student can feel the pulse without a click sound the microphone would hear.
+        val pulse = if (now >= 0) {
+            val phase = ((now / beatSeconds) % 1.0).toFloat()
+            (1f - phase).let { it * it * it }
+        } else 0f
+        val glow = (14f + 26f * volume + 16f * pulse).dp.toPx()
         drawRect(
             Brush.horizontalGradient(listOf(Color.Transparent, FretboardColors.glow, Color.Transparent), startX = lineX - glow, endX = lineX + glow),
             topLeft = Offset(lineX - glow, 0f),
             size = Size(2 * glow, size.height),
         )
-        drawLine(FretboardColors.current, Offset(lineX, 0f), Offset(lineX, size.height), strokeWidth = (4f + 4f * volume).dp.toPx())
+        drawLine(FretboardColors.current, Offset(lineX, 0f), Offset(lineX, size.height), strokeWidth = (4f + 4f * volume + 3f * pulse).dp.toPx())
         for (n in 1..6) drawCircle(FretboardColors.current, 5.dp.toPx(), Offset(lineX, rowY(n)), style = Stroke(2.dp.toPx()))
         if (!showItems) return@Canvas
 
