@@ -56,6 +56,8 @@ import app.bardo.ui.practice.GuidedChordLessonRoute
 import app.bardo.ui.chords.ChordListRoute
 import app.bardo.ui.playalong.ChordTrackRoute
 import app.bardo.ui.playalong.MelodyRoute
+import app.bardo.ui.playalong.nextSong
+import app.bardo.tutoring.lesson.PlayAlongSong
 import app.bardo.ui.playalong.PlayAlongListScreen
 import app.bardo.tutoring.lesson.PlayAlongCatalog
 import app.bardo.tutoring.lesson.ChordFamily
@@ -432,7 +434,7 @@ fun BardoNavHost(navController: NavHostController = rememberNavController()) {
             ) { entry ->
                 val track = entry.savedStateHandle.get<String>(D.CHORD_TRACK_ARG_ID)?.let(PlayAlongCatalog::chordTrack)
                 if (track != null) {
-                    ChordTrackRoute(track, onExit = { navController.popBackStack() })
+                    ChordTrackRoute(track, onExit = { navController.popBackStack() }, next = nextSong(track.id) { navController.openSong(it) })
                 } else {
                     LaunchedEffect(Unit) { navController.popBackStack() }
                 }
@@ -444,7 +446,7 @@ fun BardoNavHost(navController: NavHostController = rememberNavController()) {
             ) { entry ->
                 val melody = entry.savedStateHandle.get<String>(D.MELODY_ARG_ID)?.let(PlayAlongCatalog::melody)
                 if (melody != null) {
-                    MelodyRoute(melody, onExit = { navController.popBackStack() })
+                    MelodyRoute(melody, onExit = { navController.popBackStack() }, next = nextSong(melody.id) { navController.openSong(it) })
                 } else {
                     LaunchedEffect(Unit) { navController.popBackStack() }
                 }
@@ -509,4 +511,13 @@ private inline fun <reified T : ViewModel> authViewModel(
 ): T {
     val authEntry = remember(entry) { navController.getBackStackEntry(D.AUTH) }
     return viewModel(viewModelStoreOwner = authEntry, factory = factory)
+}
+
+/** Opens [song] in place of the one that just ended: Back still goes to the play-along list. */
+private fun androidx.navigation.NavController.openSong(song: PlayAlongSong) {
+    val route = when (song) {
+        is PlayAlongSong.Melody -> D.melody(song.id)
+        is PlayAlongSong.Chords -> D.chordTrack(song.id)
+    }
+    navigate(route) { popUpTo(D.PLAY_ALONG) }
 }

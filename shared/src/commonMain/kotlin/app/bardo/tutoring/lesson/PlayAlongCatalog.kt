@@ -82,5 +82,18 @@ object PlayAlongCatalog {
         melodies.count { (melodyBest(bests, it.id) ?: 0) >= XpRules.ONE_STAR_PERCENT } +
             chordTracks.count { (bests[PracticeEvent.chordSongId(it.chords.map { c -> c.symbol })] ?: 0) >= XpRules.ONE_STAR_PERCENT }
 
+    /** Every song, in the order of the list: the melodies, then the chord tracks. */
+    val songs: List<PlayAlongSong> get() = melodies.map { PlayAlongSong.Melody(it) } + chordTracks.map { PlayAlongSong.Chords(it) }
+
+    /**
+     * The song after [id] in the list, for "Próxima música" at the end of a pass (since 2026-12-17:
+     * the student plays on without going back to the list); null after the last one.
+     */
+    fun songAfter(id: String): PlayAlongSong? {
+        val all = songs
+        val i = all.indexOfFirst { it.id == id }
+        return if (i < 0) null else all.getOrNull(i + 1)
+    }
+
     fun melody(id: String): MelodyTrack? = melodies.firstOrNull { it.id == id }
 }

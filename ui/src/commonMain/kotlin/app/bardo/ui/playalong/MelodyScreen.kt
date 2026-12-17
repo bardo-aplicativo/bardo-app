@@ -74,6 +74,8 @@ import app.bardo.tutoring.rhythm.TimedStrumState
 import app.bardo.ui.components.BackArrowButton
 import app.bardo.ui.components.spaceBarAction
 import app.bardo.ui.practice.countInNumber
+import app.bardo.ui.practice.NextSong
+import app.bardo.ui.practice.PassEndButtons
 import app.bardo.ui.platform.hasKeyboard
 import app.bardo.ui.components.LockToLandscape
 import app.bardo.ui.platform.micDeniedMessage
@@ -105,12 +107,12 @@ import kotlin.math.floor
  * recorded. The microphone closes when the screen leaves or goes to the background.
  */
 @Composable
-fun MelodyRoute(track: MelodyTrack, onExit: () -> Unit) {
+fun MelodyRoute(track: MelodyTrack, onExit: () -> Unit, next: NextSong? = null) {
     // The chosen speed makes a new pass with the melody at that tempo.
     var speed by rememberSaveable { mutableStateOf(MelodySpeed.NORMAL) }
     val timed = remember(track, speed) { speed.apply(track) }
     val vm: MelodyViewModel = viewModel(key = "melody-${track.id}-${speed.name}", factory = MelodyViewModel.factory(timed))
-    MelodyRoute(timed, onExit, vm, speed, onSpeed = { speed = it })
+    MelodyRoute(timed, onExit, vm, speed, onSpeed = { speed = it }, next = next)
 }
 
 @Composable
@@ -120,6 +122,7 @@ private fun MelodyRoute(
     vm: MelodyViewModel,
     speed: MelodySpeed,
     onSpeed: (MelodySpeed) -> Unit,
+    next: NextSong?,
 ) {
     LockToLandscape()
     val mic = rememberMicrophoneAccess(askAtOnce = false)
@@ -148,6 +151,7 @@ private fun MelodyRoute(
         onStart = vm::start,
         onStop = vm::hold,
         onResume = vm::resume,
+        next = next,
         speed = speed,
         onSpeed = onSpeed,
         onTryAgain = vm::reset,
@@ -173,6 +177,7 @@ fun MelodyScreen(
     onTryAgain: () -> Unit,
     onExit: () -> Unit,
     onResume: () -> Unit = {},
+    next: NextSong? = null,
     speed: MelodySpeed? = null,
     onSpeed: (MelodySpeed) -> Unit = {},
 ) {
@@ -239,13 +244,7 @@ fun MelodyScreen(
                             )
                             ResultBreakdown(state.notes)
                             reward?.let { RewardCard(it) }
-                            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                Button(
-                                    onClick = onTryAgain,
-                                    colors = ButtonDefaults.buttonColors(containerColor = colors.tertiaryContainer, contentColor = colors.inverseOnSurface),
-                                ) { Text(stringResource(Res.string.practice_try_again)) }
-                                Button(onClick = onExit, colors = yellow()) { Text(stringResource(Res.string.guided_continue)) }
-                            }
+                            PassEndButtons(onTryAgain, onExit, next)
                         }
                     }
                     state.phase == TimedStrumState.Phase.PLAYING -> {

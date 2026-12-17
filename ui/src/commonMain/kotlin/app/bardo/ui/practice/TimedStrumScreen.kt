@@ -86,6 +86,7 @@ fun TimedStrumRoute(
     onExit: () -> Unit,
     trackTitle: String? = null,
     vm: TimedStrumViewModel = viewModel(factory = TimedStrumViewModel.Factory),
+    next: NextSong? = null,
 ) {
     val mic = rememberMicrophoneAccess(askAtOnce = false)
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -115,6 +116,7 @@ fun TimedStrumRoute(
         onTryAgain = vm::reset,
         onDone = onDone,
         onExit = onExit,
+        next = next,
     )
 }
 
@@ -139,6 +141,7 @@ fun TimedStrumScreen(
     onTryAgain: () -> Unit,
     onDone: () -> Unit,
     onExit: () -> Unit,
+    next: NextSong? = null,
 ) {
     val colors = MaterialTheme.colorScheme
     var now by remember { mutableStateOf<Double?>(null) }
@@ -186,7 +189,7 @@ fun TimedStrumScreen(
                 )
                 val summary = state.summary
                 when {
-                    state.phase == TimedStrumState.Phase.FINISHED && summary != null -> TimedStrumSummary(summary, state.beats, reward, state.chordSymbol, onTryAgain, onDone)
+                    state.phase == TimedStrumState.Phase.FINISHED && summary != null -> TimedStrumSummary(summary, state.beats, reward, state.chordSymbol, onTryAgain, onDone, next)
                     state.phase == TimedStrumState.Phase.PLAYING -> {
                         PlayAlongProgress(
                             ((now ?: 0.0) / (strumBeatSeconds.last() + beatSeconds)).toFloat(),
@@ -265,14 +268,14 @@ private fun nextChord(beatChords: List<String>, strumBeatSeconds: List<Double>, 
 
 /** The end of the pass: the title, the band of the chord, how many beats were right and the buttons. */
 @Composable
-private fun TimedStrumSummary(summary: TimedStrumState.Summary, beats: List<BeatResult>, reward: Reward?, chordSymbol: String, onTryAgain: () -> Unit, onDone: () -> Unit) {
+private fun TimedStrumSummary(summary: TimedStrumState.Summary, beats: List<BeatResult>, reward: Reward?, chordSymbol: String, onTryAgain: () -> Unit, onDone: () -> Unit, next: NextSong?) {
     TomBeside(if (summary.correct) TomMood.HAPPY else TomMood.CONFUSED, 96.dp) {
-        TimedStrumSummaryBody(summary, beats, chordSymbol, onTryAgain, onDone, reward)
+        TimedStrumSummaryBody(summary, beats, chordSymbol, onTryAgain, onDone, reward, next)
     }
 }
 
 @Composable
-private fun TimedStrumSummaryBody(summary: TimedStrumState.Summary, beats: List<BeatResult>, chordSymbol: String, onTryAgain: () -> Unit, onDone: () -> Unit, reward: Reward?) {
+private fun TimedStrumSummaryBody(summary: TimedStrumState.Summary, beats: List<BeatResult>, chordSymbol: String, onTryAgain: () -> Unit, onDone: () -> Unit, reward: Reward?, next: NextSong?) {
     val colors = MaterialTheme.colorScheme
     Text(
         stringResource(if (summary.correct) Res.string.lesson_complete_title else Res.string.lesson_complete_title_retry),
@@ -297,13 +300,7 @@ private fun TimedStrumSummaryBody(summary: TimedStrumState.Summary, beats: List<
             }
         }
     }
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Button(
-            onClick = onTryAgain,
-            colors = ButtonDefaults.buttonColors(containerColor = colors.tertiaryContainer, contentColor = colors.inverseOnSurface),
-        ) { Text(stringResource(Res.string.practice_try_again)) }
-        Button(onClick = onDone, colors = yellow()) { Text(stringResource(Res.string.guided_continue)) }
-    }
+    PassEndButtons(onTryAgain, onDone, next)
 }
 
 @Composable
