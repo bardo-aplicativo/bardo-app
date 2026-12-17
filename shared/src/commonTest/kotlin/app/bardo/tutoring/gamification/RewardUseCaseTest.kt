@@ -65,4 +65,20 @@ class RewardUseCaseTest {
         assertEquals(90, worse.bestPercent)
         assertEquals(3, use.reward(pass(10), day).stars)
     }
+
+    @Test
+    fun theDailyGoalCountsOnlyTodaysPoints() {
+        val store = InMemoryPracticeStatsStore()
+        val use = RewardUseCase(store)
+        val small = PracticeEvent.StringPass(strings = 6, right = 1, correct = false)
+        val first = use.reward(small, day) // 20 + 10 + 25 for the first of the day = 55
+        assertFalse(first.dailyGoalReached)
+        val second = use.reward(small, day) // 30 more: 85
+        assertFalse(second.dailyGoalReached)
+        val third = use.reward(small, day) // 115: the goal of 100 is reached now, and only now
+        assertTrue(third.dailyGoalReached)
+        assertFalse(use.reward(small, day).dailyGoalReached)
+        assertEquals(0, use.summary(LocalDate(2026, 12, 17)).todayXp)
+        assertEquals(1f, use.summary(day).dailyGoalProgress)
+    }
 }

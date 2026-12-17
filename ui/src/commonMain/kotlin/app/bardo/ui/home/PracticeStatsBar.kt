@@ -1,5 +1,9 @@
 package app.bardo.ui.home
 
+import app.bardo.tutoring.gamification.XpRules
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Box
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -40,7 +44,7 @@ fun PracticeStatsBar(summary: RewardUseCase.Summary, modifier: Modifier = Modifi
     val description = stringResource(
         Res.string.home_stats_description,
         summary.level, summary.totalXp, summary.daysInARow, won.size, Achievement.entries.size,
-    )
+    ) + " " + stringResource(Res.string.home_daily_goal, summary.todayXp.coerceAtMost(XpRules.DAILY_GOAL), XpRules.DAILY_GOAL)
     Column(
         modifier
             .widthIn(max = 720.dp)
@@ -72,6 +76,7 @@ fun PracticeStatsBar(summary: RewardUseCase.Summary, modifier: Modifier = Modifi
                 )
             }
         }
+        DailyGoal(summary.todayXp, summary.dailyGoalProgress)
         // The bar gets its own line, so it keeps its width on a narrow phone.
         LinearProgressIndicator(
             progress = { summary.levelProgress },
@@ -86,5 +91,30 @@ fun PracticeStatsBar(summary: RewardUseCase.Summary, modifier: Modifier = Modifi
             // Won first, so the student sees what they already have.
             Achievement.entries.sortedBy { it !in won }.forEach { AchievementBadge(it, unlocked = it in won) }
         }
+    }
+}
+
+/** "Meta do dia": a small ring that fills with today's points, up to [XpRules.DAILY_GOAL]. */
+@Composable
+private fun DailyGoal(todayXp: Int, progress: Float) {
+    val colors = MaterialTheme.colorScheme
+    val done = progress >= 1f
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Box(contentAlignment = Alignment.Center) {
+            CircularProgressIndicator(
+                progress = { progress },
+                modifier = Modifier.size(36.dp),
+                color = colors.tertiary,
+                trackColor = colors.surfaceVariant,
+                strokeWidth = 5.dp,
+            )
+            if (done) Text("✓", style = MaterialTheme.typography.labelLarge, color = colors.tertiary, fontWeight = FontWeight.Bold)
+        }
+        Text(
+            if (done) stringResource(Res.string.home_daily_goal_done)
+            else stringResource(Res.string.home_daily_goal, todayXp.coerceAtMost(XpRules.DAILY_GOAL), XpRules.DAILY_GOAL),
+            style = MaterialTheme.typography.labelLarge,
+            color = colors.onSurface,
+        )
     }
 }

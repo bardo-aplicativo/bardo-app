@@ -64,7 +64,7 @@ fun RewardCard(reward: Reward, modifier: Modifier = Modifier) {
     val record = if (reward.newRecord) stringResource(Res.string.reward_new_record) + " " else ""
     val description = stars + record + stringResource(Res.string.reward_description, reward.xp, reward.level, reward.daysInARow)
     // Confetti over the card for the big moments: a new level, a new record or 3 stars.
-    val celebrate = reward.levelUp || reward.newRecord || reward.stars == 3
+    val celebrate = reward.levelUp || reward.newRecord || reward.stars == 3 || reward.dailyGoalReached
     val confetti = remember(reward) { Animatable(if (celebrate) 0f else 1f) }
     LaunchedEffect(reward) { if (celebrate) confetti.animateTo(1f, tween(CONFETTI_MILLIS, easing = LinearEasing)) }
     val confettiColors = listOf(colors.secondary, colors.primary, colors.tertiary, FretboardColors.toPlay)
@@ -95,6 +95,7 @@ fun RewardCard(reward: Reward, modifier: Modifier = Modifier) {
             )
             if (reward.levelUp) Pill(stringResource(Res.string.reward_level_up, reward.level))
             if (reward.daysInARow > 1) Pill(stringResource(Res.string.reward_days, reward.daysInARow))
+            if (reward.dailyGoalReached) Pill(stringResource(Res.string.reward_daily_goal))
             if (reward.newRecord) Pill(stringResource(Res.string.reward_new_record))
             else reward.bestPercent?.let {
                 Text(stringResource(Res.string.reward_best, it), style = MaterialTheme.typography.labelLarge, color = colors.onSurface)

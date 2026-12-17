@@ -10,6 +10,8 @@ package app.bardo.tutoring.gamification
  * @property stars 0 to 3 stars for a play-along pass ([XpRules.starsFor]); null for other events.
  * @property newRecord this pass beat the song's best score (not on the first time).
  * @property bestPercent the song's best score after this pass, in percent; null without a song.
+ * @property todayXp the points of today so far, this event included.
+ * @property dailyGoalReached this event reached [XpRules.DAILY_GOAL] for today.
  */
 data class Reward(
     val xp: Int,
@@ -22,4 +24,6 @@ data class Reward(
     val stars: Int? = null,
     val newRecord: Boolean = false,
     val bestPercent: Int? = null,
+    val todayXp: Int = 0,
+    val dailyGoalReached: Boolean = false,
 )

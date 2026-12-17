@@ -28,7 +28,11 @@ class RewardUseCase(private val store: PracticeStatsStore) {
         val oldBest = song?.let { before.bests[it] }
         val best = if (song == null) null else maxOf(oldBest ?: 0, play.percent)
         val bests = if (song == null || best == null) before.bests else before.bests + (song to best)
-        store.save(before.copy(xp = total, days = days, achievements = before.achievements + won, bests = bests))
+        val key = today.toString()
+        val todayBefore = before.dayXp[key] ?: 0
+        val dayXp = (before.dayXp + (key to todayBefore + xp)).entries
+            .sortedByDescending { it.key }.take(XpRules.DAYS_KEPT).associate { it.key to it.value }
+        store.save(before.copy(xp = total, days = days, achievements = before.achievements + won, bests = bests, dayXp = dayXp))
         return Reward(
             xp = xp,
             totalXp = total,
@@ -40,6 +44,8 @@ class RewardUseCase(private val store: PracticeStatsStore) {
             stars = play?.let(XpRules::starsFor),
             newRecord = oldBest != null && play != null && play.percent > oldBest,
             bestPercent = best,
+            todayXp = todayBefore + xp,
+            dailyGoalReached = todayBefore < XpRules.DAILY_GOAL && todayBefore + xp >= XpRules.DAILY_GOAL,
         )
     }
 
@@ -55,10 +61,21 @@ class RewardUseCase(private val store: PracticeStatsStore) {
             levelProgress = XpRules.levelProgress(stats.xp),
             daysInARow = XpRules.daysInARow(stats.days, today),
             achievements = stats.achievements.mapNotNull(Achievement::byId).sortedBy { it.ordinal },
+            todayXp = stats.dayXp[today.toString()] ?: 0,
         )
     }
 
-    data class Summary(val totalXp: Int, val level: Int, val levelProgress: Float, val daysInARow: Int, val achievements: List<Achievement>)
+    data class Summary(
+        val totalXp: Int,
+        val level: Int,
+        val levelProgress: Float,
+        val daysInARow: Int,
+        val achievements: List<Achievement>,
+        val todayXp: Int = 0,
+    ) {
+        /** How far today's points are towards [XpRules.DAILY_GOAL], from 0 to 1. */
+        val dailyGoalProgress: Float get() = (todayXp.toFloat() / XpRules.DAILY_GOAL).coerceAtMost(1f)
+    }
 
     companion object {
         /** The account that signed in on this device; with none (the web preview), a guest on this device. */

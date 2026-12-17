@@ -28,6 +28,12 @@ object XpRules {
     /** The first practice of the day. */
     const val FIRST_OF_DAY = 25
 
+    /** Points a day for the daily goal (provisional). */
+    const val DAILY_GOAL = 100
+
+    /** How many recent days of points are kept for the daily goal. */
+    const val DAYS_KEPT = 14
+
     /** Points to go up one level. */
     const val PER_LEVEL = 300
 

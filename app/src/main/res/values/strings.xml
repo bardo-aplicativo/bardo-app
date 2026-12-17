@@ -309,6 +309,9 @@
     <string name="reward_new_record">Novo recorde!</string>
     <string name="reward_best">Recorde: %1$d%%</string>
     <string name="reward_stars">%1$d de 3 estrelas</string>
+    <string name="home_daily_goal">Meta do dia: %1$d de %2$d XP</string>
+    <string name="home_daily_goal_done">Meta do dia cumprida!</string>
+    <string name="reward_daily_goal">Meta do dia cumprida!</string>
     <string name="reward_xp">+%1$d XP</string>
     <string name="reward_level">Nível %1$d</string>
     <string name="reward_level_up">Subiu para o nível %1$d!</string>
