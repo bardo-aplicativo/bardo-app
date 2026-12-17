@@ -21,11 +21,11 @@ import org.jetbrains.compose.resources.ExperimentalResourceApi
  * Recorded nylon-guitar notes for the reference track (asked by the team on 2026-12-17: the made-up
  * sound "está soando ruim"). From the Fluid (R3) GM SoundFont, MIT license (notice beside the file,
  * `files/guitar_nylon_LICENSE.txt`), made by `tools/render_guitar_samples.py`: one note every two
- * semitones from E2, 2 seconds each, at [PluckSynth.SAMPLE_RATE], 8-bit mu-law. A note between two
+ * semitones from E2, 2 seconds each, at [PluckSynth.SAMPLE_RATE], an 8-bit mu-law WAV. A note between two
  * is the one below played a little faster. Only to listen to: it never touches the detection.
  */
 object GuitarSamples {
-    private const val FILE = "files/guitar_nylon.ulaw"
+    private const val FILE = "files/guitar_nylon.wav"
     private const val FIRST_MIDI = 40
     private const val STEP = 2
     private const val COUNT = 15
@@ -57,14 +57,27 @@ object GuitarSamples {
         return bank[index] to hz / baseHz
     }
 
-    internal fun decode(bytes: ByteArray): List<FloatArray> {
-        require(bytes.size == COUNT * NOTE_SAMPLES) { "guitar notes: ${bytes.size} bytes" }
+    internal fun decode(wav: ByteArray): List<FloatArray> {
+        val start = dataStart(wav)
+        val bytes = wav.copyOfRange(start, start + COUNT * NOTE_SAMPLES)
         val table = FloatArray(256) { q ->
             val y = q / 255.0 * 2 - 1
             (kotlin.math.sign(y) * expm1(abs(y) * ln1p(255.0)) / 255.0).toFloat()
         }
         return List(COUNT) { n -> FloatArray(NOTE_SAMPLES) { i -> table[bytes[n * NOTE_SAMPLES + i].toInt() and 0xFF] } }
     }
+}
+
+/** Where the sound starts in a WAV file: after the "data" chunk's name and size. */
+private fun dataStart(wav: ByteArray): Int {
+    fun int32(at: Int) = (0..3).sumOf { (wav[at + it].toInt() and 0xFF) shl (8 * it) }
+    var at = 12 // "RIFF", size, "WAVE"
+    while (at + 8 <= wav.size) {
+        val name = wav.decodeToString(at, at + 4)
+        if (name == "data") return at + 8
+        at += 8 + int32(at + 4)
+    }
+    error("guitar notes: no data in the WAV")
 }
 
 /** Starts reading the guitar notes when a screen that plays them opens; true once they are ready. */

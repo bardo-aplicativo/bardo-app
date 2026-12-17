@@ -1,6 +1,6 @@
-guitar_nylon.ulaw: notes of the "Acoustic Guitar (nylon)" preset of the Fluid (R3) GM SoundFont,
+guitar_nylon.wav: notes of the "Acoustic Guitar (nylon)" preset of the Fluid (R3) GM SoundFont,
 rendered by the Bardo team with FluidSynth (no reverb, no chorus), from E2 to G#4 every two
-semitones, 2 seconds each, mono, 22050 Hz, 8-bit mu-law (G.711).
+semitones, 2 seconds each, mono, 22050 Hz, 8-bit mu-law (G.711) WAV, all the notes one after the other.
 
 Fluid (R3) GM SoundFont
 Copyright (c) 2000-2002, 2008 Frank Wen

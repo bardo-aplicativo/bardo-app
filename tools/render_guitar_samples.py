@@ -1,7 +1,7 @@
-"""Makes ui/src/webStrings/files/guitar_nylon.ulaw, the guitar notes of the reference track
+"""Makes ui/src/webStrings/files/guitar_nylon.wav (8-bit mu-law WAV, all notes one after the other), the guitar notes of the reference track
 (CLAUDE.md, section 18). Needs FluidSynth, numpy and FluidR3_GM.sf2 (Debian fluid-soundfont-gm, MIT).
 
-    python3 tools/render_guitar_samples.py /usr/share/sounds/sf2/FluidR3_GM.sf2 out.ulaw
+    python3 tools/render_guitar_samples.py /usr/share/sounds/sf2/FluidR3_GM.sf2 out.wav
 """
 import os, struct, subprocess, sys, tempfile, wave
 
@@ -52,8 +52,11 @@ def main(soundfont, out_path):
             fade = int(0.3 * SAMPLE_RATE)
             x[-fade:] *= np.linspace(1, 0, fade)
             data += mu_law(x / np.abs(x).max() * 0.95).tobytes()
+    fmt = struct.pack("<HHIIHHH", 7, 1, SAMPLE_RATE, SAMPLE_RATE, 1, 8, 0)  # 7 = mu-law
+    body = b"WAVE" + b"fmt " + struct.pack("<I", len(fmt)) + fmt
+    body += b"fact" + struct.pack("<II", 4, len(data)) + b"data" + struct.pack("<I", len(data)) + bytes(data)
     with open(out_path, "wb") as f:
-        f.write(data)
+        f.write(b"RIFF" + struct.pack("<I", len(body)) + body)
 
 
 if __name__ == "__main__":
