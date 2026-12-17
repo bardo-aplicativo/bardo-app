@@ -186,6 +186,8 @@
     <string name="practice_and">" e "</string>
     <string name="practice_headline_listening">Estou te ouvindo, pode começar!</string>
     <string name="practice_headline_correct">Muito bem! Você fez certo!</string>
+    <string name="practice_headline_correct_2">Mandou bem! Som limpinho!</string>
+    <string name="practice_headline_correct_3">Isso aí! Mais uma certa!</string>
     <string name="practice_headline_try_again">Ainda não foi, tente novamente!</string>
     <string name="practice_headline_not_heard">Não consegui te ouvir, tente novamente!</string>
     <string name="practice_paused">Pausado. O Bardo não está ouvindo. Toque em Continuar quando estiver pronto.</string>

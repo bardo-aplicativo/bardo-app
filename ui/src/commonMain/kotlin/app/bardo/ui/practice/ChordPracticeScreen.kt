@@ -1,5 +1,8 @@
 package app.bardo.ui.practice
 
+import app.bardo.tutoring.rhythm.BeatResult
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.Canvas
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.runtime.LaunchedEffect
@@ -362,23 +365,35 @@ private fun CurrentStringBar(
                         )
                     }
                 } else {
-                    Column {
-                        // A short buzz for a right string, a stronger one otherwise; TalkBack reads the result (WCAG 4.1.3).
-                        val haptics = LocalHapticFeedback.current
-                        LaunchedEffect(feedback) {
-                            haptics.performHapticFeedback(
-                                if (feedback == StringFeedback.CORRECT) HapticFeedbackType.TextHandleMove else HapticFeedbackType.LongPress,
-                            )
-                        }
-                        Text(
-                            stringResource(headlineRes(feedback)),
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold,
-                            color = feedbackColor(feedback),
-                            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    // A short buzz for a right string, a stronger one otherwise; TalkBack reads the result (WCAG 4.1.3).
+                    val haptics = LocalHapticFeedback.current
+                    LaunchedEffect(feedback) {
+                        haptics.performHapticFeedback(
+                            if (feedback == StringFeedback.CORRECT) HapticFeedbackType.TextHandleMove else HapticFeedbackType.LongPress,
                         )
-                        // The detail in white: small yellow text on dark teal would be 4.3:1, under 4.5 (WCAG 1.4.3).
-                        Text(feedbackText(feedback), style = MaterialTheme.typography.bodyLarge, color = colors.onTertiary)
+                    }
+                    // A coloured strip, as in game-like learning apps: the same colours, ink and marks as the
+                    // play-along, so the colour is never the only clue (WCAG 1.4.1, 1.4.3).
+                    val result = stripResult(feedback)
+                    val ink = inkOn(result)
+                    Row(
+                        Modifier.fillMaxWidth().padding(top = 4.dp).clip(RoundedCornerShape(16.dp)).background(resultColor(result)).padding(horizontal = 14.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        if (feedback != StringFeedback.ALMOST) {
+                            Canvas(Modifier.size(26.dp)) { resultMark(center, size.minDimension / 2, result) }
+                        }
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                stringResource(headlineRes(feedback, current.stringNumber)),
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.Bold,
+                                color = ink,
+                                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                            )
+                            Text(feedbackText(feedback), style = MaterialTheme.typography.bodyLarge, color = ink)
+                        }
                     }
                 }
             }
@@ -413,8 +428,9 @@ private fun neckDescription(strings: List<PracticeStringState>): String {
 }
 
 /** The big line of Figma "Lição-certo", "Lição-abafado" and "Lição-errado". */
-private fun headlineRes(feedback: StringFeedback): StringResource = when (feedback) {
-    StringFeedback.CORRECT -> Res.string.practice_headline_correct
+private fun headlineRes(feedback: StringFeedback, stringNumber: Int): StringResource = when (feedback) {
+    // Tom varies his praise from string to string, so six right strings never read the same.
+    StringFeedback.CORRECT -> CORRECT_HEADLINES[stringNumber % CORRECT_HEADLINES.size]
     StringFeedback.MUTED -> Res.string.practice_headline_not_heard
     else -> Res.string.practice_headline_try_again
 }
@@ -438,11 +454,17 @@ private fun feedbackText(feedback: StringFeedback): String = stringResource(
     },
 )
 
-/** On the dark teal background: yellow for right and "quase", light red for the other results. */
-@Composable
-private fun feedbackColor(feedback: StringFeedback): Color = when (feedback) {
-    StringFeedback.CORRECT, StringFeedback.ALMOST -> MaterialTheme.colorScheme.secondary
-    else -> MaterialTheme.colorScheme.errorContainer
+private val CORRECT_HEADLINES = listOf(
+    Res.string.practice_headline_correct,
+    Res.string.practice_headline_correct_2,
+    Res.string.practice_headline_correct_3,
+)
+
+/** The play-along colour of a string result: teal right, yellow "quase", red the rest. */
+private fun stripResult(feedback: StringFeedback): BeatResult = when (feedback) {
+    StringFeedback.CORRECT -> BeatResult.RIGHT
+    StringFeedback.ALMOST -> BeatResult.EARLY
+    else -> BeatResult.WRONG_CHORD
 }
 
 /** Volume bar: from silence (−60 dB) to loud (0 dB). Presentation only. */
