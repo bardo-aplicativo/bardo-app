@@ -11,7 +11,10 @@ import androidx.compose.runtime.remember
 private class AndroidSoundPlayer : SoundPlayer {
     private var track: AudioTrack? = null
 
-    override fun play(samples: FloatArray) {
+    override fun play(samples: FloatArray, fromSeconds: Double) {
+        val skip = (fromSeconds * PluckSynth.SAMPLE_RATE).toInt().coerceIn(0, samples.size)
+        if (skip > 0) return play(samples.copyOfRange(skip, samples.size), 0.0)
+        if (samples.isEmpty()) return stop()
         stop()
         val bytes = samples.size * 4
         val audio = AudioTrack.Builder()

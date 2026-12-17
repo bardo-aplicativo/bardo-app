@@ -1,5 +1,6 @@
 package app.bardo.ui.audio
 
+import app.bardo.domain.Chord
 import app.bardo.domain.StringTarget
 import app.bardo.tutoring.rhythm.ChordTrack
 import app.bardo.tutoring.rhythm.MelodyTrack
@@ -25,6 +26,17 @@ object ReferenceTrack {
             }
         val end = (track.strumBeatSeconds.lastOrNull() ?: 0.0) + track.beatSeconds + TAIL_SECONDS
         return PluckSynth.render(events, end)
+    }
+
+    /** One chord strummed twice, slowly and then again: what "Qual acorde tocou?" plays. */
+    fun chord(chord: Chord): FloatArray {
+        val strums = listOf(0.1, 1.4)
+        val events = strums.flatMap { at ->
+            chord.strings.filterIsInstance<StringTarget.Play>().mapIndexed { i, string ->
+                PluckEvent(at + i * STRUM_GAP_SECONDS * 2, string.string.frequencyAt(string.fret), 0.55f)
+            }
+        }
+        return PluckSynth.render(events, strums.last() + TAIL_SECONDS + 0.5)
     }
 
     fun of(melody: MelodyTrack): FloatArray {

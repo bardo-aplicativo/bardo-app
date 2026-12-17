@@ -59,6 +59,7 @@ import app.bardo.ui.playalong.MelodyRoute
 import app.bardo.ui.playalong.nextSong
 import app.bardo.tutoring.lesson.PlayAlongSong
 import app.bardo.ui.playalong.PlayAlongListScreen
+import app.bardo.ui.playalong.EarQuizScreen
 import app.bardo.tutoring.lesson.PlayAlongCatalog
 import app.bardo.tutoring.lesson.ChordFamily
 import app.bardo.tutoring.lesson.ChordLessonCatalog
@@ -425,7 +426,12 @@ fun BardoNavHost(navController: NavHostController = rememberNavController()) {
                     onChordTrack = { navController.navigate(D.chordTrack(it.id)) },
                     onMelody = { navController.navigate(D.melody(it.id)) },
                     onExit = { if (navController.currentDestination?.route == D.PLAY_ALONG) navController.popBackStack() },
+                    onEarQuiz = { navController.navigate(D.EAR_QUIZ) },
                 )
+            }
+
+            composable(D.EAR_QUIZ) {
+                EarQuizScreen(onExit = { if (navController.currentDestination?.route == D.EAR_QUIZ) navController.popBackStack() })
             }
 
             composable(

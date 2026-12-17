@@ -96,6 +96,7 @@ import app.bardo.ui.practice.TomMood
 import app.bardo.ui.practice.spokenNoteName
 import app.bardo.ui.resources.*
 import app.bardo.ui.audio.ListenButton
+import app.bardo.ui.audio.PassSoundtrack
 import app.bardo.ui.audio.ReferenceTrack
 import app.bardo.ui.theme.FretboardColors
 import org.jetbrains.compose.resources.painterResource
@@ -186,6 +187,7 @@ fun MelodyScreen(
 ) {
     val colors = MaterialTheme.colorScheme
     var now by remember { mutableStateOf<Double?>(null) }
+    PassSoundtrack(state.phase == TimedStrumState.Phase.PLAYING, remember(track) { { ReferenceTrack.of(track) } }, songSeconds)
     LaunchedEffect(state.phase) {
         now = state.pausedAtSeconds
         if (state.phase == TimedStrumState.Phase.PLAYING) {

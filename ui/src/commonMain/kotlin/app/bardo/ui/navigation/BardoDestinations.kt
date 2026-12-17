@@ -48,6 +48,9 @@ object BardoDestinations {
 
     /** The play-along lessons ("Músicas infantis" card, 2026-12-15) and one track that changes chords, by id. */
     const val PLAY_ALONG = "play-along"
+
+    /** "Qual acorde tocou?", the ear-training variation (2026-12-17). */
+    const val EAR_QUIZ = "play-along/ear-quiz"
     const val CHORD_TRACK_ARG_ID = "track"
     const val CHORD_TRACK = "play-along/chords/{$CHORD_TRACK_ARG_ID}"
     fun chordTrack(id: String) = "play-along/chords/${encodeRouteArgument(id)}"

@@ -11,6 +11,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import app.bardo.ui.chords.ChordBox
 import app.bardo.ui.components.BardoLessonCard
+import app.bardo.ui.practice.TomHead
+import app.bardo.ui.practice.TomMood
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.layout.widthIn
 import org.jetbrains.compose.resources.painterResource
@@ -72,6 +74,7 @@ fun PlayAlongListScreen(
     onMelody: (MelodyTrack) -> Unit = {},
     onExit: () -> Unit,
     bests: Map<String, Int> = emptyMap(),
+    onEarQuiz: (() -> Unit)? = null,
 ) {
     PlatformBackHandler(enabled = true, onBack = onExit)
     val colors = MaterialTheme.colorScheme
@@ -100,6 +103,25 @@ fun PlayAlongListScreen(
                         title, stringResource(Res.string.play_along_melody_subtitle), PlayAlongCatalog.melodyBest(bests, melody.id),
                         onClick = { onMelody(melody) }, modifier = Modifier.width(width),
                     ) { MelodyTab(melody, Modifier.padding(horizontal = 18.dp, vertical = 16.dp).fillMaxSize()) }
+                }
+            }
+            if (onEarQuiz != null) {
+                // A lesson variation without the microphone (2026-12-17): hear a chord and pick its chart.
+                SectionTitle(stringResource(Res.string.ear_quiz_section))
+                CardGrid(1) { width ->
+                    val title = stringResource(Res.string.ear_quiz_title)
+                    val subtitle = stringResource(Res.string.ear_quiz_card_subtitle)
+                    BardoLessonCard(
+                        title = title,
+                        subtitle = subtitle,
+                        description = "$title. $subtitle",
+                        clickLabel = title,
+                        onClick = onEarQuiz,
+                        modifier = Modifier.width(width),
+                        picture = { TomHead(TomMood.CALM, Modifier.size(96.dp)) },
+                    ) {
+                        Text(stringResource(Res.string.ear_quiz_not_in_bkt), style = MaterialTheme.typography.labelMedium, color = colors.onTertiaryContainer, maxLines = 2)
+                    }
                 }
             }
             SectionTitle(stringResource(Res.string.play_along_chords_section))

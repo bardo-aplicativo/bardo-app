@@ -6,7 +6,10 @@ import androidx.compose.runtime.remember
 
 /** The browser's Web Audio API. A tap always comes first, so the browser lets it play. */
 private class BrowserSoundPlayer : SoundPlayer {
-    override fun play(samples: FloatArray) {
+    override fun play(samples: FloatArray, fromSeconds: Double) {
+        val skip = (fromSeconds * PluckSynth.SAMPLE_RATE).toInt().coerceIn(0, samples.size)
+        if (skip > 0) return play(samples.copyOfRange(skip, samples.size), 0.0)
+        if (samples.isEmpty()) return stop()
         stopSound()
         val buffer = newBuffer(samples.size, PluckSynth.SAMPLE_RATE)
         for (i in samples.indices) setSample(buffer, i, samples[i].toDouble())

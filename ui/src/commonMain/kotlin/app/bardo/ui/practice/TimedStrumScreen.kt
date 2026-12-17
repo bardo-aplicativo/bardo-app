@@ -67,6 +67,7 @@ import app.bardo.ui.platform.micDeniedMessage
 import app.bardo.ui.platform.rememberMicrophoneAccess
 import app.bardo.ui.resources.*
 import app.bardo.ui.audio.ListenButton
+import app.bardo.ui.audio.PassSoundtrack
 import app.bardo.ui.audio.ReferenceTrack
 import app.bardo.tutoring.rhythm.ChordTrack
 import app.bardo.ui.theme.FretboardColors
@@ -151,6 +152,7 @@ fun TimedStrumScreen(
 ) {
     val colors = MaterialTheme.colorScheme
     var now by remember { mutableStateOf<Double?>(null) }
+    PassSoundtrack(state.phase == TimedStrumState.Phase.PLAYING, reference, songSeconds)
     LaunchedEffect(state.phase) {
         now = null
         if (state.phase == TimedStrumState.Phase.PLAYING) {
