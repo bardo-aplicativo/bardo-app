@@ -56,6 +56,7 @@ import org.jetbrains.compose.resources.stringResource
 import app.bardo.tutoring.lesson.ChordFamily
 import app.bardo.tutoring.lesson.ChordLesson
 import app.bardo.ui.components.BackArrowButton
+import app.bardo.ui.components.BardoLessonCard
 import app.bardo.ui.components.MasteryBandLabel
 import app.bardo.ui.components.labelRes
 import app.bardo.ui.platform.PlatformBackHandler
@@ -152,42 +153,26 @@ private fun ChordCard(item: ChordListItem, best: Int?, onClick: () -> Unit, modi
     val open = stringResource(Res.string.chord_list_open, name)
     val record = best?.let { ". " + stringResource(Res.string.reward_best, it) } ?: ""
     val description = stringResource(Res.string.chord_list_card_description, item.lesson.chord.symbol, name, band) + record
-    val press = remember { MutableInteractionSource() }
-    Column(
-        modifier
-            .height(270.dp)
-            .pressScale(press)
-            .clip(RoundedCornerShape(32.dp))
-            .background(colors.tertiaryContainer)
-            .clickable(interactionSource = press, indication = LocalIndication.current, onClickLabel = open, role = Role.Button, onClick = onClick)
-            .clearAndSetSemantics {
-                contentDescription = description
-                role = Role.Button
-                onClick(label = open) { onClick(); true }
-            },
+    BardoLessonCard(
+        title = item.lesson.chord.symbol,
+        subtitle = name,
+        description = description,
+        clickLabel = open,
+        onClick = onClick,
+        modifier = modifier,
+        picture = { ChordBox(item.lesson.chord, Modifier.padding(top = 14.dp, bottom = 8.dp).size(width = 100.dp, height = 109.dp)) },
     ) {
-        // The picture of the card: the chord chart, on the light surface so its lines read well.
-        Box(Modifier.fillMaxWidth().height(131.dp).background(colors.surface), contentAlignment = Alignment.Center) {
-            ChordBox(item.lesson.chord, Modifier.padding(top = 14.dp, bottom = 8.dp).size(width = 100.dp, height = 109.dp))
-        }
-        Column(Modifier.padding(start = 17.dp, top = 10.dp, end = 17.dp)) {
-            Text(item.lesson.chord.symbol, style = MaterialTheme.typography.headlineSmall, color = colors.onTertiaryContainer, maxLines = 1)
-            Text(name, style = MaterialTheme.typography.labelMedium, color = colors.onTertiaryContainer, maxLines = 1, modifier = Modifier.offset(y = (-3).dp))
-        }
-        Spacer(Modifier.weight(1f))
-        Column(Modifier.fillMaxWidth().padding(start = 17.dp, end = 17.dp, bottom = 18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            BandSteps(item.level)
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(band, style = MaterialTheme.typography.labelMedium, color = colors.onTertiaryContainer, maxLines = 1, modifier = Modifier.weight(1f))
-                best?.let { RecordStars(it) }
-            }
+        BandSteps(item.level)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(band, style = MaterialTheme.typography.labelMedium, color = colors.onTertiaryContainer, maxLines = 1, modifier = Modifier.weight(1f))
+            best?.let { RecordStars(it, ink = colors.onTertiaryContainer, emptyStar = colors.onTertiaryContainer.copy(alpha = 0.45f)) }
         }
     }
 }
 
 /** The band as three steps (one per band, CLAUDE.md, section 5), in the yellow of the Home stars; none before practising. */
 @Composable
-private fun BandSteps(level: MasteryLevel?) {
+internal fun BandSteps(level: MasteryLevel?) {
     val filled = when (level) {
         null -> 0
         MasteryLevel.NOT_MASTERED -> 1

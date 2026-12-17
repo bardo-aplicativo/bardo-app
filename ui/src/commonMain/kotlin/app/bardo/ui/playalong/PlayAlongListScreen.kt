@@ -1,6 +1,16 @@
 package app.bardo.ui.playalong
 
 import app.bardo.ui.practice.RecordStars
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
+import app.bardo.ui.chords.ChordBox
+import app.bardo.ui.components.BardoLessonCard
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.layout.widthIn
 import org.jetbrains.compose.resources.painterResource
@@ -51,8 +61,11 @@ fun trackTitle(track: ChordTrack): String {
 
 /**
  * The play-along lessons, scrolling sideways (decided on 2026-12-15), opened by the "Músicas infantis"
- * card. **Provisional** look, with theme tokens only, until there are Figma screens for it.
+ * card. **Provisional** until there are Figma screens for it. Since 2026-12-17 each song is a card of the
+ * team's element library, like the Home ([BardoLessonCard]): a melody shows its first notes on the
+ * strings, a chord track the chart of each chord. The cards stay centred on any screen.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun PlayAlongListScreen(
     onChordTrack: (ChordTrack) -> Unit,
@@ -65,8 +78,8 @@ fun PlayAlongListScreen(
     Surface(Modifier.fillMaxSize(), color = colors.tertiary, contentColor = colors.onTertiary) {
         Column(
             Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState())
-                .wrapContentWidth(Alignment.CenterHorizontally).widthIn(max = 900.dp).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+                .wrapContentWidth(Alignment.CenterHorizontally).widthIn(max = 1100.dp).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 BackArrowButton(onClick = onExit)
@@ -77,21 +90,60 @@ fun PlayAlongListScreen(
                     modifier = Modifier.padding(start = 12.dp),
                 )
             }
-            Text(stringResource(Res.string.play_along_intro), style = MaterialTheme.typography.bodyLarge)
-            Text(stringResource(Res.string.play_along_melody_section), style = MaterialTheme.typography.titleMedium, color = colors.inverseOnSurface)
-            PlayAlongCatalog.melodies.forEach { melody ->
-                val title = melodyTitle(melody)
-                // The best of any speed: the record shown on the card.
-                val best = PlayAlongCatalog.melodyBest(bests, melody.id)
-                ListCard(title, stringResource(Res.string.play_along_melody_subtitle), stringResource(Res.string.play_along_open, title), best) { onMelody(melody) }
+            Text(stringResource(Res.string.play_along_intro), style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+            SectionTitle(stringResource(Res.string.play_along_melody_section))
+            CardGrid(PlayAlongCatalog.melodies.size) { width ->
+                PlayAlongCatalog.melodies.forEach { melody ->
+                    val title = melodyTitle(melody)
+                    // The best of any speed: the record shown on the card.
+                    SongCard(
+                        title, stringResource(Res.string.play_along_melody_subtitle), PlayAlongCatalog.melodyBest(bests, melody.id),
+                        onClick = { onMelody(melody) }, modifier = Modifier.width(width),
+                    ) { MelodyTab(melody, Modifier.padding(horizontal = 18.dp, vertical = 16.dp).fillMaxSize()) }
+                }
             }
-            Text(stringResource(Res.string.play_along_chords_section), style = MaterialTheme.typography.titleMedium, color = colors.inverseOnSurface)
-            PlayAlongCatalog.chordTracks.forEach { track ->
-                val title = trackTitle(track)
-                val best = bests[PracticeEvent.chordSongId(track.chords.map { it.symbol })]
-                ListCard(track.chords.joinToString(" · ") { it.symbol }, title, stringResource(Res.string.play_along_open, title), best) { onChordTrack(track) }
+            SectionTitle(stringResource(Res.string.play_along_chords_section))
+            CardGrid(PlayAlongCatalog.chordTracks.size) { width ->
+                PlayAlongCatalog.chordTracks.forEach { track ->
+                    val chords = track.chords
+                    SongCard(
+                        chords.joinToString(" · ") { it.symbol }, trackTitle(track), bests[PracticeEvent.chordSongId(chords.map { it.symbol })],
+                        onClick = { onChordTrack(track) }, modifier = Modifier.width(width),
+                    ) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                            chords.take(3).forEach { ChordBox(it, Modifier.size(width = 58.dp, height = 66.dp)) }
+                        }
+                    }
+                }
             }
         }
+    }
+}
+
+@Composable
+private fun SectionTitle(text: String) {
+    Text(
+        text,
+        style = MaterialTheme.typography.titleLarge,
+        color = MaterialTheme.colorScheme.inverseOnSurface,
+        textAlign = TextAlign.Center,
+        modifier = Modifier.fillMaxWidth().padding(top = 8.dp).semantics { heading() },
+    )
+}
+
+/** The cards of a section, centred, as many per row as fit (at least 160 dp each, at most 230 dp). */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun CardGrid(count: Int, content: @Composable (Dp) -> Unit) {
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val gap = 16.dp
+        val columns = ((maxWidth + gap) / (160.dp + gap)).toInt().coerceIn(1, maxOf(1, count))
+        val width = minOf(230.dp, (maxWidth - gap * (columns - 1)) / columns)
+        FlowRow(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(gap, Alignment.CenterHorizontally),
+            verticalArrangement = Arrangement.spacedBy(gap),
+        ) { content(width) }
     }
 }
 
@@ -105,24 +157,29 @@ fun melodyTitle(melody: MelodyTrack): String = stringResource(
 )
 
 @Composable
-private fun ListCard(title: String, subtitle: String, clickLabel: String, best: Int?, onClick: () -> Unit) {
+private fun SongCard(
+    title: String,
+    subtitle: String,
+    best: Int?,
+    onClick: () -> Unit,
+    modifier: Modifier,
+    picture: @Composable () -> Unit,
+) {
     val colors = MaterialTheme.colorScheme
-    val press = remember { MutableInteractionSource() }
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .pressScale(press)
-            .background(colors.surface, RoundedCornerShape(16.dp))
-            .clickable(interactionSource = press, indication = LocalIndication.current, onClickLabel = clickLabel, role = Role.Button, onClick = onClick)
-            .padding(16.dp),
+    val record = best?.let { ". " + stringResource(Res.string.reward_best, it) } ?: ""
+    BardoLessonCard(
+        title = title,
+        subtitle = subtitle,
+        description = "$title. $subtitle$record",
+        clickLabel = stringResource(Res.string.play_along_open, subtitle.takeIf { title.contains('·') } ?: title),
+        onClick = onClick,
+        modifier = modifier,
+        picture = { picture() },
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.titleLarge, color = colors.onSurface)
-                Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = colors.onSurface)
-            }
-            if (best != null) RecordStars(best)
+        if (best != null) {
+            RecordStars(best, ink = colors.onTertiaryContainer, emptyStar = colors.onTertiaryContainer.copy(alpha = 0.45f))
+        } else {
+            Text(stringResource(Res.string.chord_list_not_started), style = MaterialTheme.typography.labelMedium, color = colors.onTertiaryContainer)
         }
     }
 }
-

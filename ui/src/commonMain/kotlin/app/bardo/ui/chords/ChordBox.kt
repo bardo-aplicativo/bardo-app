@@ -11,7 +11,6 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.unit.sp
 import app.bardo.domain.Chord
 import app.bardo.domain.StringTarget
 import app.bardo.ui.theme.FretboardColors
@@ -27,7 +26,6 @@ fun ChordBox(chord: Chord, modifier: Modifier = Modifier, frets: Int = FRETS) {
     val ink = MaterialTheme.colorScheme.onSurface
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     val measurer = rememberTextMeasurer()
-    val fingerStyle = TextStyle(color = FretboardColors.onFinger, fontSize = 11.sp, fontWeight = FontWeight.Bold)
     Canvas(modifier) {
         val top = size.height * 0.20f
         val side = size.width * 0.10f
@@ -47,6 +45,8 @@ fun ChordBox(chord: Chord, modifier: Modifier = Modifier, frets: Int = FRETS) {
         drawLine(ink, Offset(side - line, top), Offset(side + 5 * gap + line, top), line * 3.5f, StrokeCap.Round)
         val radius = minOf(gap, fretGap) * 0.40f
         val mark = top * 0.26f
+        // The finger number grows with the dot, so small charts stay readable and never overflow it.
+        val fingerStyle = TextStyle(color = FretboardColors.onFinger, fontSize = (radius * 1.45f).toSp(), fontWeight = FontWeight.Bold)
         chord.strings.forEachIndexed { s, target ->
             val x = side + s * gap
             val markY = top * 0.42f
