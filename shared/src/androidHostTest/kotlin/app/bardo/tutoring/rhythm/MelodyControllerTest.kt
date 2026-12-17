@@ -9,6 +9,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlin.math.pow
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -98,6 +99,60 @@ class MelodyControllerTest {
         assertEquals(BeatResult.LATE, state.notes[2])
         assertEquals(BeatResult.MISSED, state.notes[3])
         assertFalse(state.summary!!.correct)
+    }
+
+    @Test
+    fun `a guitar a quarter of a tone low still plays right notes, and a wrong fret is still wrong`() {
+        // Since 2026-12-17: before, every note 40 cents low came out wrong.
+        setNow(0.0)
+        controller.start()
+        val signal = signal()
+        val t = controller.noteSeconds
+        val low = 2.0.pow(-40.0 / 1200)
+        signal.pluck(e3.expectedFrequencyHz * low, t[0], stopAtSeconds = t[0] + 0.95)
+        signal.pluck(GuitarString.THIRD.frequencyAt(1) * low, t[1], stopAtSeconds = t[1] + 0.95) // G#3, not G3
+        signal.pluck(a3.expectedFrequencyHz * low, t[2], stopAtSeconds = t[2] + 0.95)
+        signal.pluck(d3.expectedFrequencyHz * low, t[3], stopAtSeconds = t[3] + 0.95)
+        play(signal)
+        val state = finish()
+        assertEquals(BeatResult.WRONG_CHORD, state.notes[1])
+        assertEquals(BeatResult.RIGHT, state.notes[2])
+        assertEquals(BeatResult.RIGHT, state.notes[3])
+    }
+
+    /** The reference track in the phone's speaker: the first note alone on the checks to get ready, then every note, a little late. */
+    private fun GuitarSignal.trackInSpeaker(level: Double) {
+        track.soundCheckSeconds.forEach { pluck(e3.expectedFrequencyHz, it + 0.08, 0.3 * level, stopAtSeconds = it + 0.95) }
+        track.notes.zip(controller.noteSeconds).forEach { (n, t) -> pluck(n.target.expectedFrequencyHz, t + 0.08, 0.3 * level, stopAtSeconds = t + 0.95) }
+    }
+
+    @Test
+    fun `the reference track alone in the speaker is not the student playing`() {
+        // Since 2026-12-17: before, every note of the track alone came out right.
+        setNow(0.0)
+        controller.start()
+        val signal = signal()
+        signal.trackInSpeaker(level = 0.3)
+        play(signal)
+        val state = finish()
+        assertEquals(List(4) { BeatResult.MISSED }, state.notes)
+        assertTrue(state.trackTooLoud)
+    }
+
+    @Test
+    fun `over the reference track in the speaker, the student's notes count`() {
+        setNow(0.0)
+        controller.start()
+        val signal = signal()
+        signal.trackInSpeaker(level = 0.2)
+        val t = controller.noteSeconds
+        signal.pluck(e3.expectedFrequencyHz, t[0], stopAtSeconds = t[0] + 0.95)
+        signal.pluck(GuitarString.THIRD.frequencyAt(1), t[1], stopAtSeconds = t[1] + 0.95) // G#3, not G3
+        signal.pluck(a3.expectedFrequencyHz, t[2], stopAtSeconds = t[2] + 0.95)
+        signal.pluck(d3.expectedFrequencyHz, t[3], stopAtSeconds = t[3] + 0.95)
+        play(signal)
+        val state = finish()
+        assertEquals(listOf(BeatResult.RIGHT, BeatResult.WRONG_CHORD, BeatResult.RIGHT, BeatResult.RIGHT), state.notes)
     }
 
     @Test

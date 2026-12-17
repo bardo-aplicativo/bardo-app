@@ -8,6 +8,7 @@ import app.bardo.domain.audio.MicrophoneError
 import app.bardo.domain.audio.PitchDetector
 import app.bardo.domain.audio.PitchReading
 import app.bardo.domain.audio.Strum
+import app.bardo.domain.audio.StrumEcho
 import app.bardo.learner.ChordAttempt
 import app.bardo.learner.StrumAttempt
 import app.bardo.time.currentTimeMillis
@@ -73,6 +74,9 @@ class TimedStrumController(
     /** When each beat to get ready comes, in seconds since the track started. */
     val countInSeconds: List<Double> = track.countInSeconds
 
+    /** The beats to get ready on which the track plays the chord alone ([TrackEchoCheck]). */
+    val soundCheckSeconds: List<Double> = track.soundCheckSeconds
+
     /** When the track is over: the last beat, plus the time its check takes to arrive. */
     val endSeconds: Double = strumBeatSeconds.last() + StrumTiming.TOLERANCE_SECONDS + StrumTiming.RESULT_DELAY_SECONDS + 0.1
 
@@ -84,6 +88,8 @@ class TimedStrumController(
     private var micOn = false
     private var ticker: Job? = null
     private var pass = 0
+    private var echoCheck = newEchoCheck()
+    private var listener: Listener? = null
 
     /** Where the track is, in seconds since it started (negative never); null when not playing. */
     fun songSeconds(): Double? = guard.guarded { startedAt?.let { clock() - it } }
@@ -95,9 +101,10 @@ class TimedStrumController(
             pass++
             scorer = newScorer()
             startedAt = clock()
+            echoCheck = newEchoCheck()
             _state.value = readyState().copy(phase = TimedStrumState.Phase.PLAYING)
             micOn = true // before start: an immediate error must not be lost
-            detector.start(Listener(pass))
+            detector.start(Listener(pass).also { listener = it })
             val thisPass = pass
             ticker = scope.launch {
                 while (isActive) {
@@ -139,6 +146,9 @@ class TimedStrumController(
             guard.guarded {
                 heard += count
                 soundOffset = minOf(soundOffset, clock() - heard.toDouble() / sampleRate)
+                // Where the sound is in the song: the echo is decided here too, so it is never late for the first beat.
+                val start = startedAt
+                if (pass == passNumber && start != null && echoCheck.decideAt(heardAt(heard.toDouble() / sampleRate) - start)) useEcho(echoCheck.echo)
             }
             strums.forEach { it.onSamples(samples, count, sampleRate) }
         }
@@ -148,16 +158,25 @@ class TimedStrumController(
 
         override fun onError(error: MicrophoneError) = onMicError(passNumber, error)
 
+        /** The reference track heard alone: strums not louder than it are not the student's ([TrackEchoCheck]). */
+        fun useEcho(echo: StrumEcho?) = strums.forEach { it.echo = echo }
+
         private fun onStrum(passNumber: Int, chord: Chord, strum: Strum) {
             guard.guarded {
                 val start = startedAt
                 if (pass != passNumber || start == null || _state.value.phase != TimedStrumState.Phase.PLAYING) return
                 val at = heardAt(strum.atSeconds) - start
+                if (echoCheck.heard(at, StrumEcho(strum.levelDb, strum.peaks))) return
                 // Every listener hears this strum: only the one of the chord the beat asks for counts.
                 val nearest = strumBeatSeconds.indices.minByOrNull { abs(strumBeatSeconds[it] - at) } ?: return
                 if (beatChords[nearest].id != chord.id) return
+                if (strum.underTrack) {
+                    // Maybe only the track: not scored. Near a beat, the screen asks to play louder or lower the volume.
+                    if (abs(strumBeatSeconds[nearest] - at) <= beatSeconds / 2) _state.update { it.copy(trackTooLoud = true) }
+                    return
+                }
                 val beat = scorer.strum(at, strum.check) ?: return
-                _state.update { it.copy(beats = scorer.beats, lastBeat = beat) }
+                _state.update { it.copy(beats = scorer.beats, lastBeat = beat, trackTooLoud = false) }
             }
         }
     }
@@ -167,6 +186,7 @@ class TimedStrumController(
         val start = startedAt
         if (pass != passNumber || start == null || _state.value.phase != TimedStrumState.Phase.PLAYING) return false
         val now = clock() - start
+        if (echoCheck.decideAt(now)) listener?.useEcho(echoCheck.echo)
         scorer.passTime(now)
         _state.update { it.copy(beats = scorer.beats) }
         if (now < endSeconds) return true
@@ -228,6 +248,7 @@ class TimedStrumController(
     private fun stopPlaying(cancelTicker: Boolean = true) {
         pass++ // whatever the old listener still delivers is ignored
         startedAt = null
+        listener = null
         if (cancelTicker) ticker?.cancel()
         ticker = null
         if (micOn) {
@@ -237,6 +258,8 @@ class TimedStrumController(
     }
 
     private fun newScorer() = StrumScorer(strumBeatSeconds, beatSeconds)
+
+    private fun newEchoCheck() = TrackEchoCheck(track.countInSeconds, track.soundCheckSeconds, strumBeatSeconds.first())
 
     private fun readyState() = TimedStrumState(
         chordSymbol = track.bars.first().symbol,

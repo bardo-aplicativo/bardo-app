@@ -22,6 +22,10 @@ import kotlin.math.sqrt
  *   is ringing) and [WINDOW_SECONDS] long goes to [SpectrumPeaks] and [ChordStrumChecker]. The result
  *   arrives about half a second after the strum. If the next strum comes sooner, the shorter stretch is used.
  *
+ * - **The reference track in the speaker** (since 2026-12-17, [echo]): once the track alone has been
+ *   measured, a strum that is not louder than it by [StrumEcho.MARGIN_DB] comes out with
+ *   [Strum.underTrack] (it may be only the track), and the chord check knows how loud the track's notes are.
+ *
  * [onStrum] is called on the thread that delivers the sound.
  */
 class ChordStrumListener(
@@ -36,6 +40,12 @@ class ChordStrumListener(
     private val hopLevels = ArrayDeque<Double>()
     private var lastStrumAt: Long? = null
     private var pending: Long? = null
+    private var echoHeard: StrumEcho? = null
+
+    /** The reference track heard alone ([StrumEcho]), or null with no track (or headphones). */
+    var echo: StrumEcho?
+        get() = guard.guarded { echoHeard }
+        set(value) = guard.guarded { echoHeard = value }
 
     override fun onReading(reading: PitchReading) = Unit
 
@@ -83,13 +93,21 @@ class ChordStrumListener(
         pending = null
         val from = at + samples(SKIP_SECONDS)
         val count = minOf(until - from, samples(WINDOW_SECONDS).toLong(), buffer.size.toLong()).toInt()
-        val check = if (count < samples(MIN_WINDOW_SECONDS)) {
-            StrumCheck.NotHeard
-        } else {
-            val stretch = FloatArray(count) { buffer[((from + it) % buffer.size).toInt()] }
-            ChordStrumChecker.check(chord, SpectrumPeaks.find(stretch, sampleRate))
+        val atSeconds = at.toDouble() / sampleRate
+        if (count < samples(MIN_WINDOW_SECONDS)) {
+            onStrum(Strum(atSeconds, StrumCheck.NotHeard, levelDb = PitchDefaults.SILENCE_DB))
+            return
         }
-        onStrum(Strum(at.toDouble() / sampleRate, check))
+        val stretch = FloatArray(count) { buffer[((from + it) % buffer.size).toInt()] }
+        val level = levelDb(stretch, 0, count)
+        val peaks = SpectrumPeaks.find(stretch, sampleRate)
+        val heardEcho = echoHeard
+        val strum = if (heardEcho != null && level < heardEcho.levelDb + StrumEcho.MARGIN_DB) {
+            Strum(atSeconds, StrumCheck.NotHeard, level, peaks, underTrack = true)
+        } else {
+            Strum(atSeconds, ChordStrumChecker.check(chord, peaks, heardEcho), level, peaks)
+        }
+        onStrum(strum)
     }
 
     /** Where, inside this hop, the sound first doubles the level before the strum. */

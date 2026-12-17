@@ -136,6 +136,43 @@ class TimedStrumControllerTest {
         assertFalse(recorded.single().isCorrect)
     }
 
+    /** The reference track in the phone's speaker: the chord alone on the checks to get ready, then on every beat, a little late. */
+    private fun GuitarSignal.trackInSpeaker(level: Double = 0.3) {
+        (controller.soundCheckSeconds + controller.strumBeatSeconds).forEach { beat ->
+            em.playOrder.forEachIndexed { i, t -> pluck(t.string.frequencyAt(t.fret), beat + 0.08 + i * 0.018, 0.25 * level, sustainSeconds = 1.5) }
+        }
+    }
+
+    @Test
+    fun `the reference track alone in the speaker is not the student playing`() {
+        // Since 2026-12-17: before, every beat of the track alone came out right.
+        setNow(0.0)
+        controller.start()
+        val signal = track()
+        signal.trackInSpeaker()
+        play(signal)
+        finishTrack()
+        val state = controller.state.value
+        assertEquals(List(16) { BeatResult.MISSED }, state.beats)
+        assertTrue(state.trackTooLoud, "the screen asks to play louder or lower the volume")
+        assertFalse(recorded.single().isCorrect)
+    }
+
+    @Test
+    fun `over the reference track in the speaker, the student's strums count`() {
+        setNow(0.0)
+        controller.start()
+        val signal = track()
+        signal.trackInSpeaker(level = 0.2)
+        controller.strumBeatSeconds.forEachIndexed { i, t -> if (i == 5) signal.strum(t, mapOf(GuitarString.THIRD to 1)) else signal.strum(t) }
+        play(signal)
+        finishTrack()
+        val state = controller.state.value
+        assertEquals(BeatResult.WRONG_CHORD, state.beats[5])
+        assertEquals(15, state.beats.count { it == BeatResult.RIGHT }, "${state.beats}")
+        assertFalse(state.trackTooLoud)
+    }
+
     @Test
     fun `strums in the bar to get ready do not count`() {
         setNow(0.0)

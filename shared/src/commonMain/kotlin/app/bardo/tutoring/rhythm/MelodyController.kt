@@ -9,6 +9,7 @@ import app.bardo.domain.audio.PitchDetector
 import app.bardo.domain.audio.PitchReading
 import app.bardo.domain.audio.StringCheckResult
 import app.bardo.domain.audio.StringChecker
+import app.bardo.domain.audio.StrumEcho
 import app.bardo.learner.StrumAttempt
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -19,6 +20,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlin.math.pow
 
 /**
  * A melody that plays along in time, scrolling sideways (decided on 2026-12-15). The notes come along
@@ -54,6 +56,9 @@ class MelodyController(
     private var micOn = false
     private var ticker: Job? = null
     private var pass = 0
+    private var echoCheck = newEchoCheck()
+    private var listener: Listener? = null
+    private val drifts = mutableListOf<Double>()
 
     fun songSeconds(): Double? = guard.guarded { startedAt?.let { clock() - it } }
 
@@ -64,6 +69,8 @@ class MelodyController(
             pass++
             scorer = newScorer()
             startedAt = clock()
+            echoCheck = newEchoCheck()
+            drifts.clear()
             _state.value = readyState().copy(phase = TimedStrumState.Phase.PLAYING)
             listen()
         }
@@ -104,7 +111,10 @@ class MelodyController(
 
     private fun listen() {
         micOn = true
-        detector.start(Listener(pass))
+        // After "Continuar" the track goes on from the middle: the echo measured at the start still holds.
+        val newListener = Listener(pass).also { if (echoCheck.decided) it.useEcho(echoCheck.echo) }
+        listener = newListener
+        detector.start(newListener)
         val thisPass = pass
         ticker = scope.launch {
             while (isActive) {
@@ -145,8 +155,17 @@ class MelodyController(
             guard.guarded {
                 heard += count
                 soundOffset = minOf(soundOffset, clock() - heard.toDouble() / sampleRate)
+                // Where the sound is in the song: the echo is decided here too, so it is never late for the first note.
+                val start = startedAt
+                val songNow = soundOffset + heard.toDouble() / sampleRate - StrumTiming.INPUT_LATENCY_SECONDS - (start ?: 0.0)
+                if (pass == passNumber && start != null && echoCheck.decideAt(songNow)) useEcho(echoCheck.echo)
             }
             onsets.onSamples(samples, count, sampleRate)
+        }
+
+        /** The reference track heard alone: notes not louder than it are not the student's ([TrackEchoCheck]). */
+        fun useEcho(echo: StrumEcho?) {
+            onsets.echo = echo
         }
 
         override fun onError(error: MicrophoneError) = guard.guarded {
@@ -160,19 +179,45 @@ class MelodyController(
                 val start = startedAt
                 if (pass != passNumber || start == null || _state.value.phase != TimedStrumState.Phase.PLAYING) return
                 val at = soundOffset + note.atSeconds - StrumTiming.INPUT_LATENCY_SECONDS - start
+                if (echoCheck.heard(at, StrumEcho(note.levelDb))) return
                 val nearest = noteSeconds.indices.minByOrNull { kotlin.math.abs(noteSeconds[it] - at) } ?: return
+                if (note.underTrack) {
+                    // Maybe only the track: not scored. Near a note, the screen asks to play louder or lower the volume.
+                    if (kotlin.math.abs(noteSeconds[nearest] - at) <= track.shortestNoteSeconds / 2) _state.update { it.copy(trackTooLoud = true) }
+                    return
+                }
                 val target = track.notes[nearest].target
-                val right = StringChecker.check(target, PitchReading(note.frequencyHz, 0.0)) is StringCheckResult.Correct
+                val right = StringChecker.check(target, PitchReading(inTune(note.frequencyHz, target.expectedFrequencyHz), 0.0)) is StringCheckResult.Correct
                 scorer.play(at, right) ?: return
-                _state.update { it.copy(notes = scorer.beats) }
+                _state.update { it.copy(notes = scorer.beats, trackTooLoud = false) }
             }
         }
+    }
+
+    /**
+     * Since 2026-12-17: the melody has no tuning check before it, so a guitar tuned to itself but a
+     * little low or high would make every note wrong. The notes heard near their target (within
+     * [DRIFT_WINDOW_CENTS]) say how far the whole guitar is off; the next notes are compared after
+     * taking that away, up to [MAX_DRIFT_CENTS]. A note a fret away is still wrong.
+     */
+    private fun inTune(heardHz: Double?, expectedHz: Double): Double? {
+        heardHz ?: return null
+        var cents = StringChecker.cents(heardHz, expectedHz)
+        // The 6th string is often heard an octave up (CLAUDE.md, section 4).
+        if (kotlin.math.abs(cents - 1200) < kotlin.math.abs(cents)) cents -= 1200
+        val drift = drifts.sorted().let { it.getOrNull(it.size / 2) } ?: 0.0
+        if (kotlin.math.abs(cents) <= DRIFT_WINDOW_CENTS) {
+            drifts += cents
+            if (drifts.size > DRIFT_NOTES) drifts.removeAt(0)
+        }
+        return heardHz * 2.0.pow(-drift.coerceIn(-MAX_DRIFT_CENTS, MAX_DRIFT_CENTS) / 1200)
     }
 
     private fun tick(passNumber: Int): Boolean = guard.guarded {
         val start = startedAt
         if (pass != passNumber || start == null || _state.value.phase != TimedStrumState.Phase.PLAYING) return false
         val now = clock() - start
+        if (echoCheck.decideAt(now)) listener?.useEcho(echoCheck.echo)
         scorer.passTime(now)
         _state.update { it.copy(notes = scorer.beats) }
         if (now < endSeconds) return true
@@ -192,6 +237,7 @@ class MelodyController(
     private fun stopPlaying(cancelTicker: Boolean = true) {
         pass++
         startedAt = null
+        listener = null
         if (cancelTicker) ticker?.cancel()
         ticker = null
         if (micOn) {
@@ -199,6 +245,8 @@ class MelodyController(
             micOn = false
         }
     }
+
+    private fun newEchoCheck() = TrackEchoCheck(track.countInSeconds, track.soundCheckSeconds, noteSeconds.first())
 
     private fun newScorer() = StrumScorer(
         noteSeconds,
@@ -214,6 +262,15 @@ class MelodyController(
     companion object {
         /** The note of a pluck arrives about 0.15 s after it ([NoteOnsetListener]); a little margin on top. */
         const val RESULT_DELAY_SECONDS = 0.35
+
+        /** PROVISIONAL. Notes this close to their target say how far the whole guitar is off. */
+        const val DRIFT_WINDOW_CENTS = 50.0
+
+        /** PROVISIONAL. The most the whole guitar may be off and still be checked (as in the strummed chord). */
+        const val MAX_DRIFT_CENTS = 45.0
+
+        /** How many recent notes say how far the guitar is off. */
+        const val DRIFT_NOTES = 6
 
         /** How far "Continuar" goes back, in bars (provisional). */
         const val RESUME_LEAD_BARS = 1

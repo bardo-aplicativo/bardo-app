@@ -249,6 +249,7 @@ fun TimedStrumScreen(
 private fun headline(state: TimedStrumState, now: Double?, countInBeats: Int, beatMillis: Long): String {
     val beat = now?.let { floor(it * 1000 / beatMillis).toInt() } ?: 0
     if (beat < countInBeats) return stringResource(Res.string.timed_strum_count_in, beat.coerceAtLeast(0) + 1)
+    if (state.trackTooLoud) return stringResource(Res.string.play_along_track_too_loud)
     val last = state.beats.indexOfLast { it != BeatResult.PENDING }
     return stringResource(
         when (state.beats.getOrNull(last)) {
