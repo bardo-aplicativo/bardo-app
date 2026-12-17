@@ -13,9 +13,11 @@ import androidx.compose.runtime.remember
 fun PassSoundtrack(playing: Boolean, reference: (() -> FloatArray)?, songSeconds: () -> Double?) {
     if (reference == null) return
     val player = rememberSoundPlayer()
-    val sound = remember(reference) { lazy(reference) }
+    val guitar = rememberGuitarSamplesReady()
+    val sound = remember(reference, guitar) { lazy(reference) }
     LaunchedEffect(playing) {
         if (playing) {
+            GuitarSamples.load() // read already, except when the pass starts the moment the screen opens
             val samples = sound.value // made before reading the clock, so the start is not late
             player.play(samples, (songSeconds() ?: 0.0).coerceAtLeast(0.0))
         } else {

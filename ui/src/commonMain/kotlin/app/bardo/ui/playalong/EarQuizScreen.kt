@@ -54,6 +54,7 @@ import androidx.compose.ui.unit.dp
 import app.bardo.domain.Chord
 import app.bardo.tutoring.lesson.EarQuiz
 import app.bardo.tutoring.rhythm.BeatResult
+import app.bardo.ui.audio.GuitarSamples
 import app.bardo.ui.audio.ReferenceTrack
 import app.bardo.ui.audio.rememberSoundPlayer
 import app.bardo.ui.chords.ChordBox
@@ -91,7 +92,10 @@ fun EarQuizScreen(onExit: () -> Unit) {
     val finished = index >= rounds.size
     val round = rounds.getOrNull(index)
     // Each new round plays its chord once by itself.
-    LaunchedEffect(game, index) { round?.let { player.play(ReferenceTrack.chord(it.answer)) } }
+    LaunchedEffect(game, index) {
+        GuitarSamples.load()
+        round?.let { player.play(ReferenceTrack.chord(it.answer)) }
+    }
 
     Surface(Modifier.fillMaxSize(), color = colors.tertiary, contentColor = colors.onTertiary) {
         Column(

@@ -10,7 +10,8 @@ import kotlin.random.Random
 data class PluckEvent(val atSeconds: Double, val frequencyHz: Double?, val gain: Float = 1f)
 
 /**
- * A plucked-string sound made by the app itself (Karplus-Strong: a burst of noise going round a short
+ * The reference track's mixer. Guitar notes come from the recorded nylon guitar ([GuitarSamples]) once
+ * it is read; until then, a plucked-string sound made by the app itself (Karplus-Strong: a burst of noise going round a short
  * delay line that softens a little each turn), so the reference track needs no recording, no file and
  * no new library (CLAUDE.md, section 7). Only to listen to: it never touches the detection.
  */
@@ -33,7 +34,12 @@ object PluckSynth {
             val start = (event.atSeconds * SAMPLE_RATE).roundToInt()
             if (start !in 0 until total) return@forEach
             val hz = event.frequencyHz
-            if (hz == null) tick(out, start, event.gain) else pluck(out, start, hz, event.gain, random)
+            when {
+                hz == null -> tick(out, start, event.gain)
+                // The recorded guitar once it is read; the made-up one only until then.
+                else -> GuitarSamples.noteFor(hz)?.let { (note, speed) -> sample(out, start, note, speed, event.gain) }
+                    ?: pluck(out, start, hz, event.gain, random)
+            }
         }
         // Keep the loudest part below 1, so strummed chords never clip.
         val peak = out.maxOfOrNull { kotlin.math.abs(it) } ?: 0f
@@ -61,6 +67,17 @@ object PluckSynth {
         }
     }
 
+    /** A recorded note, played [speed] times faster (linear interpolation) to reach the pitch. */
+    private fun sample(out: FloatArray, start: Int, note: FloatArray, speed: Double, gain: Float) {
+        val length = minOf(out.size - start, ((note.size - 1) / speed).toInt())
+        for (i in 0 until length) {
+            val at = i * speed
+            val k = at.toInt()
+            val frac = (at - k).toFloat()
+            out[start + i] += (note[k] * (1 - frac) + note[k + 1] * frac) * gain * SAMPLE_LEVEL
+        }
+    }
+
     private fun tick(out: FloatArray, start: Int, gain: Float) {
         val length = minOf(out.size - start, (TICK_SECONDS * SAMPLE_RATE).toInt())
         for (i in 0 until length) {
@@ -73,6 +90,7 @@ object PluckSynth {
     private const val DAMPING = 0.4985f
     private const val FADE_SAMPLES = 400
     private const val PLUCK_LEVEL = 0.5f
+    private const val SAMPLE_LEVEL = 0.45f
     private const val TICK_LEVEL = 0.6
     private const val MAX_LEVEL = 0.9f
 }

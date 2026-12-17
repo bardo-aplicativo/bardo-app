@@ -29,7 +29,8 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 fun ListenButton(reference: () -> FloatArray) {
     val player = rememberSoundPlayer()
-    val samples = remember(reference) { lazy(reference) }
+    val guitar = rememberGuitarSamplesReady()
+    val samples = remember(reference, guitar) { lazy(reference) }
     var playing by remember { mutableStateOf(false) }
     LaunchedEffect(playing) {
         if (playing) {
