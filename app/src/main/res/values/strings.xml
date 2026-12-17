@@ -229,6 +229,7 @@
     <string name="timed_strum_start">Começar</string>
     <string name="timed_strum_stop">Parar</string>
     <string name="timed_strum_count_in">Prepare-se… %1$d</string>
+    <string name="play_along_space_hint">Teclado: a barra de espaço começa, pausa e continua.</string>
     <string name="melody_paused_title">Pausado</string>
     <string name="melody_paused_body">As notas que você já tocou continuam contando. Ao continuar, a melodia volta um compasso para você se preparar.</string>
     <string name="melody_restart">Recomeçar do início</string>

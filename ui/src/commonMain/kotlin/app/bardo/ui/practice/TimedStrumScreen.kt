@@ -1,5 +1,7 @@
 package app.bardo.ui.practice
 
+import app.bardo.ui.components.spaceBarAction
+import app.bardo.ui.platform.hasKeyboard
 import app.bardo.ui.components.BackArrowButton
 
 import app.bardo.ui.components.MasteryBandLabel
@@ -149,7 +151,16 @@ fun TimedStrumScreen(
 
     val beatSeconds = 60.0 / beatsPerMinute
     val changesChords = state.beatChords.distinct().size > 1
-    Surface(Modifier.fillMaxSize(), color = colors.tertiary, contentColor = colors.onTertiary) {
+    val spaceAction: (() -> Unit)? = when (state.phase) {
+        TimedStrumState.Phase.PLAYING -> onStop
+        TimedStrumState.Phase.READY -> if (hasMic && state.micError == null) onStart else null
+        else -> null
+    }
+    Surface(
+        Modifier.fillMaxSize().spaceBarAction(state.phase to hasMic, spaceAction),
+        color = colors.tertiary,
+        contentColor = colors.onTertiary,
+    ) {
         // On a computer or tablet the lesson keeps a readable width, centred.
         BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
             val laneHeight = if (state.phase == TimedStrumState.Phase.FINISHED) 110.dp else (maxHeight * 0.45f).coerceIn(150.dp, 280.dp)
@@ -197,6 +208,9 @@ fun TimedStrumScreen(
                                 style = MaterialTheme.typography.bodyLarge,
                             )
                             PlayAlongLegend()
+                            if (hasKeyboard()) {
+                                Text(stringResource(Res.string.play_along_space_hint), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.inverseOnSurface)
+                            }
                             Text(stringResource(Res.string.timed_strum_evaluated), style = MaterialTheme.typography.bodyMedium, color = colors.inverseOnSurface)
                             val micError = state.micError // a local copy: the state comes from the shared module
                             when {

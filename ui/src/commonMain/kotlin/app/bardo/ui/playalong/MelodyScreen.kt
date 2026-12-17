@@ -72,6 +72,8 @@ import app.bardo.tutoring.rhythm.MelodyState
 import app.bardo.tutoring.rhythm.MelodyTrack
 import app.bardo.tutoring.rhythm.TimedStrumState
 import app.bardo.ui.components.BackArrowButton
+import app.bardo.ui.components.spaceBarAction
+import app.bardo.ui.platform.hasKeyboard
 import app.bardo.ui.components.LockToLandscape
 import app.bardo.ui.platform.micDeniedMessage
 import app.bardo.ui.platform.rememberMicrophoneAccess
@@ -183,7 +185,17 @@ fun MelodyScreen(
     }
     val names = track.noteNames
 
-    Surface(Modifier.fillMaxSize(), color = colors.tertiary, contentColor = colors.onTertiary) {
+    val spaceAction: (() -> Unit)? = when {
+        state.phase == TimedStrumState.Phase.PLAYING -> onStop
+        state.pausedAtSeconds != null -> onResume
+        state.phase == TimedStrumState.Phase.READY && hasMic && state.micError == null -> onStart
+        else -> null
+    }
+    Surface(
+        Modifier.fillMaxSize().spaceBarAction(listOf(state.phase, state.pausedAtSeconds, hasMic), spaceAction),
+        color = colors.tertiary,
+        contentColor = colors.onTertiary,
+    ) {
         // On a computer or tablet the lesson keeps a readable width, centred.
         BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
             val laneHeight = if (state.phase == TimedStrumState.Phase.FINISHED) 110.dp else (maxHeight * 0.5f).coerceIn(170.dp, 300.dp)
@@ -270,6 +282,9 @@ fun MelodyScreen(
                             Text(stringResource(Res.string.melody_body, track.beatsPerMinute), style = MaterialTheme.typography.bodyLarge)
                             speed?.let { SpeedChooser(it, onSpeed) }
                             PlayAlongLegend()
+                            if (hasKeyboard()) {
+                                Text(stringResource(Res.string.play_along_space_hint), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.inverseOnSurface)
+                            }
                             Text(stringResource(Res.string.melody_not_in_bkt), style = MaterialTheme.typography.bodyMedium, color = colors.inverseOnSurface)
                             val micError = state.micError
                             when {
