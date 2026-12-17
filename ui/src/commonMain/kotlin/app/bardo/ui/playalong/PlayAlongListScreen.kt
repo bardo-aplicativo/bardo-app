@@ -1,6 +1,12 @@
 package app.bardo.ui.playalong
 
 import app.bardo.ui.practice.RecordStars
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.material3.Icon
+import app.bardo.tutoring.lesson.PlayAlongSong
+import app.bardo.tutoring.lesson.PlayAlongUnlocks
+import app.bardo.ui.components.greyedOut
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -75,6 +81,7 @@ fun PlayAlongListScreen(
     onExit: () -> Unit,
     bests: Map<String, Int> = emptyMap(),
     onEarQuiz: (() -> Unit)? = null,
+    onLocked: (String) -> Unit = {},
 ) {
     PlatformBackHandler(enabled = true, onBack = onExit)
     val colors = MaterialTheme.colorScheme
@@ -94,46 +101,60 @@ fun PlayAlongListScreen(
                 )
             }
             Text(stringResource(Res.string.play_along_intro), style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+            // Scaffolding (2026-12-17): one song at a time, so each new thing comes alone.
+            Text(stringResource(Res.string.play_along_unlock_rule), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
             SectionTitle(stringResource(Res.string.play_along_melody_section))
             CardGrid(PlayAlongCatalog.melodies.size) { width ->
                 PlayAlongCatalog.melodies.forEach { melody ->
                     val title = melodyTitle(melody)
                     // The best of any speed: the record shown on the card.
+                    val lock = lockOf(bests, melody.id)
                     SongCard(
                         title, stringResource(Res.string.play_along_melody_subtitle), PlayAlongCatalog.melodyBest(bests, melody.id),
-                        onClick = { onMelody(melody) }, modifier = Modifier.width(width),
+                        onClick = { onMelody(melody) }, modifier = Modifier.width(width), locked = lock, onLocked = onLocked,
                     ) { MelodyTab(melody, Modifier.padding(horizontal = 18.dp, vertical = 16.dp).fillMaxSize()) }
-                }
-            }
-            if (onEarQuiz != null) {
-                // A lesson variation without the microphone (2026-12-17): hear a chord and pick its chart.
-                SectionTitle(stringResource(Res.string.ear_quiz_section))
-                CardGrid(1) { width ->
-                    val title = stringResource(Res.string.ear_quiz_title)
-                    val subtitle = stringResource(Res.string.ear_quiz_card_subtitle)
-                    BardoLessonCard(
-                        title = title,
-                        subtitle = subtitle,
-                        description = "$title. $subtitle",
-                        clickLabel = title,
-                        onClick = onEarQuiz,
-                        modifier = Modifier.width(width),
-                        picture = { TomHead(TomMood.CALM, Modifier.size(96.dp)) },
-                    ) {
-                        Text(stringResource(Res.string.ear_quiz_not_in_bkt), style = MaterialTheme.typography.labelMedium, color = colors.onTertiaryContainer, maxLines = 2)
-                    }
                 }
             }
             SectionTitle(stringResource(Res.string.play_along_chords_section))
             CardGrid(PlayAlongCatalog.chordTracks.size) { width ->
                 PlayAlongCatalog.chordTracks.forEach { track ->
                     val chords = track.chords
+                    val lock = lockOf(bests, track.id)
                     SongCard(
                         chords.joinToString(" · ") { it.symbol }, trackTitle(track), bests[PracticeEvent.chordSongId(chords.map { it.symbol })],
-                        onClick = { onChordTrack(track) }, modifier = Modifier.width(width),
+                        onClick = { onChordTrack(track) }, modifier = Modifier.width(width), locked = lock, onLocked = onLocked,
                     ) {
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                             chords.take(3).forEach { ChordBox(it, Modifier.size(width = 58.dp, height = 66.dp)) }
+                        }
+                    }
+                }
+            }
+            if (onEarQuiz != null) {
+                // A lesson variation without the microphone (2026-12-17), after the chord tracks that open it: hear a chord and pick its chart.
+                SectionTitle(stringResource(Res.string.ear_quiz_section))
+                CardGrid(1) { width ->
+                    val title = stringResource(Res.string.ear_quiz_title)
+                    val subtitle = stringResource(Res.string.ear_quiz_card_subtitle)
+                    // Opens with the first star in a chord track (scaffolding, 2026-12-17).
+                    val open = PlayAlongUnlocks.earQuizOpen(bests)
+                    val lockedText = stringResource(Res.string.ear_quiz_locked)
+                    BardoLessonCard(
+                        title = title,
+                        subtitle = subtitle,
+                        description = if (open) "$title. $subtitle" else "$title. $subtitle. $lockedText",
+                        clickLabel = title,
+                        onClick = if (open) onEarQuiz else ({ onLocked(lockedText) }),
+                        modifier = Modifier.width(width).then(if (open) Modifier else Modifier.greyedOut()),
+                        picture = {
+                            TomHead(TomMood.CALM, Modifier.size(96.dp))
+                            if (!open) LockBadge()
+                        },
+                    ) {
+                        if (open) {
+                            Text(stringResource(Res.string.ear_quiz_not_in_bkt), style = MaterialTheme.typography.labelMedium, color = colors.onTertiaryContainer, maxLines = 2)
+                        } else {
+                            LockedFooter(stringResource(Res.string.ear_quiz_locked_footer))
                         }
                     }
                 }
@@ -178,6 +199,55 @@ fun melodyTitle(melody: MelodyTrack): String = stringResource(
     },
 )
 
+/** Whether the song [id] is still closed, and the message that says what opens it; null when open. */
+@Composable
+private fun lockOf(bests: Map<String, Int>, id: String): String? {
+    if (PlayAlongUnlocks.isOpen(bests, id)) return null
+    val before = PlayAlongUnlocks.opensAfter(id) ?: return null
+    return stringResource(Res.string.play_along_locked, songTitle(before))
+}
+
+/** The name of a song of the list, as its card shows it to TalkBack. */
+@Composable
+fun songTitle(song: PlayAlongSong): String = when (song) {
+    is PlayAlongSong.Melody -> melodyTitle(song.track)
+    is PlayAlongSong.Chords -> trackTitle(song.track)
+}
+
+/** A padlock in the corner of a card's picture. */
+@Composable
+private fun BoxScope.LockBadge() {
+    val colors = MaterialTheme.colorScheme
+    Box(
+        Modifier.align(Alignment.TopEnd).padding(10.dp).size(40.dp).background(colors.tertiaryContainer, RoundedCornerShape(20.dp)),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(painterResource(Res.drawable.ic_lock), contentDescription = null, tint = colors.onTertiaryContainer, modifier = Modifier.size(22.dp))
+    }
+}
+
+/** "Novo!": a song already open that was never played. */
+@Composable
+private fun BoxScope.NewBadge() {
+    val colors = MaterialTheme.colorScheme
+    Text(
+        stringResource(Res.string.play_along_new),
+        style = MaterialTheme.typography.labelLarge,
+        color = colors.onSecondary,
+        modifier = Modifier.align(Alignment.TopEnd).padding(10.dp)
+            .background(colors.secondary, RoundedCornerShape(12.dp)).padding(horizontal = 10.dp, vertical = 4.dp),
+    )
+}
+
+@Composable
+private fun LockedFooter(text: String) {
+    val colors = MaterialTheme.colorScheme
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Icon(painterResource(Res.drawable.ic_lock), contentDescription = null, tint = colors.onTertiaryContainer, modifier = Modifier.size(16.dp))
+        Text(text, style = MaterialTheme.typography.labelMedium, color = colors.onTertiaryContainer, maxLines = 2)
+    }
+}
+
 @Composable
 private fun SongCard(
     title: String,
@@ -185,23 +255,37 @@ private fun SongCard(
     best: Int?,
     onClick: () -> Unit,
     modifier: Modifier,
+    locked: String? = null,
+    onLocked: (String) -> Unit = {},
     picture: @Composable () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
     val record = best?.let { ". " + stringResource(Res.string.reward_best, it) } ?: ""
+    val isNew = locked == null && best == null
+    val extra = when {
+        locked != null -> ". $locked"
+        isNew -> ". " + stringResource(Res.string.play_along_new_label)
+        else -> record
+    }
     BardoLessonCard(
         title = title,
         subtitle = subtitle,
-        description = "$title. $subtitle$record",
+        description = "$title. $subtitle$extra",
         clickLabel = stringResource(Res.string.play_along_open, subtitle.takeIf { title.contains('·') } ?: title),
-        onClick = onClick,
-        modifier = modifier,
-        picture = { picture() },
+        onClick = if (locked == null) onClick else ({ onLocked(locked) }),
+        modifier = modifier.then(if (locked == null) Modifier else Modifier.greyedOut()),
+        picture = {
+            picture()
+            when {
+                locked != null -> LockBadge()
+                isNew -> NewBadge()
+            }
+        },
     ) {
-        if (best != null) {
-            RecordStars(best, ink = colors.onTertiaryContainer, emptyStar = colors.onTertiaryContainer.copy(alpha = 0.45f))
-        } else {
-            Text(stringResource(Res.string.chord_list_not_started), style = MaterialTheme.typography.labelMedium, color = colors.onTertiaryContainer)
+        when {
+            locked != null -> LockedFooter(stringResource(Res.string.play_along_locked_footer))
+            best != null -> RecordStars(best, ink = colors.onTertiaryContainer, emptyStar = colors.onTertiaryContainer.copy(alpha = 0.45f))
+            else -> Text(stringResource(Res.string.chord_list_not_started), style = MaterialTheme.typography.labelMedium, color = colors.onTertiaryContainer)
         }
     }
 }

@@ -9,6 +9,19 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import app.bardo.ui.resources.play_along_next_locked
+import app.bardo.ui.resources.play_along_unlocked
+import kotlinx.coroutines.delay
 import androidx.compose.ui.unit.dp
 import app.bardo.ui.resources.Res
 import app.bardo.ui.resources.guided_continue
@@ -19,26 +32,60 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * The buttons at the end of a play-along pass: "Tentar de novo" and "Continuar"; with a [next] song,
- * "Próxima música: <título>" is the main one and "Voltar à lista" leaves (since 2026-12-17).
+ * "Próxima música: <título>" is the main one and "Voltar à lista" leaves (since 2026-12-17). With the
+ * scaffolding (2026-12-17), a next song still closed shows what opens it instead of its button, and a
+ * song this pass just opened is announced: "Nova música desbloqueada: <título>!".
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun PassEndButtons(onTryAgain: () -> Unit, onDone: () -> Unit, next: NextSong?) {
     val colors = MaterialTheme.colorScheme
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Button(
-            onClick = onTryAgain,
-            colors = ButtonDefaults.buttonColors(containerColor = colors.tertiaryContainer, contentColor = colors.inverseOnSurface),
-        ) { Text(stringResource(Res.string.practice_try_again)) }
-        if (next == null) {
+    // Read once here, where they stay composed: on the web, a label read only by a button that leaves
+    // (the main button turns from "Voltar à lista" into "Próxima música") came back empty.
+    val backToList = stringResource(Res.string.play_along_back_to_list)
+    val continueLabel = stringResource(Res.string.guided_continue)
+    // The stars of this pass are saved a moment after the result shows: read a few times.
+    val nextOpen by produceState(next?.wasOpen ?: true, next) {
+        if (next == null || next.wasOpen) return@produceState
+        repeat(UNLOCK_READS) {
+            if (next.isOpen()) { value = true; return@produceState }
+            delay(UNLOCK_READ_GAP_MS)
+        }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (next != null && (!next.wasOpen || !nextOpen)) {
+            val text = if (nextOpen) stringResource(Res.string.play_along_unlocked, next.title) else stringResource(Res.string.play_along_next_locked, next.title)
+            Text(
+                text,
+                style = MaterialTheme.typography.titleMedium,
+                color = if (nextOpen) colors.onSecondary else colors.onTertiary,
+                modifier = Modifier
+                    .then(if (nextOpen) Modifier.background(colors.secondary, RoundedCornerShape(12.dp)).padding(horizontal = 12.dp, vertical = 6.dp) else Modifier)
+                    .semantics { liveRegion = LiveRegionMode.Polite },
+            )
+        }
+        // The main step first, on its own line: three buttons in one flowing row squeezed the last one
+        // to an empty outline on some widths.
+        if (next == null || !nextOpen) {
             Button(onClick = onDone, colors = ButtonDefaults.buttonColors(containerColor = colors.secondary, contentColor = colors.onSecondary)) {
-                Text(stringResource(Res.string.guided_continue))
+                Text(if (next == null) continueLabel else backToList)
             }
         } else {
             Button(onClick = next.open, colors = ButtonDefaults.buttonColors(containerColor = colors.secondary, contentColor = colors.onSecondary)) {
                 Text(stringResource(Res.string.play_along_next_song, next.title))
             }
-            OutlinedButton(onClick = onDone) { Text(stringResource(Res.string.play_along_back_to_list), color = colors.onTertiary) }
+        }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(
+                onClick = onTryAgain,
+                colors = ButtonDefaults.buttonColors(containerColor = colors.tertiaryContainer, contentColor = colors.inverseOnSurface),
+            ) { Text(stringResource(Res.string.practice_try_again)) }
+            if (next != null && nextOpen) {
+                OutlinedButton(onClick = onDone) { Text(backToList, color = colors.onTertiary) }
+            }
         }
     }
 }
+
+private const val UNLOCK_READS = 10
+private const val UNLOCK_READ_GAP_MS = 300L

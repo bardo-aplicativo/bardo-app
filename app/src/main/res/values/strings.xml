@@ -232,6 +232,15 @@
     <string name="timed_strum_stop">Parar sem contar</string>
     <string name="timed_strum_count_in">Prepare-se… %1$d</string>
     <string name="play_along_next_song">Próxima música: %1$s</string>
+    <string name="play_along_unlock_rule">As músicas abrem uma de cada vez: ganhe 1 estrela numa música para abrir a próxima.</string>
+    <string name="play_along_locked">Ganhe 1 estrela em “%1$s” para abrir esta música.</string>
+    <string name="play_along_locked_footer">Abre com 1 estrela na anterior</string>
+    <string name="play_along_new">Novo!</string>
+    <string name="play_along_new_label">Música nova, ainda não tocada</string>
+    <string name="ear_quiz_locked">Ganhe 1 estrela numa música de acordes para abrir o treino de ouvido.</string>
+    <string name="ear_quiz_locked_footer">Abre com 1 estrela numa música de acordes</string>
+    <string name="play_along_unlocked">Nova música desbloqueada: %1$s!</string>
+    <string name="play_along_next_locked">Ganhe 1 estrela para abrir “%1$s”.</string>
     <string name="play_along_back_to_list">Voltar à lista</string>
     <string name="play_along_space_hint">Teclado: a barra de espaço começa, pausa e continua.</string>
     <string name="melody_paused_title">Pausado</string>

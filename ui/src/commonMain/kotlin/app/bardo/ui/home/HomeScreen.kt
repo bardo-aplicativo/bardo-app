@@ -1,5 +1,7 @@
 package app.bardo.ui.home
 
+import app.bardo.ui.components.greyedOut
+
 import app.bardo.tutoring.lesson.PlayAlongCatalog
 import app.bardo.tutoring.lesson.ChordLessonCatalog
 import org.jetbrains.compose.resources.DrawableResource
@@ -560,15 +562,3 @@ private fun Stars(earned: Int) {
         }
     }
 }
-
-/** Grey and faded: a card of a module that is still closed. */
-private fun Modifier.greyedOut(): Modifier = drawWithCache {
-    val paint = Paint().apply { colorFilter = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) }) }
-    onDrawWithContent {
-        drawIntoCanvas { canvas ->
-            canvas.saveLayer(Rect(Offset.Zero, size), paint)
-            drawContent()
-            canvas.restore()
-        }
-    }
-}.alpha(0.5f)
