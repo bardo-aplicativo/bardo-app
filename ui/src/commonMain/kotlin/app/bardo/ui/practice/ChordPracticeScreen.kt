@@ -1,5 +1,10 @@
 package app.bardo.ui.practice
 
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import app.bardo.ui.platform.micDeniedMessage
 
@@ -358,7 +363,20 @@ private fun CurrentStringBar(
                     }
                 } else {
                     Column {
-                        Text(stringResource(headlineRes(feedback)), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = feedbackColor(feedback))
+                        // A short buzz for a right string, a stronger one otherwise; TalkBack reads the result (WCAG 4.1.3).
+                        val haptics = LocalHapticFeedback.current
+                        LaunchedEffect(feedback) {
+                            haptics.performHapticFeedback(
+                                if (feedback == StringFeedback.CORRECT) HapticFeedbackType.TextHandleMove else HapticFeedbackType.LongPress,
+                            )
+                        }
+                        Text(
+                            stringResource(headlineRes(feedback)),
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = feedbackColor(feedback),
+                            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                        )
                         // The detail in white: small yellow text on dark teal would be 4.3:1, under 4.5 (WCAG 1.4.3).
                         Text(feedbackText(feedback), style = MaterialTheme.typography.bodyLarge, color = colors.onTertiary)
                     }
