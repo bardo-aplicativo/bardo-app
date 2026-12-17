@@ -1,5 +1,15 @@
 package app.bardo.ui.chords
 
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.graphics.graphicsLayer
+import app.bardo.tutoring.lesson.ChordLessonCatalog
+import app.bardo.ui.components.WindingPath
+import app.bardo.ui.platform.reduceMotion
 import app.bardo.tutoring.gamification.PracticeEvent
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -91,7 +101,7 @@ fun ChordListRoute(
  * **Provisional** list, until the Figma screens of the chord lessons are in. Since 2026-12-17 each chord is
  * drawn like the lesson cards of the Home (Figma "Group 32", the team's element library): the dark rounded
  * card, a picture on top (here the chord chart), the title and, at the bottom, the band (never the number,
- * CLAUDE.md, section 5) and the record. The cards stay centred and keep their size on any screen.
+ * CLAUDE.md, section 5) and the record. Since 2026-12-17 the cards make a winding lesson path ([WindingPath]).
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -119,18 +129,25 @@ fun ChordListScreen(
                 )
             }
             Text(stringResource(Res.string.chord_list_intro), style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
-            BoxWithConstraints(Modifier.fillMaxWidth()) {
-                val columns = ((maxWidth + CARD_GAP) / (MIN_CARD_WIDTH + CARD_GAP)).toInt().coerceIn(1, maxOf(1, items.size))
-                val cardWidth = minOf(MAX_CARD_WIDTH, (maxWidth - CARD_GAP * (columns - 1)) / columns)
-                FlowRow(
-                    Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(CARD_GAP, Alignment.CenterHorizontally),
-                    verticalArrangement = Arrangement.spacedBy(CARD_GAP),
-                ) {
-                    items.forEach { item ->
+            // A lesson path, as in game-like learning apps (asked by the team on 2026-12-17): the cards one
+            // under the other, swinging from side to side, with "Comece aqui" on the first one never practised.
+            val start = ChordLessonCatalog.nextToStart(items.map { it.level != null })
+            BoxWithConstraints(Modifier.fillMaxWidth().widthIn(max = PATH_MAX_WIDTH).align(Alignment.CenterHorizontally)) {
+                val cardWidth = minOf(MAX_CARD_WIDTH, maxWidth * 0.66f)
+                WindingPath(
+                    count = items.size,
+                    done = { items[it].level != null },
+                    doneColor = colors.secondary,
+                    todoColor = colors.onTertiary.copy(alpha = 0.3f),
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                ) { index ->
+                    val item = items[index]
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        if (index == start) StartHereSign()
                         ChordCard(
                             item,
                             bests[PracticeEvent.chordSongId(listOf(item.lesson.chord.symbol))],
+                            startHere = index == start,
                             onClick = { onChord(item.lesson) },
                             modifier = Modifier.width(cardWidth),
                         )
@@ -141,18 +158,43 @@ fun ChordListScreen(
     }
 }
 
-private val CARD_GAP = 16.dp
-private val MIN_CARD_WIDTH = 160.dp
-private val MAX_CARD_WIDTH = 230.dp
+/** "Comece aqui", bobbing gently above the card, still when the student asked for less motion (WCAG 2.3.3). */
+@Composable
+private fun StartHereSign() {
+    val colors = MaterialTheme.colorScheme
+    val still = reduceMotion()
+    val bob by rememberInfiniteTransition(label = "start here").animateFloat(
+        initialValue = 0f,
+        targetValue = if (still) 0f else 1f,
+        animationSpec = infiniteRepeatable(tween(700, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+        label = "bob",
+    )
+    Text(
+        stringResource(Res.string.chord_list_start_here),
+        style = MaterialTheme.typography.titleMedium,
+        color = colors.onSecondary,
+        modifier = Modifier
+            .padding(bottom = 10.dp)
+            .graphicsLayer { translationY = -6.dp.toPx() * bob }
+            .clip(RoundedCornerShape(14.dp))
+            .background(colors.secondary)
+            .padding(horizontal = 14.dp, vertical = 6.dp)
+            .clearAndSetSemantics { }, // the card says it
+    )
+}
+
+private val MAX_CARD_WIDTH = 220.dp
+private val PATH_MAX_WIDTH = 760.dp
 
 @Composable
-private fun ChordCard(item: ChordListItem, best: Int?, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun ChordCard(item: ChordListItem, best: Int?, startHere: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
     val name = chordName(item.lesson.chord)
     val band = item.level?.let { stringResource(it.labelRes) } ?: stringResource(Res.string.chord_list_not_started)
     val open = stringResource(Res.string.chord_list_open, name)
     val record = best?.let { ". " + stringResource(Res.string.reward_best, it) } ?: ""
-    val description = stringResource(Res.string.chord_list_card_description, item.lesson.chord.symbol, name, band) + record
+    val here = if (startHere) stringResource(Res.string.chord_list_start_here) + ". " else ""
+    val description = here + stringResource(Res.string.chord_list_card_description, item.lesson.chord.symbol, name, band) + record
     BardoLessonCard(
         title = item.lesson.chord.symbol,
         subtitle = name,

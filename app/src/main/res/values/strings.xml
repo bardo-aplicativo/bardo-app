@@ -362,6 +362,7 @@
     <string name="achievement_level_5">Nível 5</string>
     <string name="chord_list_intro">Escolha um acorde. Cada um é uma aula: ver, montar, tocar corda por corda e tocar junto.</string>
     <string name="chord_list_not_started">Ainda não praticado</string>
+    <string name="chord_list_start_here">Comece aqui</string>
     <string name="chord_list_open">Abrir a aula do %1$s</string>
     <string name="chord_list_card_description">%1$s, %2$s. %3$s</string>
     <string name="practice_dont_play">Não toque %1$s.</string>
