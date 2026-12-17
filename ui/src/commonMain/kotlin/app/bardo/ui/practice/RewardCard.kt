@@ -1,5 +1,14 @@
 package app.bardo.ui.practice
 
+import kotlin.random.Random
+import app.bardo.ui.theme.FretboardColors
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import kotlinx.coroutines.delay
@@ -54,11 +63,20 @@ fun RewardCard(reward: Reward, modifier: Modifier = Modifier) {
     val stars = reward.stars?.let { stringResource(Res.string.reward_stars, it) + ". " } ?: ""
     val record = if (reward.newRecord) stringResource(Res.string.reward_new_record) + " " else ""
     val description = stars + record + stringResource(Res.string.reward_description, reward.xp, reward.level, reward.daysInARow)
+    // Confetti over the card for the big moments: a new level, a new record or 3 stars.
+    val celebrate = reward.levelUp || reward.newRecord || reward.stars == 3
+    val confetti = remember(reward) { Animatable(if (celebrate) 0f else 1f) }
+    LaunchedEffect(reward) { if (celebrate) confetti.animateTo(1f, tween(CONFETTI_MILLIS, easing = LinearEasing)) }
+    val confettiColors = listOf(colors.secondary, colors.primary, colors.tertiary, FretboardColors.toPlay)
     Column(
         modifier
             .widthIn(max = 560.dp)
             .fillMaxWidth()
             .background(colors.surface, RoundedCornerShape(20.dp))
+            .drawWithContent {
+                drawContent()
+                if (confetti.value < 1f) drawConfetti(confetti.value, confettiColors)
+            }
             .padding(16.dp)
             .semantics(mergeDescendants = true) { contentDescription = description },
         verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -110,6 +128,31 @@ private fun Pill(text: String) {
         modifier = Modifier.background(colors.secondary, RoundedCornerShape(50)).padding(horizontal = 12.dp, vertical = 6.dp),
     )
 }
+
+/** Pieces of paper falling and turning over the card; [t] goes from 0 to 1. */
+private fun DrawScope.drawConfetti(t: Float, palette: List<Color>) {
+    val random = Random(7)
+    repeat(CONFETTI_PIECES) { i ->
+        val startX = random.nextFloat() * size.width
+        val drift = (random.nextFloat() - 0.5f) * size.width * 0.3f
+        val delay = random.nextFloat() * 0.35f
+        val p = ((t - delay) / (1f - delay)).coerceIn(0f, 1f)
+        if (p <= 0f) return@repeat
+        val y = -12f + p * (size.height + 24f)
+        val x = startX + drift * p
+        val w = (6f + random.nextFloat() * 6f) * density
+        rotate(degrees = 360f * p * (1 + i % 3), pivot = Offset(x, y)) {
+            drawRect(
+                palette[i % palette.size].copy(alpha = 1f - p * p),
+                topLeft = Offset(x - w / 2, y - w / 4),
+                size = Size(w, w / 2),
+            )
+        }
+    }
+}
+
+private const val CONFETTI_PIECES = 40
+private const val CONFETTI_MILLIS = 1800
 
 /** Three big stars that pop in one after the other, as many lit as the pass earned. */
 @Composable
