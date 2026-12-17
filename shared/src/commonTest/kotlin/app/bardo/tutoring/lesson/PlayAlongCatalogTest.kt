@@ -44,4 +44,18 @@ class PlayAlongCatalogTest {
         assertEquals(10.0, t[6]) // "G" lasts two beats
         assertEquals(12.0, t[7])
     }
+
+    @Test
+    fun songsWithAStarCountMelodiesAtAnySpeedAndChordTracks() {
+        val melody = PlayAlongCatalog.melodies.first().id
+        val track = PlayAlongCatalog.chordTracks.first()
+        val bests = mapOf(
+            "melody-$melody-45" to 40,
+            "melody-$melody-80" to 60, // one star at the fast speed is enough
+            app.bardo.tutoring.gamification.PracticeEvent.chordSongId(track.chords.map { it.symbol }) to 49, // below one star
+        )
+        kotlin.test.assertEquals(1, PlayAlongCatalog.songsWithAStar(bests))
+        kotlin.test.assertEquals(0, PlayAlongCatalog.songsWithAStar(emptyMap()))
+        kotlin.test.assertEquals(PlayAlongCatalog.melodies.size + PlayAlongCatalog.chordTracks.size, PlayAlongCatalog.songCount)
+    }
 }

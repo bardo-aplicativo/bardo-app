@@ -1,5 +1,8 @@
 package app.bardo.tutoring.lesson
 
+import app.bardo.tutoring.gamification.PracticeEvent
+import app.bardo.tutoring.gamification.XpRules
+
 import app.bardo.domain.ChordCatalog
 import app.bardo.domain.GuitarString
 import app.bardo.domain.StringTarget
@@ -67,6 +70,17 @@ object PlayAlongCatalog {
     /** The best score of the melody [melodyId] at any speed, from [bests] (record key "melody-<id>-<tempo>"). */
     fun melodyBest(bests: Map<String, Int>, melodyId: String): Int? =
         bests.filterKeys { it.startsWith("melody-$melodyId-") }.values.maxOrNull()
+
+    /** Every song of the play-along list, melodies and chord tracks (the total on the Home card). */
+    val songCount: Int get() = melodies.size + chordTracks.size
+
+    /**
+     * How many songs have at least one star in [bests] ([XpRules.ONE_STAR_PERCENT], any speed): the
+     * number on the Home card "Músicas infantis" (since 2026-12-17). Not the BKT.
+     */
+    fun songsWithAStar(bests: Map<String, Int>): Int =
+        melodies.count { (melodyBest(bests, it.id) ?: 0) >= XpRules.ONE_STAR_PERCENT } +
+            chordTracks.count { (bests[PracticeEvent.chordSongId(it.chords.map { c -> c.symbol })] ?: 0) >= XpRules.ONE_STAR_PERCENT }
 
     fun melody(id: String): MelodyTrack? = melodies.firstOrNull { it.id == id }
 }

@@ -9,6 +9,11 @@ import app.bardo.account.AuthResult
 import app.bardo.tutoring.ForgetStudentUseCase
 import app.bardo.tutoring.gamification.RewardUseCase
 import app.bardo.tutoring.lesson.PartsProgress
+import app.bardo.tutoring.GetChordMasteryUseCase
+import app.bardo.tutoring.MasteryLevel
+import app.bardo.tutoring.lesson.ChordFamily
+import app.bardo.tutoring.lesson.ChordLessonCatalog
+import app.bardo.tutoring.lesson.PlayAlongCatalog
 import app.bardo.tutoring.lesson.PartsProgressUseCase
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -30,6 +35,8 @@ class HomeViewModel(
     private val deleteAccount: suspend () -> Boolean = { false },
     private val loadParts: suspend () -> PartsProgress = { PartsProgress() },
     private val loadPractice: suspend () -> RewardUseCase.Summary? = { null },
+    private val loadChordsMastered: suspend () -> Map<ChordFamily, Int> = { emptyMap() },
+    private val loadSongsWithAStar: suspend () -> Int? = { null },
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(HomeUiState(userName = userName))
@@ -40,7 +47,9 @@ class HomeViewModel(
         viewModelScope.launch {
             val parts = loadParts()
             val practice = runCatching { loadPractice() }.getOrNull()
-            _state.update { it.copy(parts = parts, practice = practice) }
+            val chords = runCatching { loadChordsMastered() }.getOrDefault(emptyMap())
+            val songs = runCatching { loadSongsWithAStar() }.getOrNull()
+            _state.update { it.copy(parts = parts, practice = practice, chordsMastered = chords, songsWithAStar = songs) }
         }
     }
 
@@ -111,6 +120,13 @@ class HomeViewModel(
                         email?.let { PartsProgressUseCase.forAccount(it).load() } ?: PartsProgress()
                     },
                     loadPractice = { RewardUseCase.forAccount(known.load()?.email).summary(RewardUseCase.today()) },
+                    loadChordsMastered = {
+                        val mastery = GetChordMasteryUseCase.forSignedInUser()
+                        ChordFamily.entries.associateWith { family ->
+                            ChordLessonCatalog.of(family).count { runCatching { mastery(it.chord.id) }.getOrNull() == MasteryLevel.MASTERED }
+                        }
+                    },
+                    loadSongsWithAStar = { PlayAlongCatalog.songsWithAStar(RewardUseCase.forAccount(known.load()?.email).bests()) },
                 )
             }
         }

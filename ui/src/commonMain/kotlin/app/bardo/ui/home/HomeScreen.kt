@@ -1,5 +1,7 @@
 package app.bardo.ui.home
 
+import app.bardo.tutoring.lesson.PlayAlongCatalog
+import app.bardo.tutoring.lesson.ChordLessonCatalog
 import org.jetbrains.compose.resources.DrawableResource
 
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -139,12 +141,13 @@ private fun HomeBody(
     Box(modifier) {
         val userName = state.userName ?: stringResource(Res.string.default_user_name)
         if (lyingDown) {
-            HomeContentLyingDown(userName, state.parts, state.practice, onLesson, onChords, onPlayAlong, onTuner, onLockedModule)
+            HomeContentLyingDown(userName, state.parts, state.practice, { withProgress(it, state) }, onLesson, onChords, onPlayAlong, onTuner, onLockedModule)
         } else {
             HomeContent(
                 userName = userName,
                 parts = state.parts,
                 practice = state.practice,
+                cards = { withProgress(it, state) },
                 onLesson = onLesson,
                 onChords = onChords,
                 onPlayAlong = onPlayAlong,
@@ -233,6 +236,7 @@ private fun HomeContent(
     userName: String,
     parts: PartsProgress,
     practice: RewardUseCase.Summary?,
+    cards: (HomeLessonCard) -> HomeLessonCard,
     onLesson: (LessonId) -> Unit,
     onChords: (ChordFamily) -> Unit,
     onPlayAlong: () -> Unit,
@@ -271,7 +275,7 @@ private fun HomeContent(
             Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
                 ModuleTitle(module, locked)
                 module.lessons.forEach { listed ->
-                    val card = withProgress(listed, parts)
+                    val card = cards(listed)
                     LessonCard(card, cardAction(card, locked, onLesson, onChords, onPlayAlong, onTuner, onLockedModule), greyed = locked)
                 }
             }
@@ -299,9 +303,23 @@ private fun ModuleTitle(module: HomeModule, locked: Boolean) {
     }
 }
 
-/** The card as the student sees it: "Partes do violão" shows their own stars. */
-private fun withProgress(card: HomeLessonCard, parts: PartsProgress): HomeLessonCard =
-    if (card.showsPartsProgress) card.copy(done = parts.stars, stars = parts.stars) else card
+/**
+ * The card as the student sees it: "Partes do violão" shows their own stars; since 2026-12-17 the chord
+ * cards count the chords at "Domina" and "Músicas infantis" the songs with a star (3 stars: all of them).
+ */
+private fun withProgress(card: HomeLessonCard, state: HomeUiState): HomeLessonCard {
+    val parts = state.parts
+    val chords = card.chords
+    return when {
+        card.showsPartsProgress -> card.copy(done = parts.stars, stars = parts.stars)
+        chords != null -> countedCard(card, state.chordsMastered[chords] ?: 0, ChordLessonCatalog.of(chords).size)
+        card.opensPlayAlong -> countedCard(card, state.songsWithAStar ?: 0, PlayAlongCatalog.songCount)
+        else -> card
+    }
+}
+
+private fun countedCard(card: HomeLessonCard, done: Int, total: Int) =
+    card.copy(done = done, total = total, stars = if (total == 0) 0 else 3 * done / total)
 
 /** What a tap on the card does; null when the card is only a drawing. */
 private fun cardAction(
@@ -353,6 +371,7 @@ private fun HomeContentLyingDown(
     userName: String,
     parts: PartsProgress,
     practice: RewardUseCase.Summary?,
+    cards: (HomeLessonCard) -> HomeLessonCard,
     onLesson: (LessonId) -> Unit,
     onChords: (ChordFamily) -> Unit,
     onPlayAlong: () -> Unit,
@@ -400,7 +419,7 @@ private fun HomeContentLyingDown(
                     ModuleTitle(module, locked)
                     Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
                         module.lessons.forEach { listed ->
-                            val card = withProgress(listed, parts)
+                            val card = cards(listed)
                             LessonCard(
                                 card,
                                 cardAction(card, locked, onLesson, onChords, onPlayAlong, onTuner, onLockedModule),

@@ -1,6 +1,7 @@
 package app.bardo.ui.home
 
 import app.bardo.tutoring.gamification.RewardUseCase
+import app.bardo.tutoring.lesson.ChordFamily
 import app.bardo.tutoring.lesson.PartsProgress
 
 /**
@@ -29,6 +30,10 @@ data class HomeUiState(
     val parts: PartsProgress = PartsProgress(),
     /** Points, level, days in a row and achievements (gamification, 2026-12-16); null until read. */
     val practice: RewardUseCase.Summary? = null,
+    /** How many chords of each Home card the student has at "Domina" (since 2026-12-17); empty until read. */
+    val chordsMastered: Map<ChordFamily, Int> = emptyMap(),
+    /** How many play-along songs have at least one star (since 2026-12-17); null until read. */
+    val songsWithAStar: Int? = null,
 ) {
     /** The three lines: open the menu if it is closed, close it if it is open. */
     fun toggleMenu() = copy(menuOpen = !menuOpen)
