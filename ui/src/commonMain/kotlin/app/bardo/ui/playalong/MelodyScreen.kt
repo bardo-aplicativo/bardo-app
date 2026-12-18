@@ -39,6 +39,9 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.LocalIndication
+import app.bardo.ui.components.focusRing
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -412,6 +415,7 @@ private fun SpeedChooser(speed: MelodySpeed, onSpeed: (MelodySpeed) -> Unit, sug
         Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             MelodySpeed.entries.forEach { option ->
                 val chosen = option == speed
+                val focus = remember { MutableInteractionSource() }
                 val label = stringResource(
                     when (option) {
                         MelodySpeed.SLOW -> Res.string.melody_speed_slow
@@ -430,7 +434,9 @@ private fun SpeedChooser(speed: MelodySpeed, onSpeed: (MelodySpeed) -> Unit, sug
                         .weight(1f)
                         .heightIn(min = 48.dp)
                         .background(if (chosen) colors.secondary else colors.tertiaryContainer, RoundedCornerShape(50))
-                        .selectable(selected = chosen, role = Role.RadioButton, onClick = { onSpeed(option) })
+                        // Visible keyboard focus (WCAG 2.4.7): dark on the yellow chosen chip, yellow on the others.
+                        .focusRing(focus, RoundedCornerShape(50), if (chosen) colors.onSecondary else colors.secondary)
+                        .selectable(selected = chosen, interactionSource = focus, indication = LocalIndication.current, role = Role.RadioButton, onClick = { onSpeed(option) })
                         .wrapContentHeight(Alignment.CenterVertically)
                         .padding(horizontal = 4.dp),
                 )

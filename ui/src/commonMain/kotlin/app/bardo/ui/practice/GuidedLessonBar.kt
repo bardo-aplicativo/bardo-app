@@ -16,6 +16,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import app.bardo.ui.components.focusRing
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.layout.PaddingValues
@@ -68,10 +71,12 @@ fun GuidedLessonBar(
             val buttonText = if (tiny) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelLarge
             val buttons = @Composable {
                 if (onPrevious != null) {
-                    TextButton(onClick = onPrevious, contentPadding = padding) { Text(stringResource(Res.string.guided_previous), color = colors.onTertiary, style = buttonText, maxLines = 1, softWrap = false) }
+                    val focus = remember { MutableInteractionSource() }
+                    TextButton(onClick = onPrevious, contentPadding = padding, interactionSource = focus, modifier = Modifier.focusRing(focus, RoundedCornerShape(50), colors.secondary)) { Text(stringResource(Res.string.guided_previous), color = colors.onTertiary, style = buttonText, maxLines = 1, softWrap = false) }
                 }
                 if (onNext != null) {
-                    TextButton(onClick = onNext, contentPadding = padding) { Text(stringResource(Res.string.guided_next), color = colors.secondary, style = buttonText, maxLines = 1, softWrap = false) }
+                    val focus = remember { MutableInteractionSource() }
+                    TextButton(onClick = onNext, contentPadding = padding, interactionSource = focus, modifier = Modifier.focusRing(focus, RoundedCornerShape(50), colors.secondary)) { Text(stringResource(Res.string.guided_next), color = colors.secondary, style = buttonText, maxLines = 1, softWrap = false) }
                 }
             }
             if (wide) {
