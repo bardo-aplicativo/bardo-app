@@ -42,6 +42,12 @@ data class MelodyTrack(
     /** When each beat to get ready comes, in seconds since the track started. */
     val countInSeconds: List<Double> get() = (0 until countInBeats).map { it * beatSeconds }
 
+    /**
+     * Since 2026-12-17: the beats to get ready on which the reference track also plays the first note alone
+     * (the 1st and the 3rd), so the app hears how loud the track is in the microphone ([TrackEchoCheck]).
+     */
+    val soundCheckSeconds: List<Double> get() = countInSeconds.filterIndexed { i, _ -> i % 2 == 0 && i < countInBeats - 1 }
+
     /** The name of each note in Portuguese ("Mi", "Fá#"), for the screen. */
     val noteNames: List<String>
         get() = notes.map { NoteMapper.fromFrequency(it.target.expectedFrequencyHz)?.solfege ?: it.target.string.openNote }

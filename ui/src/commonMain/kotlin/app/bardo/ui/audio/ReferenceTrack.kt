@@ -9,6 +9,10 @@ import app.bardo.tutoring.rhythm.MelodyTrack
  * The sound of a "Tocar junto" track, to hear how it goes (asked by the team on 2026-12-17: "as aulas
  * práticas precisam ter referência de uma trilha tocando"). The same timing the screen uses: ticks in
  * the bar to get ready, then each chord strummed downwards on its beat, or each note on its string.
+ *
+ * Since 2026-12-17, the 1st and 3rd beats to get ready also play the first chord (or note) alone
+ * ([ChordTrack.soundCheckSeconds]): the app hears how loud the track is in the microphone, so the track
+ * playing from the speaker during the pass is not taken for the student ([app.bardo.tutoring.rhythm.TrackEchoCheck]).
  */
 object ReferenceTrack {
     /** Between two strings of a downward strum, from the 6th to the 1st. */
@@ -18,8 +22,9 @@ object ReferenceTrack {
     private const val TAIL_SECONDS = 1.5
 
     fun of(track: ChordTrack): FloatArray {
+        val strums = track.soundCheckSeconds.map { track.bars.first() to it } + track.beatChords.zip(track.strumBeatSeconds)
         val events = track.countInSeconds.mapIndexed { i, at -> PluckEvent(at, null, if (i % track.beatsPerBar == 0) 1f else 0.6f) } +
-            track.beatChords.zip(track.strumBeatSeconds).flatMap { (chord, at) ->
+            strums.flatMap { (chord, at) ->
                 chord.strings.filterIsInstance<StringTarget.Play>().mapIndexed { i, string ->
                     PluckEvent(at + i * STRUM_GAP_SECONDS, string.string.frequencyAt(string.fret), 0.55f)
                 }
@@ -41,7 +46,9 @@ object ReferenceTrack {
 
     fun of(melody: MelodyTrack): FloatArray {
         val countIn = (0 until melody.countInBeats).map { i -> PluckEvent(i * melody.beatSeconds, null, if (i % melody.beatsPerBar == 0) 1f else 0.6f) }
-        val notes = melody.notes.zip(melody.noteSeconds).map { (note, at) -> PluckEvent(at, note.target.string.frequencyAt(note.target.fret)) }
+        val first = melody.notes.first().target
+        val soundCheck = melody.soundCheckSeconds.map { at -> PluckEvent(at, first.string.frequencyAt(first.fret)) }
+        val notes = soundCheck + melody.notes.zip(melody.noteSeconds).map { (note, at) -> PluckEvent(at, note.target.string.frequencyAt(note.target.fret)) }
         val end = (melody.noteSeconds.lastOrNull() ?: 0.0) + melody.notes.last().beats * melody.beatSeconds + TAIL_SECONDS
         return PluckSynth.render(countIn + notes, end)
     }

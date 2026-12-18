@@ -10,6 +10,8 @@ import app.bardo.tutoring.MasteryLevel
  * @property beatChords the chord of each beat that asks for a strum (empty in older states: [chordSymbol] all along).
  * @property beats one result per beat that asks for a strum, in order.
  * @property lastBeat the beat the last strum went to, for the big feedback; null before the first.
+ * @property trackTooLoud since 2026-12-17: a sound near the last beat was not louder than the reference
+ *   track in the speaker, so it was not counted; the screen asks to play louder or lower the volume.
  * @property levelDb the microphone volume, for the bar; null with the microphone closed.
  */
 data class TimedStrumState(
@@ -21,6 +23,7 @@ data class TimedStrumState(
     val levelDb: Double? = null,
     val micError: MicrophoneError? = null,
     val summary: Summary? = null,
+    val trackTooLoud: Boolean = false,
 ) {
     enum class Phase { READY, PLAYING, FINISHED }
 

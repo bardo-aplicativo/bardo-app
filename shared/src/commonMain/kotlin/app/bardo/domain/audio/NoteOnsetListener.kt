@@ -23,6 +23,9 @@ import kotlin.math.sqrt
  *   and silence, [PitchDefaults]); the note is the median of the windows that found one. The result
  *   arrives about 0.15 s after the pluck. If the next pluck comes sooner, fewer windows are used.
  *
+ * - **The reference track in the speaker** (since 2026-12-17, [echo]): a note that is not louder than
+ *   the track alone by [StrumEcho.MARGIN_DB] comes out with [NoteOnset.underTrack].
+ *
  * [onNote] is called on the thread that delivers the sound.
  */
 class NoteOnsetListener(
@@ -37,6 +40,12 @@ class NoteOnsetListener(
     private val hopLevels = ArrayDeque<Double>()
     private var lastOnsetAt: Long? = null
     private var pending: Long? = null
+    private var echoHeard: StrumEcho? = null
+
+    /** The reference track heard alone ([StrumEcho]), or null with no track (or headphones). */
+    var echo: StrumEcho?
+        get() = guard.guarded { echoHeard }
+        set(value) = guard.guarded { echoHeard = value }
 
     override fun onReading(reading: PitchReading) = Unit
 
@@ -82,14 +91,18 @@ class NoteOnsetListener(
     private fun analyze(at: Long, until: Long) {
         pending = null
         val from = at + samples(SKIP_SECONDS)
-        val notes = (0 until WINDOWS).mapNotNull { w ->
+        val readings = (0 until WINDOWS).mapNotNull { w ->
             val start = from + w.toLong() * PitchDefaults.HOP_SIZE
             if (start + PitchDefaults.BUFFER_SIZE > until) return@mapNotNull null
             val window = FloatArray(PitchDefaults.BUFFER_SIZE) { buffer[((start + it) % buffer.size).toInt()] }
-            SlidingPitchAnalyzer.toReading(yin.analyze(window, sampleRate.toFloat()), PitchDefaults.MIN_PROBABILITY, PitchDefaults.SILENCE_RMS).frequencyHz
+            SlidingPitchAnalyzer.toReading(yin.analyze(window, sampleRate.toFloat()), PitchDefaults.MIN_PROBABILITY, PitchDefaults.SILENCE_RMS)
         }
+        val notes = readings.mapNotNull { it.frequencyHz }
         val note = notes.sorted().getOrNull(notes.size / 2)
-        onNote(NoteOnset(at.toDouble() / sampleRate, note))
+        val level = readings.maxOfOrNull { it.levelDb } ?: PitchDefaults.SILENCE_DB
+        val heardEcho = echoHeard
+        val under = heardEcho != null && level < heardEcho.levelDb + StrumEcho.MARGIN_DB
+        onNote(NoteOnset(at.toDouble() / sampleRate, if (under) null else note, level, underTrack = under))
     }
 
     private fun firstLoudBlock(samples: FloatArray, count: Int, floorDb: Double): Int {

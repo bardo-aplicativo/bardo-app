@@ -325,6 +325,7 @@ private fun headline(state: MelodyState, now: Double?, countInBeats: Int, beatSe
         return stringResource(Res.string.melody_resume_in, ceil((resumeAt - now) / beatSeconds).toInt().coerceAtLeast(1))
     }
     if (beat < countInBeats) return stringResource(Res.string.timed_strum_count_in, beat.coerceAtLeast(0) + 1)
+    if (state.trackTooLoud) return stringResource(Res.string.play_along_track_too_loud)
     val last = state.notes.indexOfLast { it != BeatResult.PENDING }
     return stringResource(
         when (state.notes.getOrNull(last)) {

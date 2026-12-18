@@ -243,6 +243,7 @@
     <string name="play_along_next_locked">Ganhe 1 estrela para abrir “%1$s”.</string>
     <string name="play_along_back_to_list">Voltar à lista</string>
     <string name="play_along_space_hint">Teclado: a barra de espaço começa, pausa e continua.</string>
+    <string name="play_along_track_too_loud">Não deu para te ouvir por cima da música. Toque mais forte ou abaixe o volume do celular.</string>
     <string name="melody_paused_title">Pausado</string>
     <string name="melody_paused_body">As notas que você já tocou continuam contando. Ao continuar, a melodia volta um compasso para você se preparar.</string>
     <string name="melody_restart">Recomeçar do início</string>
