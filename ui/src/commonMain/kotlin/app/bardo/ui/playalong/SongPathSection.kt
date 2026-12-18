@@ -146,6 +146,7 @@ fun ColumnScope.SongPathSection(
     challenge?.let { challenge ->
         DailyChallengeCard(stringResource(songTitleRes(challenge.id)), challengeDone, onPlay = { onSong(challenge.track) }, Modifier.align(Alignment.CenterHorizontally))
     }
+    val challengeSign = stringResource(Res.string.play_along_challenge_title)
     val played = { song: SongPath.Song -> bests[PlayAlongCatalog.trackSongId(song.track)] != null }
     val start = SongPath.nextToStart(played)?.takeIf { PlayAlongUnlocks.isOpen(bests, it.id) }
     SongPath.units.forEachIndexed { index, unit ->
@@ -167,6 +168,8 @@ fun ColumnScope.SongPathSection(
                 val track = song.track
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     if (song == start) StartHereSign()
+                    // Today's challenge marked on its own card too (2026-12-18), until it is done.
+                    else if (song == challenge && !challengeDone) StartHereSign(challengeSign, spoken = true)
                     SongCard(
                         stringResource(songTitleRes(song.id)), track.chords.joinToString(" · ") { it.symbol },
                         bests[PlayAlongCatalog.trackSongId(track)],
