@@ -276,7 +276,7 @@ private fun HomeContent(
                 modifier = Modifier.fillMaxWidth(),
             )
         }
-        practice?.let { PracticeStatsBar(it, Modifier.align(Alignment.CenterHorizontally)) }
+        practice?.let { PracticeStatsBar(it, Modifier.align(Alignment.CenterHorizontally), onChallenge = onPlayAlong) }
         HomeCatalog.modules.forEach { module ->
             // Módulos 2 and 3 stay grey and closed until the three stars of "Partes do violão".
             val locked = module.needsModuleOne && !parts.moduleOneDone
@@ -413,7 +413,7 @@ private fun HomeContentLyingDown(
         }
         practice?.let {
             Spacer(Modifier.height(16.dp))
-            PracticeStatsBar(it, Modifier.padding(start = 40.dp, end = 24.dp))
+            PracticeStatsBar(it, Modifier.padding(start = 40.dp, end = 24.dp), onChallenge = onPlayAlong)
         }
         Spacer(Modifier.height(33.dp))
         Row(

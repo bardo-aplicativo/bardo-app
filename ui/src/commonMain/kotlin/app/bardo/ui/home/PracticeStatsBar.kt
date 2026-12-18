@@ -13,6 +13,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import app.bardo.ui.practice.howRes
 import app.bardo.ui.practice.nameRes
@@ -54,7 +55,7 @@ import org.jetbrains.compose.resources.stringResource
  * here comes from the BKT.
  */
 @Composable
-fun PracticeStatsBar(summary: RewardUseCase.Summary, modifier: Modifier = Modifier) {
+fun PracticeStatsBar(summary: RewardUseCase.Summary, modifier: Modifier = Modifier, onChallenge: (() -> Unit)? = null) {
     val colors = MaterialTheme.colorScheme
     val won = summary.achievements.toSet()
     val description = stringResource(
@@ -101,7 +102,7 @@ fun PracticeStatsBar(summary: RewardUseCase.Summary, modifier: Modifier = Modifi
         }
         DailyGoal(summary.todayXp, summary.dailyGoalProgress)
         if (summary.week.size == XpRules.WEEK_DAYS && weekLetters.size == 7) WeekStrip(summary.week, weekLetters)
-        summary.challengeSongId?.let { id -> SongPath.byId(id)?.let { DailyChallengeLine(pathSongTitle(it.track).orEmpty(), summary.challengeDone) } }
+        summary.challengeSongId?.let { id -> SongPath.byId(id)?.let { DailyChallengeLine(pathSongTitle(it.track).orEmpty(), summary.challengeDone, onChallenge) } }
         // The bar gets its own line, so it keeps its width on a narrow phone.
         LinearProgressIndicator(
             progress = { summary.levelProgress },
@@ -149,9 +150,17 @@ fun PracticeStatsBar(summary: RewardUseCase.Summary, modifier: Modifier = Modifi
 
 /** "Desafio do dia" on the Home (2026-12-18): today's song and its bonus, or a check once it is done. */
 @Composable
-private fun DailyChallengeLine(title: String, done: Boolean) {
+private fun DailyChallengeLine(title: String, done: Boolean, onPlay: (() -> Unit)?) {
     val colors = MaterialTheme.colorScheme
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    // Until it is done, the line opens the Tocar junto, where the challenge card is (2026-12-18).
+    val playable = onPlay != null && !done
+    Row(
+        Modifier
+            .clip(RoundedCornerShape(12.dp))
+            .then(if (playable) Modifier.clickable(role = Role.Button, onClick = onPlay!!) else Modifier),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
         Text(
             if (done) "✓" else "+${XpRules.DAILY_CHALLENGE}",
             style = MaterialTheme.typography.labelLarge,
@@ -166,7 +175,17 @@ private fun DailyChallengeLine(title: String, done: Boolean) {
             else stringResource(Res.string.home_challenge, title, XpRules.DAILY_CHALLENGE),
             style = MaterialTheme.typography.labelLarge,
             color = colors.onSurface,
+            modifier = Modifier.weight(1f, fill = false),
         )
+        if (playable) {
+            Text(
+                stringResource(Res.string.home_challenge_play),
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.Bold,
+                color = colors.onTertiary,
+                modifier = Modifier.background(colors.tertiary, RoundedCornerShape(50)).padding(horizontal = 12.dp, vertical = 4.dp),
+            )
+        }
     }
 }
 
