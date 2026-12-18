@@ -14,6 +14,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import app.bardo.ui.components.focusRing
 import androidx.compose.ui.semantics.liveRegion
 import app.bardo.ui.practice.howRes
 import app.bardo.ui.practice.nameRes
@@ -126,12 +129,17 @@ fun PracticeStatsBar(summary: RewardUseCase.Summary, modifier: Modifier = Modifi
             Achievement.entries
                 .sortedWith(compareBy({ it !in won }, { p -> progress[p]?.let { -it.first.toFloat() / it.second } ?: 1f }))
                 .forEach { a ->
+                    // A thick dark ring while the keyboard is on the badge (2026-12-18, WCAG 2.4.7): yellow on the white card is 1.6:1.
+                    val focus = remember { MutableInteractionSource() }
                     AchievementBadge(
                         a, unlocked = a in won, progress = progress[a],
                         modifier = Modifier
+                            .focusRing(focus, RoundedCornerShape(50), colors.tertiary)
                             .clip(RoundedCornerShape(50))
                             .border(2.dp, if (a == chosen) colors.tertiary else Color.Transparent, RoundedCornerShape(50))
-                            .clickable { chosen = if (chosen == a) null else a },
+                            .clickable(interactionSource = focus, indication = LocalIndication.current, role = Role.Button) {
+                                chosen = if (chosen == a) null else a
+                            },
                     )
                 }
         }
