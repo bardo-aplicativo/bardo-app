@@ -7,6 +7,7 @@ import app.bardo.ui.components.BackArrowButton
 import app.bardo.ui.components.MasteryBandLabel
 
 import androidx.compose.foundation.Canvas
+import app.bardo.tutoring.lesson.ChordLessonCatalog
 import app.bardo.ui.chords.ChordBox
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -351,6 +352,13 @@ private fun PerChordRow(chord: TimedStrumState.ChordSummary, highlighted: Boolea
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 chord.level?.let { MasteryBandLabel(it) }
                 if (highlighted) Text(tag, style = MaterialTheme.typography.labelLarge, color = colors.onSecondary, modifier = Modifier.background(colors.secondary, RoundedCornerShape(8.dp)).padding(horizontal = 8.dp, vertical = 2.dp))
+            }
+            // The chord's own guided lesson, to practise it on its own (only where a lesson exists for it).
+            val open = LocalOpenChordLesson.current
+            if (highlighted && open != null && known != null && ChordLessonCatalog.byChordId(known.id) != null) {
+                OutlinedButton(onClick = { open(known.id) }) {
+                    Text(stringResource(Res.string.timed_track_practise_open, chordName(known)), style = MaterialTheme.typography.labelLarge, color = colors.onSurface)
+                }
             }
         }
     }

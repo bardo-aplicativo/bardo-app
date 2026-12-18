@@ -15,6 +15,7 @@ import app.bardo.ui.components.LockToLandscape
 import app.bardo.ui.practice.LocalChordLesson
 import app.bardo.ui.practice.NextSong
 import app.bardo.ui.practice.LocalUnitMilestone
+import app.bardo.ui.practice.LocalOpenChordLesson
 import app.bardo.ui.practice.UnitMilestone
 import app.bardo.tutoring.lesson.SongPath
 import app.bardo.ui.practice.TimedStrumRoute
@@ -29,11 +30,12 @@ fun ChordTrackRoute(
     track: ChordTrack,
     onExit: () -> Unit,
     next: NextSong? = null,
+    onChordLesson: ((String) -> Unit)? = null,
     vm: TimedStrumViewModel = viewModel(key = "track-${track.id}", factory = TimedStrumViewModel.factory(track)),
 ) {
     LockToLandscape()
     val first = ChordLessonCatalog.byChordId(track.bars.first().id) ?: ChordLessonCatalog.E_MINOR
-    CompositionLocalProvider(LocalChordLesson provides first, LocalUnitMilestone provides unitMilestone(track)) {
+    CompositionLocalProvider(LocalChordLesson provides first, LocalUnitMilestone provides unitMilestone(track), LocalOpenChordLesson provides onChordLesson) {
         TimedStrumRoute(
             onDone = onExit, onExit = onExit, trackTitle = trackTitle(track), vm = vm, next = next, track = track,
             hint = pathSongHint(track) ?: variationWords(track)?.hint,

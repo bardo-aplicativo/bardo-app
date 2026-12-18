@@ -441,7 +441,10 @@ fun BardoNavHost(navController: NavHostController = rememberNavController()) {
             ) { entry ->
                 val track = entry.savedStateHandle.get<String>(D.CHORD_TRACK_ARG_ID)?.let(PlayAlongCatalog::chordTrack)
                 if (track != null) {
-                    ChordTrackRoute(track, onExit = { navController.popBackStack() }, next = nextSong(track.id) { navController.openSong(it) })
+                    ChordTrackRoute(
+                        track, onExit = { navController.popBackStack() }, next = nextSong(track.id) { navController.openSong(it) },
+                        onChordLesson = { navController.navigate(D.chordLesson(it)) },
+                    )
                 } else {
                     LaunchedEffect(Unit) { navController.popBackStack() }
                 }
