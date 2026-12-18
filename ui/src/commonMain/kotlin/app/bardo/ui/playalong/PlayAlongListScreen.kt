@@ -6,6 +6,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.shape.CircleShape
 import app.bardo.ui.practice.RecordStars
 import androidx.compose.foundation.border
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.ScrollState
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.rememberCoroutineScope
@@ -196,7 +199,7 @@ fun PlayAlongListScreen(
             // Four ways to play each chord (2026-12-18): pick the chord, then its variations open one
             // after the other from the first.
             SectionTitle(stringResource(Res.string.play_along_variations_section), anchor(Section.VARIATIONS))
-            Text(stringResource(Res.string.play_along_variations_pick), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+            if (!isShortWindow()) Text(stringResource(Res.string.play_along_variations_pick), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
             var chosen by rememberSaveable { mutableStateOf(ChordLessonCatalog.E_MINOR.chord.id) }
             // Until the student picks one, show the first chord with a variation still to star (2026-12-18).
             var picked by rememberSaveable { mutableStateOf(false) }
@@ -539,11 +542,9 @@ internal fun SongCard(
 @Composable
 private fun ChordPicker(chosen: String, onPick: (String) -> Unit, bests: Map<String, Int>) {
     val colors = MaterialTheme.colorScheme
-    FlowRow(
-        Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
+    // A phone lying down: one sliding row, so the variation cards show without scrolling (2026-12-18).
+    val sliding = isShortWindow()
+    val buttons: @Composable () -> Unit = {
         ChordLessonCatalog.all.forEach { lesson ->
             val chord = lesson.chord
             val selected = chord.id == chosen
@@ -579,5 +580,19 @@ private fun ChordPicker(chosen: String, onPick: (String) -> Unit, bests: Map<Str
                 }
             }
         }
+    }
+    if (sliding) {
+        // The chosen chord starts in view (only this row scrolls, not the list).
+        val row = rememberScrollState()
+        val index = ChordLessonCatalog.all.indexOfFirst { it.chord.id == chosen }.coerceAtLeast(0)
+        val step = with(LocalDensity.current) { 72.dp.toPx() }
+        LaunchedEffect(chosen) { row.scrollTo(((index - 1).coerceAtLeast(0) * step).toInt()) }
+        Row(Modifier.fillMaxWidth().horizontalScroll(row), horizontalArrangement = Arrangement.spacedBy(8.dp)) { buttons() }
+    } else {
+        FlowRow(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) { buttons() }
     }
 }
