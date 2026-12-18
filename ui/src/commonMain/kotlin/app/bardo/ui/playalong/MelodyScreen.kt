@@ -126,7 +126,7 @@ fun MelodyRoute(track: MelodyTrack, onExit: () -> Unit, next: NextSong? = null) 
     var speed by rememberSaveable(track.id) { mutableStateOf(suggested) }
     val timed = remember(track, speed) { speed.apply(track) }
     val vm: MelodyViewModel = viewModel(key = "melody-${track.id}-${speed.name}", factory = MelodyViewModel.factory(timed))
-    MelodyRoute(timed, onExit, vm, speed, onSpeed = { speed = it }, next = next, suggested = suggested)
+    MelodyRoute(timed, onExit, vm, speed, onSpeed = { speed = it }, next = next)
 }
 
 @Composable
@@ -137,7 +137,6 @@ private fun MelodyRoute(
     speed: MelodySpeed,
     onSpeed: (MelodySpeed) -> Unit,
     next: NextSong?,
-    suggested: MelodySpeed,
 ) {
     LockToLandscape()
     val mic = rememberMicrophoneAccess(askAtOnce = false)
@@ -157,6 +156,9 @@ private fun MelodyRoute(
     val record = remember(track.id, track.beatsPerMinute, state.phase == TimedStrumState.Phase.READY) {
         defaultBests()[PracticeEvent.melodySongId(track.id, track.beatsPerMinute)]
     }
+    // The Tom's speed tip follows the records too: after a pass that earned the first star, it stops
+    // saying "comece no Devagar" (2026-12-18). The speed chosen stays the student's.
+    val tip = remember(track.id, state.phase == TimedStrumState.Phase.READY) { MelodySpeed.suggested(defaultBests(), track.id) }
     CompositionLocalProvider(LocalSongRecord provides record) { MelodyScreen(
         reward = reward,
         title = melodyTitle(track),
@@ -174,7 +176,7 @@ private fun MelodyRoute(
         next = next,
         speed = speed,
         onSpeed = onSpeed,
-        suggested = suggested,
+        suggested = tip,
         onTryAgain = vm::reset,
         onExit = onExit,
     ) }
