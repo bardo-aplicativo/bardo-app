@@ -6,6 +6,16 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import app.bardo.ui.practice.howRes
+import app.bardo.ui.practice.nameRes
 import androidx.compose.foundation.shape.CircleShape
 import kotlinx.datetime.isoDayNumber
 import androidx.compose.foundation.horizontalScroll
@@ -57,6 +67,7 @@ fun PracticeStatsBar(summary: RewardUseCase.Summary, modifier: Modifier = Modifi
         } ?: "") +
         (if (summary.week.isNotEmpty()) " " + stringResource(Res.string.home_week_description, summary.week.count { it }) else "")
     val weekLetters = stringResource(Res.string.home_week_letters).split(',')
+    var chosen by remember { mutableStateOf<Achievement?>(null) }
     Column(
         modifier
             .widthIn(max = 720.dp)
@@ -112,8 +123,27 @@ fun PracticeStatsBar(summary: RewardUseCase.Summary, modifier: Modifier = Modifi
             val progress = Achievement.entries.associateWith { XpRules.progressTo(it, summary.level, summary.daysInARow) }
             Achievement.entries
                 .sortedWith(compareBy({ it !in won }, { p -> progress[p]?.let { -it.first.toFloat() / it.second } ?: 1f }))
-                .forEach { AchievementBadge(it, unlocked = it in won, progress = progress[it]) }
+                .forEach { a ->
+                    AchievementBadge(
+                        a, unlocked = a in won, progress = progress[a],
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(50))
+                            .border(2.dp, if (a == chosen) colors.tertiary else Color.Transparent, RoundedCornerShape(50))
+                            .clickable { chosen = if (chosen == a) null else a },
+                    )
+                }
         }
+        // Tapping a badge says how to win it (2026-12-18; ISO 9241-110, self-descriptiveness).
+        Text(
+            chosen?.let { a ->
+                stringResource(a.nameRes) + ": " +
+                    if (a in won) stringResource(Res.string.achievement_won) else stringResource(a.howRes)
+            } ?: stringResource(Res.string.achievement_tap_hint),
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = if (chosen != null) FontWeight.Bold else FontWeight.Normal,
+            color = colors.onSurfaceVariant,
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        )
     }
 }
 

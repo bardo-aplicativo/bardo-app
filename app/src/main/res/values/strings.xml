@@ -483,6 +483,17 @@
     <string name="achievement_days_3">3 dias seguidos</string>
     <string name="achievement_days_7">Uma semana tocando</string>
     <string name="achievement_level_5">Nível 5</string>
+    <!-- How to win each achievement, shown when the badge is tapped on the Home (2026-12-18) -->
+    <string name="achievement_first_song_how">Toque uma música do Tocar junto até o fim.</string>
+    <string name="achievement_perfect_how">Termine uma música sem errar nenhuma batida ou nota.</string>
+    <string name="achievement_chord_changer_how">Acerte 80% de uma música que troca de acorde.</string>
+    <string name="achievement_melodist_how">Acerte 80% das notas de uma melodia.</string>
+    <string name="achievement_streak_10_how">Acerte 10 seguidas numa mesma música.</string>
+    <string name="achievement_days_3_how">Pratique 3 dias seguidos.</string>
+    <string name="achievement_days_7_how">Pratique 7 dias seguidos.</string>
+    <string name="achievement_level_5_how">Chegue ao nível 5 juntando pontos.</string>
+    <string name="achievement_won">Você já ganhou esta conquista!</string>
+    <string name="achievement_tap_hint">Toque numa conquista para ver como ganhar.</string>
     <string name="chord_list_intro">Escolha um acorde. Cada um é uma aula: ver, montar, tocar corda por corda e tocar junto.</string>
     <string name="chord_list_not_started">Ainda não praticado</string>
     <string name="chord_list_start_here">Comece aqui</string>

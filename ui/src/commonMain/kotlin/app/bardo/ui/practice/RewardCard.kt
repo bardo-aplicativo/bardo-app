@@ -194,13 +194,13 @@ private fun PassStars(stars: Int) {
 
 /** One achievement: a star and its name. */
 @Composable
-fun AchievementBadge(achievement: Achievement, unlocked: Boolean = true, progress: Pair<Int, Int>? = null) {
+fun AchievementBadge(achievement: Achievement, unlocked: Boolean = true, progress: Pair<Int, Int>? = null, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
     val name = stringResource(achievement.nameRes)
     val toGo = progress?.takeIf { !unlocked }
     val spoken = toGo?.let { stringResource(Res.string.achievement_progress_spoken, name, it.first, it.second) }
     Row(
-        Modifier
+        modifier
             .then(if (spoken != null) Modifier.semantics(mergeDescendants = true) { contentDescription = spoken } else Modifier)
             .background(if (unlocked) colors.tertiaryContainer else colors.surfaceVariant, RoundedCornerShape(50))
             .padding(start = 8.dp, end = 14.dp, top = 6.dp, bottom = 6.dp),
@@ -229,6 +229,19 @@ fun AchievementBadge(achievement: Achievement, unlocked: Boolean = true, progres
         }
     }
 }
+
+/** How to win an achievement, from strings.xml (shown when its badge is tapped on the Home). */
+val Achievement.howRes: StringResource
+    get() = when (this) {
+        Achievement.FIRST_SONG -> Res.string.achievement_first_song_how
+        Achievement.PERFECT -> Res.string.achievement_perfect_how
+        Achievement.CHORD_CHANGER -> Res.string.achievement_chord_changer_how
+        Achievement.MELODIST -> Res.string.achievement_melodist_how
+        Achievement.STREAK_10 -> Res.string.achievement_streak_10_how
+        Achievement.DAYS_3 -> Res.string.achievement_days_3_how
+        Achievement.DAYS_7 -> Res.string.achievement_days_7_how
+        Achievement.LEVEL_5 -> Res.string.achievement_level_5_how
+    }
 
 /** The name of an achievement, from strings.xml. */
 val Achievement.nameRes: StringResource
