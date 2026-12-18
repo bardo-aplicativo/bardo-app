@@ -106,8 +106,8 @@ private fun GuidedChordLesson(onExit: () -> Unit, practiceVm: ChordPracticeViewM
             // The same width as the Tocar junto lane, so the bar and the lesson line up on a computer (2026-12-18).
             modifier = Modifier.fillMaxWidth().wrapContentWidth(Alignment.CenterHorizontally).widthIn(max = MAX_CONTENT_WIDTH).padding(top = 4.dp),
         )
-        // On a computer or tablet the lesson keeps a readable width, centred.
-        Box(Modifier.weight(1f).fillMaxWidth().wrapContentWidth(Alignment.CenterHorizontally).widthIn(max = 1200.dp)) {
+        // On a computer or tablet the lesson keeps a readable width, centred, as wide as the bar on top (2026-12-18).
+        Box(Modifier.weight(1f).fillMaxWidth().wrapContentWidth(Alignment.CenterHorizontally).widthIn(max = MAX_CONTENT_WIDTH)) {
             AnimatedContent(
                 targetState = stage,
                 transitionSpec = {
