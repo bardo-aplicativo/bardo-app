@@ -11,6 +11,8 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import app.bardo.R
 import app.bardo.tutoring.lesson.PlayAlongCatalog
+import app.bardo.tutoring.lesson.SongPath
+import app.bardo.tutoring.rhythm.ChordTrack
 import app.bardo.tutoring.rhythm.BeatResult
 import app.bardo.tutoring.rhythm.MelodyState
 import app.bardo.tutoring.rhythm.MelodyTrack
@@ -57,6 +59,15 @@ class PlayAlongScreensTest {
         rule.onAllNodesWithContentDescription(text(R.string.melody_ode_to_joy), substring = true)[0].performScrollTo().performClick()
         assertEquals(emptyList<MelodyTrack>(), opened)
         assertEquals(listOf(text(R.string.play_along_locked, text(R.string.melody_twinkle))), locked)
+    }
+
+    @Test
+    fun thePathOpensItsFirstSongAndShowsTheBarreUnitComingSoon() {
+        val opened = mutableListOf<ChordTrack>()
+        rule.setContent { BardoTheme { PlayAlongListScreen(onChordTrack = { opened += it }, onExit = {}) } }
+        rule.onAllNodesWithContentDescription(text(R.string.song_lua), substring = true)[0].performScrollTo().performClick()
+        assertEquals(listOf(SongPath.songs.first().track), opened)
+        rule.onNodeWithContentDescription(text(R.string.song_unit_barre), substring = true).performScrollTo().assertIsDisplayed()
     }
 
     private fun melody(state: MelodyState, hasMic: Boolean = true, onStart: () -> Unit = {}) {

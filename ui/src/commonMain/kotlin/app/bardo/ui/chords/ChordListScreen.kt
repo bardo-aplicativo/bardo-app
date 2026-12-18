@@ -160,7 +160,7 @@ fun ChordListScreen(
 
 /** "Comece aqui", bobbing gently above the card, still when the student asked for less motion (WCAG 2.3.3). */
 @Composable
-private fun StartHereSign() {
+internal fun StartHereSign() {
     val colors = MaterialTheme.colorScheme
     val still = reduceMotion()
     val bob by rememberInfiniteTransition(label = "start here").animateFloat(

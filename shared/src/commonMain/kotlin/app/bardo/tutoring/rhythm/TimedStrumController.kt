@@ -68,6 +68,9 @@ class TimedStrumController(
     val beatSeconds: Double = track.beatSeconds
     val beatsPerMinute: Int = track.beatsPerMinute
 
+    /** The beats of a bar: 4, or 3 in a waltz (a variation of the Mi menor, 2026-12-18). */
+    val beatsPerBar: Int = track.beatsPerBar
+
     /** When each beat that asks for a strum comes, in seconds since the track started. */
     val strumBeatSeconds: List<Double> = track.strumBeatSeconds
 

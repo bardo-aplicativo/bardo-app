@@ -31,7 +31,10 @@ fun ChordTrackRoute(
     LockToLandscape()
     val first = ChordLessonCatalog.byChordId(track.bars.first().id) ?: ChordLessonCatalog.E_MINOR
     CompositionLocalProvider(LocalChordLesson provides first) {
-        TimedStrumRoute(onDone = onExit, onExit = onExit, trackTitle = trackTitle(track), vm = vm, next = next, track = track)
+        TimedStrumRoute(
+            onDone = onExit, onExit = onExit, trackTitle = trackTitle(track), vm = vm, next = next, track = track,
+            hint = pathSongHint(track) ?: variationWords(track)?.hint,
+        )
     }
 }
 

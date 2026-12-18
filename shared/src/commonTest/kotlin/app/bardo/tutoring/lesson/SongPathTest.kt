@@ -1,0 +1,46 @@
+package app.bardo.tutoring.lesson
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+class SongPathTest {
+    @Test
+    fun everyUnitButTheBarreOneHasSongsInTheOrderAsked() {
+        assertEquals(listOf(SongPath.Unit.MINOR, SongPath.Unit.MAJOR, SongPath.Unit.SEVENTH, SongPath.Unit.BARRE), SongPath.units)
+        SongPath.units.dropLast(1).forEach { assertTrue(SongPath.of(it).size >= 3, "$it has songs") }
+        assertTrue(SongPath.comingSoon(SongPath.Unit.BARRE))
+        // The path goes unit by unit.
+        assertEquals(SongPath.songs, SongPath.units.flatMap { SongPath.of(it) })
+    }
+
+    @Test
+    fun eachUnitPlaysTheChordsOfItsLessonsAndOnlyChordsAlreadyTaught() {
+        val taught = mutableSetOf<String>()
+        SongPath.units.forEach { unit ->
+            val family = when (unit) {
+                SongPath.Unit.MINOR -> ChordFamily.MINOR
+                SongPath.Unit.MAJOR -> ChordFamily.MAJOR
+                SongPath.Unit.SEVENTH -> ChordFamily.SEVENTH
+                SongPath.Unit.BARRE -> return@forEach
+            }
+            taught += ChordLessonCatalog.of(family).map { it.chord.id }
+            val played = SongPath.of(unit).flatMap { it.track.chords }.map { it.id }.toSet()
+            assertTrue(played.all { it in taught }, "$unit plays only chords already taught")
+            assertTrue(ChordLessonCatalog.of(family).all { it.chord.id in played }, "$unit plays every chord of its lessons")
+        }
+    }
+
+    @Test
+    fun theSongsHaveTheirOwnIdsAndRecordsAndPlayOnOneAfterTheOther() {
+        val ids = SongPath.songs.map { it.id }
+        assertEquals(ids.size, ids.toSet().size)
+        val keys = SongPath.songs.map { PlayAlongCatalog.trackSongId(it.track) }
+        assertEquals(keys.size, keys.toSet().size)
+        assertTrue(keys.all { it.startsWith("path-") })
+        SongPath.songs.zipWithNext().forEach { (a, b) -> assertEquals(b.id, PlayAlongCatalog.songAfter(a.id)?.id) }
+        assertNull(PlayAlongCatalog.songAfter(SongPath.songs.last().id))
+        assertEquals(SongPath.songs[3].track, PlayAlongCatalog.chordTrack(SongPath.songs[3].id))
+    }
+}

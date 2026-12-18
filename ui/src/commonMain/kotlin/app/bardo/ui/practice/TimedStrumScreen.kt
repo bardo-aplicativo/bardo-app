@@ -92,6 +92,7 @@ fun TimedStrumRoute(
     vm: TimedStrumViewModel = viewModel(factory = TimedStrumViewModel.Factory),
     next: NextSong? = null,
     track: ChordTrack? = null,
+    hint: String? = null,
 ) {
     val mic = rememberMicrophoneAccess(askAtOnce = false)
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -111,7 +112,9 @@ fun TimedStrumRoute(
         strumBeatSeconds = vm.strumBeatSeconds,
         countInSeconds = vm.countInSeconds,
         beatsPerMinute = vm.beatsPerMinute,
+        beatsPerBar = vm.beatsPerBar,
         trackTitle = trackTitle,
+        hint = hint,
         songSeconds = vm::songSeconds,
         hasMic = mic.granted,
         micDenied = mic.denied,
@@ -137,7 +140,9 @@ fun TimedStrumScreen(
     strumBeatSeconds: List<Double>,
     countInSeconds: List<Double> = defaultCountIn,
     beatsPerMinute: Int = PlayAlong.BEATS_PER_MINUTE,
+    beatsPerBar: Int = PlayAlong.BEATS_PER_BAR,
     trackTitle: String? = null,
+    hint: String? = null,
     songSeconds: () -> Double?,
     hasMic: Boolean,
     micDenied: Boolean,
@@ -186,7 +191,7 @@ fun TimedStrumScreen(
                     },
                     countIn = countInSeconds,
                     beatSeconds = beatSeconds,
-                    beatsPerBar = PlayAlong.BEATS_PER_BAR,
+                    beatsPerBar = beatsPerBar,
                     now = now ?: 0.0,
                     volume = volumeFraction(state.levelDb),
                     showItems = state.phase != TimedStrumState.Phase.FINISHED,
@@ -219,6 +224,8 @@ fun TimedStrumScreen(
                                 else stringResource(Res.string.timed_strum_body, chordName(LocalChordLesson.current.chord), beatsPerMinute),
                                 style = MaterialTheme.typography.bodyLarge,
                             )
+                            // What this variation asks for (2026-12-18), before the legend.
+                            hint?.let { Text(it, style = MaterialTheme.typography.titleMedium) }
                             PlayAlongLegend()
                             if (hasKeyboard()) {
                                 Text(stringResource(Res.string.play_along_space_hint), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.inverseOnSurface)
