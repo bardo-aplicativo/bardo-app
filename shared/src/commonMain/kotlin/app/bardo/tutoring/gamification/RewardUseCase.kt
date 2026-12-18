@@ -57,6 +57,7 @@ class RewardUseCase(private val store: PracticeStatsStore) {
             todayXp = todayBefore + xp,
             dailyGoalReached = todayBefore < XpRules.DAILY_GOAL && todayBefore + xp >= XpRules.DAILY_GOAL,
             challengeDone = challengeDone,
+            streakExtended = firstOfDay && inARow > 1,
         )
     }
 

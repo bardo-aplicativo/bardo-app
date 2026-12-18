@@ -463,6 +463,7 @@
     <string name="reward_xp">+%1$d XP</string>
     <string name="reward_level">Nível %1$d</string>
     <string name="reward_level_up">Subiu para o nível %1$d!</string>
+    <string name="reward_streak_extended">Mais um dia! %1$d dias seguidos</string>
     <string name="reward_days">%1$d dias seguidos</string>
     <string name="home_stats_xp">%1$d XP</string>
     <string name="home_stats_days">Dias seguidos: %1$d</string>

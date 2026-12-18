@@ -90,4 +90,15 @@ class RewardUseCaseTest {
         assertEquals(7, RewardUseCase(store).summary(day).week.size)
         assertEquals(List(7) { false }, XpRules.lastWeek(emptySet(), day))
     }
+
+    @Test
+    fun theFirstPassOfADayAfterYesterdayExtendsTheStreakOnce() {
+        val store = InMemoryPracticeStatsStore(PracticeStats(days = setOf("2026-12-15")))
+        val useCase = RewardUseCase(store)
+        val pass = PracticeEvent.PlayAlong(PracticeEvent.Kind.MELODY, 5, 10, correct = false, bestRun = 2)
+        assertTrue(useCase.reward(pass, day).streakExtended)
+        assertFalse(useCase.reward(pass, day).streakExtended) // second pass of the same day
+        val fresh = RewardUseCase(InMemoryPracticeStatsStore())
+        assertFalse(fresh.reward(pass, day).streakExtended) // the very first day is not a streak
+    }
 }

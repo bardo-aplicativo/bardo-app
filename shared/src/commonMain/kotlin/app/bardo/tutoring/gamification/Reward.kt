@@ -28,4 +28,6 @@ data class Reward(
     val todayXp: Int = 0,
     val dailyGoalReached: Boolean = false,
     val challengeDone: Boolean = false,
+    /** The first pass of today, and yesterday also had practice: the days in a row grew. */
+    val streakExtended: Boolean = false,
 )
