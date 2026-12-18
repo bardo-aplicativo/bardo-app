@@ -133,7 +133,8 @@ fun ChordListScreen(
                     modifier = Modifier.padding(start = 12.dp),
                 )
             }
-            Text(stringResource(Res.string.chord_list_intro), style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+            // On a phone lying down the intro hid the first card; the Tom's balloon says what to do (2026-12-18).
+            if (!isShortWindow()) Text(stringResource(Res.string.chord_list_intro), style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
             // A lesson path, as in game-like learning apps (asked by the team on 2026-12-17): the cards one
             // under the other, swinging from side to side, with "Comece aqui" on the first one never practised.
             val start = ChordLessonCatalog.nextToStart(items.map { it.level != null })

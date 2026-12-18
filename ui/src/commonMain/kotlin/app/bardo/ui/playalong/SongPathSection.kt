@@ -115,7 +115,8 @@ fun ColumnScope.SongPathSection(
 ) {
     val colors = MaterialTheme.colorScheme
     SectionTitle(stringResource(Res.string.song_path_section), titleModifier)
-    Text(stringResource(Res.string.song_path_intro), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+    // On a phone lying down the intro hid the first card; the Tom's balloon says what to do (2026-12-18).
+    if (!isShortWindow()) Text(stringResource(Res.string.song_path_intro), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
     // A phone lying down: lower cards and a smaller swing, so the path does not take a screen per song.
     val short = isShortWindow()
     TomCheer(SongPath.cheer(bests), Modifier.align(Alignment.CenterHorizontally))

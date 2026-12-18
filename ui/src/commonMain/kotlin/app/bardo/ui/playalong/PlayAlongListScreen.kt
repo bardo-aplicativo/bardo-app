@@ -149,9 +149,11 @@ fun PlayAlongListScreen(
                     modifier = Modifier.padding(start = 12.dp),
                 )
             }
-            Text(stringResource(Res.string.play_along_intro), style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+            // On a phone lying down the intro hid the first card; the Tom's balloon says what to do (2026-12-18).
+            if (!isShortWindow()) Text(stringResource(Res.string.play_along_intro), style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
             // Scaffolding (2026-12-17): one song at a time, so each new thing comes alone.
-            Text(stringResource(Res.string.play_along_unlock_rule), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+            // On a phone lying down the intro hid the first card; the Tom's balloon says what to do (2026-12-18).
+            if (!isShortWindow()) Text(stringResource(Res.string.play_along_unlock_rule), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
             SectionJumps(scroll, anchors, hasEarQuiz = onEarQuiz != null, bests = bests) { section ->
                 landed = section
                 focusScope.launch {
