@@ -14,6 +14,9 @@ import app.bardo.tutoring.rhythm.ChordTrack
 import app.bardo.ui.components.LockToLandscape
 import app.bardo.ui.practice.LocalChordLesson
 import app.bardo.ui.practice.NextSong
+import app.bardo.ui.practice.LocalUnitMilestone
+import app.bardo.ui.practice.UnitMilestone
+import app.bardo.tutoring.lesson.SongPath
 import app.bardo.ui.practice.TimedStrumRoute
 import app.bardo.ui.practice.TimedStrumViewModel
 
@@ -30,7 +33,7 @@ fun ChordTrackRoute(
 ) {
     LockToLandscape()
     val first = ChordLessonCatalog.byChordId(track.bars.first().id) ?: ChordLessonCatalog.E_MINOR
-    CompositionLocalProvider(LocalChordLesson provides first) {
+    CompositionLocalProvider(LocalChordLesson provides first, LocalUnitMilestone provides unitMilestone(track)) {
         TimedStrumRoute(
             onDone = onExit, onExit = onExit, trackTitle = trackTitle(track), vm = vm, next = next, track = track,
             hint = pathSongHint(track) ?: variationWords(track)?.hint,
@@ -45,4 +48,13 @@ fun nextSong(id: String, open: (PlayAlongSong) -> Unit): NextSong? {
     // Read when the song opens, before this pass's stars: was the next one already open?
     val wasOpen = remember(song.id) { PlayAlongUnlocks.isOpen(defaultBests(), song.id) }
     return NextSong(songTitle(song), wasOpen = wasOpen, isOpen = { PlayAlongUnlocks.isOpen(defaultBests(), song.id) }) { open(song) }
+}
+
+/** The unit of the path [track] belongs to, read when the song opens; null off the path. */
+@Composable
+private fun unitMilestone(track: ChordTrack): UnitMilestone? {
+    val unit = SongPath.byId(track.id)?.unit ?: return null
+    val title = songUnitTitle(unit)
+    val wasDone = remember(track.id) { SongPath.unitDone(unit, defaultBests()) }
+    return UnitMilestone(title, wasDone) { SongPath.unitDone(unit, defaultBests()) }
 }

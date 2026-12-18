@@ -2,6 +2,7 @@ package app.bardo.tutoring.lesson
 
 import app.bardo.domain.Chord
 import app.bardo.domain.ChordCatalog
+import app.bardo.tutoring.gamification.XpRules
 import app.bardo.tutoring.rhythm.ChordTrack
 
 /**
@@ -69,6 +70,13 @@ object SongPath {
         val i = songs.indexOfFirst { it.id == id }
         return if (i < 0) null else songs.getOrNull(i + 1)
     }
+
+    /** How many songs of [unit] have at least one star in [bests] (the records of the play-along). */
+    fun starred(unit: Unit, bests: Map<String, Int>): Int =
+        of(unit).count { (bests[PlayAlongCatalog.trackSongId(it.track)] ?: 0) >= XpRules.ONE_STAR_PERCENT }
+
+    /** Whether every song of [unit] has a star: the unit is done (never for a unit still to come). */
+    fun unitDone(unit: Unit, bests: Map<String, Int>): Boolean = !comingSoon(unit) && starred(unit, bests) == of(unit).size
 
     /** The first song not yet played, for "Comece aqui"; null when every song was played. */
     fun nextToStart(played: (Song) -> Boolean): Song? = songs.firstOrNull { !played(it) }

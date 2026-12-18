@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -66,6 +68,10 @@ private fun songTitleRes(id: String): StringResource = when (id) {
     else -> Res.string.song_blues
 }
 
+/** "Primeiros acordes menores": the name of a unit of the path. */
+@Composable
+fun songUnitTitle(unit: SongPath.Unit): String = stringResource(unit.titleRes)
+
 private val SongPath.Unit.titleRes: StringResource
     get() = when (this) {
         SongPath.Unit.MINOR -> Res.string.song_unit_minor
@@ -89,7 +95,7 @@ fun ColumnScope.SongPathSection(bests: Map<String, Int>, onSong: (ChordTrack) ->
     val start = SongPath.nextToStart(played)?.takeIf { PlayAlongUnlocks.isOpen(bests, it.id) }
     SongPath.units.forEachIndexed { index, unit ->
         val songs = SongPath.of(unit)
-        val starred = songs.count { (bests[PlayAlongCatalog.trackSongId(it.track)] ?: 0) >= XpRules.ONE_STAR_PERCENT }
+        val starred = SongPath.starred(unit, bests)
         UnitBanner(index + 1, unit, starred, songs.size, Modifier.align(Alignment.CenterHorizontally))
         if (songs.isEmpty()) return@forEachIndexed
         BoxWithConstraints(Modifier.widthIn(max = 760.dp).fillMaxWidth().align(Alignment.CenterHorizontally).padding(vertical = 4.dp)) {
@@ -133,8 +139,12 @@ private fun UnitBanner(number: Int, unit: SongPath.Unit, starred: Int, total: In
     val soon = SongPath.comingSoon(unit)
     val label = stringResource(Res.string.song_path_unit, number)
     val title = stringResource(unit.titleRes)
-    val detail = if (soon) stringResource(Res.string.song_path_coming_soon) + ". " + stringResource(Res.string.song_path_barre_text)
-    else stringResource(Res.string.song_path_unit_progress, starred, total)
+    val done = !soon && starred == total
+    val detail = when {
+        soon -> stringResource(Res.string.song_path_coming_soon) + ". " + stringResource(Res.string.song_path_barre_text)
+        done -> stringResource(Res.string.song_path_unit_complete)
+        else -> stringResource(Res.string.song_path_unit_progress, starred, total)
+    }
     Row(
         modifier.padding(top = 12.dp).widthIn(max = 560.dp).fillMaxWidth()
             .then(if (soon) Modifier.greyedOut() else Modifier)
@@ -149,6 +159,7 @@ private fun UnitBanner(number: Int, unit: SongPath.Unit, starred: Int, total: In
             Text(label.uppercase(), style = MaterialTheme.typography.labelLarge, color = ink.copy(alpha = 0.8f))
             Text(title, style = MaterialTheme.typography.titleLarge, color = ink)
             Text(detail, style = MaterialTheme.typography.bodyMedium, color = ink)
+            if (!soon) UnitProgressBar(starred, total, ink, Modifier.padding(top = 8.dp))
         }
         if (soon) {
             Icon(painterResource(Res.drawable.ic_lock), contentDescription = null, tint = ink, modifier = Modifier.size(28.dp))
@@ -159,3 +170,14 @@ private fun UnitBanner(number: Int, unit: SongPath.Unit, starred: Int, total: In
 }
 
 private val CARD_CORNER = 32.dp
+
+/** How far the unit is, as a bar that fills song by song . */
+@Composable
+private fun UnitProgressBar(starred: Int, total: Int, ink: androidx.compose.ui.graphics.Color, modifier: Modifier) {
+    val fraction = if (total == 0) 0f else starred.toFloat() / total
+    androidx.compose.foundation.layout.Box(
+        modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)).background(ink.copy(alpha = 0.2f)),
+    ) {
+        androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth(fraction).height(8.dp).clip(RoundedCornerShape(4.dp)).background(ink))
+    }
+}

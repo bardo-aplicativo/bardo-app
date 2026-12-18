@@ -28,6 +28,8 @@ import app.bardo.ui.resources.guided_continue
 import app.bardo.ui.resources.play_along_back_to_list
 import app.bardo.ui.resources.play_along_next_song
 import app.bardo.ui.resources.practice_try_again
+import app.bardo.ui.resources.song_path_unit_done
+import app.bardo.ui.resources.song_path_unit_done_title
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -52,7 +54,19 @@ internal fun PassEndButtons(onTryAgain: () -> Unit, onDone: () -> Unit, next: Ne
             delay(UNLOCK_READ_GAP_MS)
         }
     }
+    // The unit of the path this pass may have just finished (2026-12-18).
+    val milestone = LocalUnitMilestone.current
+    val unitDone by produceState(milestone?.wasDone ?: true, milestone) {
+        if (milestone == null || milestone.wasDone) return@produceState
+        repeat(UNLOCK_READS) {
+            if (milestone.isDone()) { value = true; return@produceState }
+            delay(UNLOCK_READ_GAP_MS)
+        }
+    }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (milestone != null && !milestone.wasDone && unitDone) {
+            UnitDoneBanner(milestone.title)
+        }
         if (next != null && (!next.wasOpen || !nextOpen)) {
             val text = if (nextOpen) stringResource(Res.string.play_along_unlocked, next.title) else stringResource(Res.string.play_along_next_locked, next.title)
             Text(
@@ -84,6 +98,19 @@ internal fun PassEndButtons(onTryAgain: () -> Unit, onDone: () -> Unit, next: Ne
                 OutlinedButton(onClick = onDone) { Text(backToList, color = colors.onTertiary) }
             }
         }
+    }
+}
+
+/** "Unidade concluída!", in the yellow of the stars, announced without moving the focus (WCAG 4.1.3). */
+@Composable
+private fun UnitDoneBanner(unit: String) {
+    val colors = MaterialTheme.colorScheme
+    Column(
+        Modifier.background(colors.secondary, RoundedCornerShape(16.dp)).padding(horizontal = 16.dp, vertical = 10.dp)
+            .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+    ) {
+        Text(stringResource(Res.string.song_path_unit_done_title), style = MaterialTheme.typography.titleLarge, color = colors.onSecondary)
+        Text(stringResource(Res.string.song_path_unit_done, unit), style = MaterialTheme.typography.bodyMedium, color = colors.onSecondary)
     }
 }
 

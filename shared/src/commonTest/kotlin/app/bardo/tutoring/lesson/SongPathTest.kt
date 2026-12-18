@@ -43,4 +43,16 @@ class SongPathTest {
         assertNull(PlayAlongCatalog.songAfter(SongPath.songs.last().id))
         assertEquals(SongPath.songs[3].track, PlayAlongCatalog.chordTrack(SongPath.songs[3].id))
     }
+
+    @Test
+    fun aUnitIsDoneWhenEverySongHasAStar() {
+        val minors = SongPath.of(SongPath.Unit.MINOR)
+        val key = { song: SongPath.Song -> PlayAlongCatalog.trackSongId(song.track) }
+        val allButOne = minors.dropLast(1).associate { key(it) to 100 }
+        assertEquals(minors.size - 1, SongPath.starred(SongPath.Unit.MINOR, allButOne))
+        kotlin.test.assertFalse(SongPath.unitDone(SongPath.Unit.MINOR, allButOne))
+        kotlin.test.assertFalse(SongPath.unitDone(SongPath.Unit.MINOR, allButOne + (key(minors.last()) to 49)))
+        assertTrue(SongPath.unitDone(SongPath.Unit.MINOR, allButOne + (key(minors.last()) to 50)))
+        kotlin.test.assertFalse(SongPath.unitDone(SongPath.Unit.BARRE, emptyMap()))
+    }
 }
