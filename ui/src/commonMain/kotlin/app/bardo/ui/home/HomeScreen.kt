@@ -6,6 +6,8 @@ import app.bardo.ui.components.greyedOut
 import app.bardo.tutoring.lesson.PlayAlongCatalog
 import app.bardo.tutoring.lesson.SongPath
 import app.bardo.ui.playalong.pathSongTitle
+import androidx.compose.foundation.layout.widthIn
+import app.bardo.ui.components.BardoPrimaryButton
 import app.bardo.ui.components.focusRing
 import androidx.compose.ui.text.style.TextOverflow
 import app.bardo.tutoring.lesson.ChordLessonCatalog
@@ -151,8 +153,9 @@ private fun HomeBody(
 ) {
     Box(modifier) {
         val userName = state.userName ?: stringResource(Res.string.default_user_name)
+        val nextUp = nextUp(state)
         if (lyingDown) {
-            HomeContentLyingDown(userName, state.parts, state.practice, { withProgress(it, state) }, onLesson, onChords, onPlayAlong, onTuner, onLockedModule, onSong)
+            HomeContentLyingDown(userName, state.parts, state.practice, { withProgress(it, state) }, onLesson, onChords, onPlayAlong, onTuner, onLockedModule, onSong, nextUp)
         } else {
             HomeContent(
                 userName = userName,
@@ -165,6 +168,7 @@ private fun HomeBody(
                 onTuner = onTuner,
                 onLockedModule = onLockedModule,
                 onSong = onSong,
+                nextUp = nextUp,
             )
         }
 
@@ -255,6 +259,7 @@ private fun HomeContent(
     onTuner: () -> Unit,
     onLockedModule: () -> Unit,
     onSong: (String) -> Unit,
+    nextUp: NextUp? = null,
 ) {
     Column(
         modifier = Modifier
@@ -281,6 +286,7 @@ private fun HomeContent(
             )
         }
         practice?.let { PracticeStatsBar(it, Modifier.align(Alignment.CenterHorizontally), onChallenge = challengeAction(it, onSong, onPlayAlong)) }
+        nextUp?.let { NextUpButton(it, onSong, Modifier.widthIn(max = 420.dp).align(Alignment.CenterHorizontally)) }
         HomeCatalog.modules.forEach { module ->
             // Módulos 2 and 3 stay grey and closed until the three stars of "Partes do violão".
             val locked = module.needsModuleOne && !parts.moduleOneDone
@@ -333,6 +339,27 @@ private fun withProgress(card: HomeLessonCard, state: HomeUiState): HomeLessonCa
 
 private fun countedCard(card: HomeLessonCard, done: Int, total: Int) =
     card.copy(done = done, total = total, stars = if (total == 0) 0 else 3 * done / total)
+
+/**
+ * The one big "keep going" button of game-like learning apps (2026-12-18): the next song of the path
+ * still without a star ([SongPath.nextToEarn]), once Módulo 2 is open. [begun] says "Continuar"
+ * after the first star, "Começar" before it.
+ */
+data class NextUp(val songId: String, val begun: Boolean)
+
+private fun nextUp(state: HomeUiState): NextUp? =
+    state.nextPathSong?.takeIf { state.parts.moduleOneDone }?.let { NextUp(it, (state.songsWithAStar ?: 0) > 0) }
+
+@Composable
+private fun NextUpButton(next: NextUp, onSong: (String) -> Unit, modifier: Modifier = Modifier) {
+    val song = SongPath.byId(next.songId) ?: return
+    val title = pathSongTitle(song.track) ?: return
+    BardoPrimaryButton(
+        text = stringResource(if (next.begun) Res.string.song_path_continue else Res.string.song_path_begin, title),
+        onClick = { onSong(next.songId) },
+        modifier = modifier,
+    )
+}
 
 /** "Tocar" on the daily challenge opens the challenge song itself; the list if there is none. */
 private fun challengeAction(summary: RewardUseCase.Summary, onSong: (String) -> Unit, onPlayAlong: () -> Unit): () -> Unit =
@@ -395,6 +422,7 @@ private fun HomeContentLyingDown(
     onTuner: () -> Unit,
     onLockedModule: () -> Unit,
     onSong: (String) -> Unit,
+    nextUp: NextUp? = null,
 ) {
     Column(
         modifier = Modifier
@@ -423,6 +451,10 @@ private fun HomeContentLyingDown(
         practice?.let {
             Spacer(Modifier.height(16.dp))
             PracticeStatsBar(it, Modifier.padding(start = 40.dp, end = 24.dp), onChallenge = challengeAction(it, onSong, onPlayAlong))
+        }
+        nextUp?.let {
+            Spacer(Modifier.height(16.dp))
+            NextUpButton(it, onSong, Modifier.padding(start = 40.dp).widthIn(max = 420.dp))
         }
         Spacer(Modifier.height(33.dp))
         Row(
