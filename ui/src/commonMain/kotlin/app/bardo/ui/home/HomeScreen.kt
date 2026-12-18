@@ -254,6 +254,7 @@ private fun MenuButton(open: Boolean, onClick: () -> Unit) {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun HomeContent(
     userName: String,
@@ -300,9 +301,17 @@ private fun HomeContent(
             DashedDivider()
             Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
                 ModuleTitle(module, locked)
-                module.lessons.forEach { listed ->
-                    val card = cards(listed)
-                    LessonCard(card, cardAction(card, locked, onLesson, onChords, onPlayAlong, onTuner, onLockedModule), greyed = locked)
+                // A tablet standing up: two cards per row, so the photos don't stretch across the whole screen (2026-12-18).
+                BoxWithConstraints(Modifier.fillMaxWidth()) {
+                    val gap = 20.dp
+                    val columns = if (maxWidth >= TWO_COLUMNS_MIN_WIDTH) 2 else 1
+                    val width = (maxWidth - gap * (columns - 1)) / columns
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(gap), verticalArrangement = Arrangement.spacedBy(gap)) {
+                        module.lessons.forEach { listed ->
+                            val card = cards(listed)
+                            LessonCard(card, cardAction(card, locked, onLesson, onChords, onPlayAlong, onTuner, onLockedModule), greyed = locked, modifier = Modifier.width(width))
+                        }
+                    }
                 }
             }
         }
@@ -515,6 +524,9 @@ private fun HomeContentLyingDown(
         }
     }
 }
+
+/** From this width, standing up (a tablet), the module cards go two per row. */
+private val TWO_COLUMNS_MIN_WIDTH = 600.dp
 
 /** Below this window height, lying down keeps the Figma's sideways modules (a phone lying down). */
 private val GRID_MIN_HEIGHT = 600.dp
