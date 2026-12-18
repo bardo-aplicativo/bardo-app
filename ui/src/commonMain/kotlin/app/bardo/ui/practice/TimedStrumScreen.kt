@@ -1,5 +1,6 @@
 package app.bardo.ui.practice
 
+import app.bardo.ui.components.isWideWindow
 import app.bardo.ui.components.retryKey
 import app.bardo.ui.components.rememberButtonFocus
 import app.bardo.ui.components.spaceBarAction
@@ -429,7 +430,9 @@ private fun PerChordRow(chord: TimedStrumState.ChordSummary, highlighted: Boolea
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        known?.let { ChordBox(it, Modifier.size(width = 40.dp, height = 46.dp)) }
+        // A larger chart on a tablet or computer, where the row has room (2026-12-18).
+        val wide = isWideWindow()
+        known?.let { ChordBox(it, if (wide) Modifier.size(width = 56.dp, height = 64.dp) else Modifier.size(width = 40.dp, height = 46.dp)) }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(line, style = MaterialTheme.typography.bodyMedium, color = colors.onSurface)
             val fraction = if (chord.beats == 0) 0f else chord.onTimeAndRight.toFloat() / chord.beats
