@@ -4,6 +4,7 @@ import app.bardo.domain.Chord
 import app.bardo.domain.ChordCatalog
 import app.bardo.tutoring.gamification.XpRules
 import app.bardo.tutoring.rhythm.ChordTrack
+import kotlinx.datetime.LocalDate
 
 /**
  * Songs as lessons, on a path going down, one after the other, as in game-like learning apps (asked by
@@ -115,6 +116,20 @@ object SongPath {
         .mapNotNull { song -> bests[PlayAlongCatalog.trackSongId(song.track)]?.let { song to it } }
         .filter { (_, best) -> best >= XpRules.ONE_STAR_PERCENT && best < XpRules.TWO_STARS_PERCENT }
         .minByOrNull { (_, best) -> best }?.first
+
+    /**
+     * Today's challenge (2026-12-18, a daily challenge as in game-like learning apps): one song of the path
+     * the student already has a star in, to play again for bonus points ([XpRules.DAILY_CHALLENGE]). It
+     * changes each day, by the date, among the starred songs still short of 3 stars (all starred songs once
+     * every one has 3). Null before the first star: the "Começar" button covers that. Never changes the BKT
+     * or what opens.
+     */
+    fun dailyChallenge(bests: Map<String, Int>, today: LocalDate): Song? {
+        val starred = songs.filter { (bests[PlayAlongCatalog.trackSongId(it.track)] ?: 0) >= XpRules.ONE_STAR_PERCENT }
+        if (starred.isEmpty()) return null
+        val open = starred.filter { (bests[PlayAlongCatalog.trackSongId(it.track)] ?: 0) < 100 }.ifEmpty { starred }
+        return open[(today.toEpochDays().toLong() % open.size).toInt()]
+    }
 
     /**
      * The chords [unit] brings in, the ones no earlier unit plays, in the order its songs first play them

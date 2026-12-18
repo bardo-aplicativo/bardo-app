@@ -28,6 +28,9 @@ object XpRules {
     /** The first practice of the day. */
     const val FIRST_OF_DAY = 25
 
+    /** Bonus for one star in today's challenge song, once a day ([app.bardo.tutoring.lesson.SongPath.dailyChallenge]). */
+    const val DAILY_CHALLENGE = 30
+
     /** Points a day for the daily goal (provisional). */
     const val DAILY_GOAL = 100
 

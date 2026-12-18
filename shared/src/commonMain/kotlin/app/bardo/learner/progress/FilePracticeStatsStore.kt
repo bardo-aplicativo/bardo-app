@@ -30,6 +30,7 @@ class FilePracticeStatsStore(private val file: TextFile) : PracticeStatsStore {
                 achievements = root[ACHIEVEMENTS]?.jsonArray?.map { it.jsonPrimitive.content }?.toSet() ?: emptySet(),
                 bests = root[BESTS]?.jsonObject?.mapValues { it.value.jsonPrimitive.int } ?: emptyMap(),
                 dayXp = root[DAY_XP]?.jsonObject?.mapValues { it.value.jsonPrimitive.int } ?: emptyMap(),
+                challengeDays = root[CHALLENGE_DAYS]?.jsonArray?.map { it.jsonPrimitive.content }?.toSet() ?: emptySet(),
             )
         } catch (e: Exception) {
             PracticeStats()
@@ -45,6 +46,7 @@ class FilePracticeStatsStore(private val file: TextFile) : PracticeStatsStore {
                 ACHIEVEMENTS to JsonArray(stats.achievements.sorted().map { JsonPrimitive(it) }),
                 BESTS to JsonObject(stats.bests.entries.sortedBy { it.key }.associate { it.key to JsonPrimitive(it.value) }),
                 DAY_XP to JsonObject(stats.dayXp.entries.sortedBy { it.key }.associate { it.key to JsonPrimitive(it.value) }),
+                CHALLENGE_DAYS to JsonArray(stats.challengeDays.sorted().map { JsonPrimitive(it) }),
             ),
         )
         file.writeAtomically(root.toString())
@@ -58,5 +60,6 @@ class FilePracticeStatsStore(private val file: TextFile) : PracticeStatsStore {
         const val ACHIEVEMENTS = "achievements"
         const val BESTS = "bests"
         const val DAY_XP = "day_xp"
+        const val CHALLENGE_DAYS = "challenge_days"
     }
 }

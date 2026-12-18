@@ -12,6 +12,7 @@ package app.bardo.tutoring.gamification
  * @property bestPercent the song's best score after this pass, in percent; null without a song.
  * @property todayXp the points of today so far, this event included.
  * @property dailyGoalReached this event reached [XpRules.DAILY_GOAL] for today.
+ * @property challengeDone this pass did today's challenge, and [xp] holds [XpRules.DAILY_CHALLENGE].
  */
 data class Reward(
     val xp: Int,
@@ -26,4 +27,5 @@ data class Reward(
     val bestPercent: Int? = null,
     val todayXp: Int = 0,
     val dailyGoalReached: Boolean = false,
+    val challengeDone: Boolean = false,
 )

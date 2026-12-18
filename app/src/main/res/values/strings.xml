@@ -343,6 +343,10 @@
     <string name="song_path_continue">Continuar: %1$s</string>
     <string name="song_path_review">Revisar: %1$s</string>
     <string name="song_path_review_hint">Essa música tem só 1 estrela: toque de novo para ganhar mais.</string>
+    <string name="play_along_challenge_title">Desafio do dia</string>
+    <string name="play_along_challenge_body">Ganhe 1 estrela em “%1$s” hoje e leve +%2$d pontos.</string>
+    <string name="play_along_challenge_play">Jogar o desafio</string>
+    <string name="play_along_challenge_done">Desafio de hoje concluído com “%1$s”! Amanhã tem outro.</string>
     <string name="chord_list_cheer_start">Vamos começar pelo %1$s? Monte o desenho e toque corda por corda!</string>
     <string name="chord_list_cheer_next">Boa! Agora experimente o %1$s.</string>
     <string name="chord_list_cheer_one_left">Você já tocou todos! Falta só 1 acorde para chegar a “Domina”.</string>
@@ -428,6 +432,7 @@
     <string name="home_daily_goal">Meta do dia: %1$d de %2$d XP</string>
     <string name="home_daily_goal_done">Meta do dia cumprida!</string>
     <string name="reward_daily_goal">Meta do dia cumprida!</string>
+    <string name="reward_challenge_done">Desafio do dia: +%1$d pontos!</string>
     <string name="reward_xp">+%1$d XP</string>
     <string name="reward_level">Nível %1$d</string>
     <string name="reward_level_up">Subiu para o nível %1$d!</string>

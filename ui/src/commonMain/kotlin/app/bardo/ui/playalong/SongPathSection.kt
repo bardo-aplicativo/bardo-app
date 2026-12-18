@@ -18,6 +18,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -26,6 +27,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import app.bardo.tutoring.gamification.RewardUseCase
 import app.bardo.tutoring.gamification.XpRules
 import app.bardo.tutoring.lesson.PlayAlongCatalog
 import app.bardo.tutoring.lesson.PlayAlongUnlocks
@@ -94,7 +96,13 @@ private val SongPath.Unit.titleRes: StringResource
  * never played. The barre unit is shown closed, "Em breve" (CLAUDE.md, section 11).
  */
 @Composable
-fun ColumnScope.SongPathSection(bests: Map<String, Int>, onSong: (ChordTrack) -> Unit, onLocked: (String) -> Unit, titleModifier: Modifier = Modifier) {
+fun ColumnScope.SongPathSection(
+    bests: Map<String, Int>,
+    onSong: (ChordTrack) -> Unit,
+    onLocked: (String) -> Unit,
+    titleModifier: Modifier = Modifier,
+    challengeDone: Boolean = false,
+) {
     val colors = MaterialTheme.colorScheme
     SectionTitle(stringResource(Res.string.song_path_section), titleModifier)
     Text(stringResource(Res.string.song_path_intro), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
@@ -112,14 +120,21 @@ fun ColumnScope.SongPathSection(bests: Map<String, Int>, onSong: (ChordTrack) ->
             modifier = Modifier.align(Alignment.CenterHorizontally).widthIn(max = 420.dp).fillMaxWidth(),
         )
     }
+    val today = remember { RewardUseCase.today() }
+    val challenge = SongPath.dailyChallenge(bests, today)
     // A song with just one star, to practise again for more (spaced review, 2026-12-18; SongPath.toReview).
-    SongPath.toReview(bests)?.let { review ->
+    // When it is also today's challenge, the challenge card below asks for it instead.
+    SongPath.toReview(bests)?.takeIf { it != challenge || challengeDone }?.let { review ->
         BardoSecondaryButton(
             text = stringResource(Res.string.song_path_review, stringResource(songTitleRes(review.id))),
             onClick = { onSong(review.track) },
             modifier = Modifier.align(Alignment.CenterHorizontally).widthIn(max = 420.dp).fillMaxWidth(),
         )
         Text(stringResource(Res.string.song_path_review_hint), style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+    }
+    // Today's challenge: a starred song to play again for bonus points (2026-12-18; SongPath.dailyChallenge).
+    challenge?.let { challenge ->
+        DailyChallengeCard(stringResource(songTitleRes(challenge.id)), challengeDone, onPlay = { onSong(challenge.track) }, Modifier.align(Alignment.CenterHorizontally))
     }
     val played = { song: SongPath.Song -> bests[PlayAlongCatalog.trackSongId(song.track)] != null }
     val start = SongPath.nextToStart(played)?.takeIf { PlayAlongUnlocks.isOpen(bests, it.id) }
@@ -207,6 +222,40 @@ private fun UnitBanner(number: Int, unit: SongPath.Unit, starred: Int, total: In
 }
 
 private val CARD_CORNER = 32.dp
+
+/** "Desafio do dia": today's song and its bonus, or that today's is done. */
+@Composable
+private fun DailyChallengeCard(title: String, done: Boolean, onPlay: () -> Unit, modifier: Modifier) {
+    val colors = MaterialTheme.colorScheme
+    val heading = stringResource(Res.string.play_along_challenge_title)
+    val body = if (done) stringResource(Res.string.play_along_challenge_done, title)
+    else stringResource(Res.string.play_along_challenge_body, title, XpRules.DAILY_CHALLENGE)
+    Column(
+        modifier.padding(top = 4.dp).widthIn(max = 420.dp).fillMaxWidth()
+            .background(colors.tertiaryContainer, RoundedCornerShape(20.dp))
+            .padding(horizontal = 18.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Row(
+            Modifier.semantics(mergeDescendants = true) { contentDescription = "$heading. $body" },
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(
+                if (done) "✓" else "+${XpRules.DAILY_CHALLENGE}",
+                style = MaterialTheme.typography.titleMedium,
+                color = colors.onSecondary,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.size(48.dp).background(colors.secondary, RoundedCornerShape(24.dp)).padding(top = 12.dp).clearAndSetSemantics { },
+            )
+            Column(Modifier.weight(1f).clearAndSetSemantics { }) {
+                Text(heading.uppercase(), style = MaterialTheme.typography.labelLarge, color = colors.onTertiaryContainer)
+                Text(body, style = MaterialTheme.typography.bodyMedium, color = colors.onTertiaryContainer)
+            }
+        }
+        if (!done) BardoSecondaryButton(text = stringResource(Res.string.play_along_challenge_play), onClick = onPlay, modifier = Modifier.fillMaxWidth())
+    }
+}
 
 /** How far the unit is, as a bar that fills song by song . */
 @Composable

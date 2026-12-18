@@ -102,6 +102,7 @@ fun PlayAlongListScreen(
     bests: Map<String, Int> = emptyMap(),
     onEarQuiz: (() -> Unit)? = null,
     onLocked: (String) -> Unit = {},
+    challengeDone: Boolean = false,
 ) {
     PlatformBackHandler(enabled = true, onBack = onExit)
     val colors = MaterialTheme.colorScheme
@@ -129,7 +130,7 @@ fun PlayAlongListScreen(
             Text(stringResource(Res.string.play_along_unlock_rule), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
             SectionJumps(scroll, anchors, hasEarQuiz = onEarQuiz != null)
             // Songs as lessons, unit after unit, going down (2026-12-18).
-            SongPathSection(bests, onSong = onChordTrack, onLocked = onLocked, titleModifier = anchor(Section.PATH))
+            SongPathSection(bests, onSong = onChordTrack, onLocked = onLocked, titleModifier = anchor(Section.PATH), challengeDone = challengeDone)
             SectionTitle(stringResource(Res.string.play_along_melody_section), anchor(Section.MELODIES))
             CardGrid(PlayAlongCatalog.melodies.size) { width ->
                 PlayAlongCatalog.melodies.forEach { melody ->
