@@ -71,6 +71,9 @@ import app.bardo.tutoring.rhythm.TimedStrumState
 import app.bardo.ui.platform.micDeniedMessage
 import app.bardo.ui.platform.rememberMicrophoneAccess
 import app.bardo.ui.resources.*
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import app.bardo.ui.playalong.ListenChordChip
 import app.bardo.ui.audio.ListenButton
 import app.bardo.ui.audio.PassSoundtrack
 import app.bardo.ui.audio.ReferenceTrack
@@ -328,6 +331,7 @@ private fun TimedStrumSummaryBody(summary: TimedStrumState.Summary, beats: List<
 }
 
 /** One chord of a track at the end of the pass: its chart, how many beats were right, a bar and its band. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun PerChordRow(chord: TimedStrumState.ChordSummary, highlighted: Boolean) {
     val colors = MaterialTheme.colorScheme
@@ -354,10 +358,16 @@ private fun PerChordRow(chord: TimedStrumState.ChordSummary, highlighted: Boolea
                 if (highlighted) Text(tag, style = MaterialTheme.typography.labelLarge, color = colors.onSecondary, modifier = Modifier.background(colors.secondary, RoundedCornerShape(8.dp)).padding(horizontal = 8.dp, vertical = 2.dp))
             }
             // The chord's own guided lesson, to practise it on its own (only where a lesson exists for it).
+            // Since 2026-12-18 also "Ouvir", to hear how the chord that escaped should sound.
             val open = LocalOpenChordLesson.current
-            if (highlighted && open != null && known != null && ChordLessonCatalog.byChordId(known.id) != null) {
-                OutlinedButton(onClick = { open(known.id) }) {
-                    Text(stringResource(Res.string.timed_track_practise_open, chordName(known)), style = MaterialTheme.typography.labelLarge, color = colors.onSurface)
+            if (highlighted && known != null) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+                    ListenChordChip(known, label = stringResource(Res.string.chord_list_listen))
+                    if (open != null && ChordLessonCatalog.byChordId(known.id) != null) {
+                        OutlinedButton(onClick = { open(known.id) }) {
+                            Text(stringResource(Res.string.timed_track_practise_open, chordName(known)), style = MaterialTheme.typography.labelLarge, color = colors.onSurface)
+                        }
+                    }
                 }
             }
         }
