@@ -70,6 +70,9 @@ object XpRules {
     /** How far into the current level, from 0 to 1. */
     fun levelProgress(xp: Int): Float = (xp % PER_LEVEL).toFloat() / PER_LEVEL
 
+    /** How many days the week strip on the Home shows ([lastWeek]). */
+    const val WEEK_DAYS = 7
+
     /** The days in a row with practice, ending [today] (or yesterday, if there is none today yet). */
     fun daysInARow(days: Set<String>, today: LocalDate): Int {
         val set = days.mapNotNull { runCatching { LocalDate.parse(it) }.getOrNull() }.toSet()
@@ -81,6 +84,13 @@ object XpRules {
         }
         return count
     }
+
+    /**
+     * The last [WEEK_DAYS] days, oldest first and today last: whether each one had practice
+     * (the week strip on the Home, 2026-12-18). Presentation only; nothing here changes the BKT.
+     */
+    fun lastWeek(days: Set<String>, today: LocalDate): List<Boolean> =
+        (WEEK_DAYS - 1 downTo 0).map { back -> today.minus(DatePeriod(days = back)).toString() in days }
 
     /** The achievements an event wins, given the state after it. */
     fun achievementsFor(event: PracticeEvent, level: Int, daysInARow: Int): Set<Achievement> = buildSet {

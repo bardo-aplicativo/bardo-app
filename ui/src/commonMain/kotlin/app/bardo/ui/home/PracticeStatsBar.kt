@@ -5,6 +5,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.CircleShape
+import kotlinx.datetime.isoDayNumber
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -51,7 +54,9 @@ fun PracticeStatsBar(summary: RewardUseCase.Summary, modifier: Modifier = Modifi
         (summary.challengeSongId?.let { SongPath.byId(it) }?.let { song ->
             " " + if (summary.challengeDone) stringResource(Res.string.home_challenge_done)
             else stringResource(Res.string.home_challenge, pathSongTitle(song.track).orEmpty(), XpRules.DAILY_CHALLENGE)
-        } ?: "")
+        } ?: "") +
+        (if (summary.week.isNotEmpty()) " " + stringResource(Res.string.home_week_description, summary.week.count { it }) else "")
+    val weekLetters = stringResource(Res.string.home_week_letters).split(',')
     Column(
         modifier
             .widthIn(max = 720.dp)
@@ -84,6 +89,7 @@ fun PracticeStatsBar(summary: RewardUseCase.Summary, modifier: Modifier = Modifi
             }
         }
         DailyGoal(summary.todayXp, summary.dailyGoalProgress)
+        if (summary.week.size == XpRules.WEEK_DAYS && weekLetters.size == 7) WeekStrip(summary.week, weekLetters)
         summary.challengeSongId?.let { id -> SongPath.byId(id)?.let { DailyChallengeLine(pathSongTitle(it.track).orEmpty(), summary.challengeDone) } }
         // The bar gets its own line, so it keeps its width on a narrow phone.
         LinearProgressIndicator(
@@ -147,5 +153,40 @@ private fun DailyGoal(todayXp: Int, progress: Float) {
             style = MaterialTheme.typography.labelLarge,
             color = colors.onSurface,
         )
+    }
+}
+
+/**
+ * The last 7 days, today last (2026-12-18, like the week of practice in apps that teach by playing):
+ * a filled circle with a check on each day with practice, an empty one otherwise; today has a
+ * thicker ring. The check is there besides the colour (WCAG 1.4.1).
+ */
+@Composable
+private fun WeekStrip(week: List<Boolean>, letters: List<String>) {
+    val colors = MaterialTheme.colorScheme
+    val todayNumber = RewardUseCase.today().dayOfWeek.isoDayNumber // 1 = Monday
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        week.forEachIndexed { i, practised ->
+            val isToday = i == week.lastIndex
+            val dayNumber = ((todayNumber - 1 - (week.lastIndex - i)) % 7 + 7) % 7
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    letters[dayNumber],
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = if (isToday) FontWeight.Bold else FontWeight.Normal,
+                    color = colors.onSurface,
+                )
+                Box(
+                    Modifier
+                        .size(28.dp)
+                        .clip(CircleShape)
+                        .background(if (practised) colors.secondary else colors.surface)
+                        .border(if (isToday) 3.dp else 1.5.dp, if (practised) colors.secondary else colors.tertiary, CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (practised) Text("✓", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = colors.onSecondary)
+                }
+            }
+        }
     }
 }

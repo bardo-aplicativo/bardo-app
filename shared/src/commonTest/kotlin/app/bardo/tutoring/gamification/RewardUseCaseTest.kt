@@ -81,4 +81,13 @@ class RewardUseCaseTest {
         assertEquals(0, use.summary(LocalDate(2026, 12, 17)).todayXp)
         assertEquals(1f, use.summary(day).dailyGoalProgress)
     }
+
+    @Test
+    fun theWeekStripShowsTheLastSevenDaysEndingToday() {
+        val days = setOf("2026-12-10", "2026-12-12", "2026-12-16", "2026-12-01")
+        assertEquals(listOf(true, false, true, false, false, false, true), XpRules.lastWeek(days, day))
+        val store = InMemoryPracticeStatsStore(PracticeStats(days = days))
+        assertEquals(7, RewardUseCase(store).summary(day).week.size)
+        assertEquals(List(7) { false }, XpRules.lastWeek(emptySet(), day))
+    }
 }

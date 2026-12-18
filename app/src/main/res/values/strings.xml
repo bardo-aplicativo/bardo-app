@@ -466,6 +466,9 @@
     <string name="reward_days">%1$d dias seguidos</string>
     <string name="home_stats_xp">%1$d XP</string>
     <string name="home_stats_days">Dias seguidos: %1$d</string>
+    <!-- Week strip on the Home (2026-12-18): weekday initials, Monday first, separated by commas -->
+    <string name="home_week_letters">S,T,Q,Q,S,S,D</string>
+    <string name="home_week_description">Praticou em %1$d dos últimos 7 dias.</string>
     <string name="home_stats_description">Nível %1$d, %2$d pontos, %3$d dias seguidos de prática, %4$d de %5$d conquistas.</string>
     <string name="reward_new_achievements">Conquistas novas</string>
     <string name="reward_description">Você ganhou %1$d pontos. Nível %2$d. %3$d dias seguidos de prática.</string>
