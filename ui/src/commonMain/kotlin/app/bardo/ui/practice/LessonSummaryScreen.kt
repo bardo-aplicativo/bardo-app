@@ -1,6 +1,16 @@
 package app.bardo.ui.practice
 
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
+import app.bardo.ui.chords.BandSteps
+import app.bardo.ui.chords.ChordBox
+import app.bardo.ui.playalong.ListenChordChip
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
@@ -41,7 +51,30 @@ fun LessonSummaryScreen(
             modifier = Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp),
             start = {
                 LessonTitleRow(onExit)
-                TomHead(TomMood.HAPPY, Modifier.size(180.dp).align(Alignment.CenterHorizontally))
+                // Since 2026-12-18: the chord's chart beside the Tom, with the band in three steps under it (the same
+                // steps of the chord list, never the number, CLAUDE.md, section 5) and "Ouvir o acorde".
+                val chord = LocalChordLesson.current.chord
+                Row(
+                    Modifier.align(Alignment.CenterHorizontally),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(20.dp),
+                ) {
+                    TomHead(TomMood.HAPPY, Modifier.size(140.dp))
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Box(
+                            Modifier.background(colors.surface, RoundedCornerShape(20.dp)).padding(horizontal = 16.dp, vertical = 12.dp),
+                            contentAlignment = Alignment.Center,
+                        ) { ChordBox(chord, Modifier.size(width = 100.dp, height = 109.dp)) }
+                        Box(Modifier.width(132.dp)) { BandSteps(level) }
+                    }
+                }
+                ListenChordChip(
+                    chord,
+                    label = stringResource(Res.string.guided_fingers_listen),
+                    container = colors.tertiaryContainer,
+                    ink = colors.onTertiaryContainer,
+                    modifier = Modifier.align(Alignment.CenterHorizontally),
+                )
             },
             end = {
                 Text(stringResource(Res.string.guided_summary_title), style = MaterialTheme.typography.titleLarge, color = colors.inverseOnSurface)
