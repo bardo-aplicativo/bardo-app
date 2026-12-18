@@ -390,6 +390,7 @@ fun BardoNavHost(navController: NavHostController = rememberNavController()) {
                     onLockedModule = { say { getString(Res.string.home_module_locked) } },
                     onChords = { family -> navController.navigate(D.chords(family.name)) },
                     onPlayAlong = { navController.navigate(D.PLAY_ALONG) },
+                    onSong = { navController.navigate(D.chordTrack(it)) },
                     onLesson = { lesson ->
                         when (lesson) {
                             // "Partes do violão" opens its tutorials (decided on 2026-12-04).

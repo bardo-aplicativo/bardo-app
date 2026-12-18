@@ -20,6 +20,7 @@ import app.bardo.tutoring.lesson.ChordFamily
  * @param onLesson a card with a lesson was tapped.
  * @param onChords a card of chord lessons ("Acordes menores"…) was tapped.
  * @param onPlayAlong the "Músicas infantis" card (play-along lessons) was tapped.
+ * @param onSong "Tocar" on the daily challenge: opens that song of the path (its track id).
  * @param onTuner the "Afinando o violão" card was tapped.
  * @param onAccountDeleted after the TEMPORARY "Excluir conta": back to the start of sign-up.
  * @param onDeleteFailed the account could not be deleted (no internet?).
@@ -32,6 +33,7 @@ fun HomeRoute(
     onLesson: (LessonId) -> Unit,
     onChords: (ChordFamily) -> Unit,
     onPlayAlong: () -> Unit,
+    onSong: (String) -> Unit = { onPlayAlong() },
     onTuner: () -> Unit,
     onAccountDeleted: () -> Unit = {},
     onDeleteFailed: () -> Unit = {},
@@ -78,6 +80,7 @@ fun HomeRoute(
         onLesson = { vm.closeMenu(); onLesson(it) },
         onChords = { vm.closeMenu(); onChords(it) },
         onPlayAlong = { vm.closeMenu(); onPlayAlong() },
+        onSong = { vm.closeMenu(); onSong(it) },
         onTuner = { vm.closeMenu(); onTuner() },
         onLockedModule = { vm.closeMenu(); onLockedModule() },
     )

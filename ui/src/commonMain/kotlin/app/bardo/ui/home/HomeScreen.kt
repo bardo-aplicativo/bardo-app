@@ -105,6 +105,7 @@ fun HomeScreen(
     onPlayAlong: () -> Unit = {},
     onTuner: () -> Unit = {},
     onLockedModule: () -> Unit = {},
+    onSong: (String) -> Unit = { onPlayAlong() },
 ) {
     BoxWithConstraints(modifier.fillMaxSize().background(MaterialTheme.colorScheme.tertiary)) {
         if (maxWidth > maxHeight) {
@@ -113,7 +114,7 @@ fun HomeScreen(
             Row(Modifier.fillMaxSize()) {
                 HomeRail(menuOpen = state.menuOpen, onMenuClick = onMenuClick)
                 HomeBody(
-                    state, onMenuDismiss, onMenuItem, onSignOut, onDeleteAccount, onLesson, onChords, onPlayAlong, onTuner, onLockedModule,
+                    state, onMenuDismiss, onMenuItem, onSignOut, onDeleteAccount, onLesson, onChords, onPlayAlong, onTuner, onLockedModule, onSong,
                     lyingDown = true,
                     modifier = Modifier.fillMaxHeight().weight(1f),
                 )
@@ -122,7 +123,7 @@ fun HomeScreen(
             Column(Modifier.fillMaxSize()) {
                 HomeTopBar(menuOpen = state.menuOpen, onMenuClick = onMenuClick)
                 HomeBody(
-                    state, onMenuDismiss, onMenuItem, onSignOut, onDeleteAccount, onLesson, onChords, onPlayAlong, onTuner, onLockedModule,
+                    state, onMenuDismiss, onMenuItem, onSignOut, onDeleteAccount, onLesson, onChords, onPlayAlong, onTuner, onLockedModule, onSong,
                     lyingDown = false,
                     modifier = Modifier.fillMaxWidth().weight(1f),
                 )
@@ -144,13 +145,14 @@ private fun HomeBody(
     onPlayAlong: () -> Unit,
     onTuner: () -> Unit,
     onLockedModule: () -> Unit,
+    onSong: (String) -> Unit,
     lyingDown: Boolean,
     modifier: Modifier = Modifier,
 ) {
     Box(modifier) {
         val userName = state.userName ?: stringResource(Res.string.default_user_name)
         if (lyingDown) {
-            HomeContentLyingDown(userName, state.parts, state.practice, { withProgress(it, state) }, onLesson, onChords, onPlayAlong, onTuner, onLockedModule)
+            HomeContentLyingDown(userName, state.parts, state.practice, { withProgress(it, state) }, onLesson, onChords, onPlayAlong, onTuner, onLockedModule, onSong)
         } else {
             HomeContent(
                 userName = userName,
@@ -162,6 +164,7 @@ private fun HomeBody(
                 onPlayAlong = onPlayAlong,
                 onTuner = onTuner,
                 onLockedModule = onLockedModule,
+                onSong = onSong,
             )
         }
 
@@ -251,6 +254,7 @@ private fun HomeContent(
     onPlayAlong: () -> Unit,
     onTuner: () -> Unit,
     onLockedModule: () -> Unit,
+    onSong: (String) -> Unit,
 ) {
     Column(
         modifier = Modifier
@@ -276,7 +280,7 @@ private fun HomeContent(
                 modifier = Modifier.fillMaxWidth(),
             )
         }
-        practice?.let { PracticeStatsBar(it, Modifier.align(Alignment.CenterHorizontally), onChallenge = onPlayAlong) }
+        practice?.let { PracticeStatsBar(it, Modifier.align(Alignment.CenterHorizontally), onChallenge = challengeAction(it, onSong, onPlayAlong)) }
         HomeCatalog.modules.forEach { module ->
             // Módulos 2 and 3 stay grey and closed until the three stars of "Partes do violão".
             val locked = module.needsModuleOne && !parts.moduleOneDone
@@ -329,6 +333,10 @@ private fun withProgress(card: HomeLessonCard, state: HomeUiState): HomeLessonCa
 
 private fun countedCard(card: HomeLessonCard, done: Int, total: Int) =
     card.copy(done = done, total = total, stars = if (total == 0) 0 else 3 * done / total)
+
+/** "Tocar" on the daily challenge opens the challenge song itself; the list if there is none. */
+private fun challengeAction(summary: RewardUseCase.Summary, onSong: (String) -> Unit, onPlayAlong: () -> Unit): () -> Unit =
+    summary.challengeSongId?.let { id -> { onSong(id) } } ?: onPlayAlong
 
 /** What a tap on the card does; null when the card is only a drawing. */
 private fun cardAction(
@@ -386,6 +394,7 @@ private fun HomeContentLyingDown(
     onPlayAlong: () -> Unit,
     onTuner: () -> Unit,
     onLockedModule: () -> Unit,
+    onSong: (String) -> Unit,
 ) {
     Column(
         modifier = Modifier
@@ -413,7 +422,7 @@ private fun HomeContentLyingDown(
         }
         practice?.let {
             Spacer(Modifier.height(16.dp))
-            PracticeStatsBar(it, Modifier.padding(start = 40.dp, end = 24.dp), onChallenge = onPlayAlong)
+            PracticeStatsBar(it, Modifier.padding(start = 40.dp, end = 24.dp), onChallenge = challengeAction(it, onSong, onPlayAlong))
         }
         Spacer(Modifier.height(33.dp))
         Row(
