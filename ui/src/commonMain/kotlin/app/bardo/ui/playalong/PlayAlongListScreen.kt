@@ -36,6 +36,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
+import app.bardo.tutoring.lesson.EarQuiz
 import app.bardo.ui.chords.ChordBox
 import app.bardo.ui.components.BardoLessonCard
 import app.bardo.ui.practice.TomHead
@@ -244,20 +245,34 @@ fun PlayAlongListScreen(
                     // Opens with the first star in a chord track (scaffolding, 2026-12-17).
                     val open = PlayAlongUnlocks.earQuizOpen(bests)
                     val lockedText = stringResource(Res.string.ear_quiz_locked)
+                    // The chords this quiz will ask for (2026-12-18, EarQuiz.familiarPool): symbols on screen, full names for TalkBack.
+                    val pool = EarQuiz.familiarPool(bests)
+                    val and = stringResource(Res.string.practice_and)
+                    val poolShown = stringResource(Res.string.ear_quiz_card_chords, pool.joinToString(" · ") { it.symbol })
+                    val poolNames = pool.map { chordName(it) }
+                    val poolSpoken = stringResource(Res.string.ear_quiz_card_chords, poolNames.dropLast(1).joinToString(", ") + and + poolNames.last())
                     BardoLessonCard(
                         title = title,
                         subtitle = subtitle,
-                        description = if (open) "$title. $subtitle" else "$title. $subtitle. $lockedText",
+                        description = if (open) "$title. $subtitle. $poolSpoken" else "$title. $subtitle. $lockedText",
                         clickLabel = title,
                         onClick = if (open) onEarQuiz else ({ onLocked(lockedText) }),
                         modifier = Modifier.width(width).then(if (open) Modifier else Modifier.greyedOut()),
                         picture = {
-                            TomHead(TomMood.CALM, Modifier.size(96.dp))
-                            if (!open) LockBadge()
+                            if (open) {
+                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    TomHead(TomMood.CALM, Modifier.size(56.dp))
+                                    pool.take(2).forEach { ChordBox(it, Modifier.size(width = 58.dp, height = 66.dp)) }
+                                }
+                            } else {
+                                TomHead(TomMood.CALM, Modifier.size(96.dp))
+                                LockBadge()
+                            }
                         },
                     ) {
                         if (open) {
-                            Text(stringResource(Res.string.ear_quiz_not_in_bkt), style = MaterialTheme.typography.labelMedium, color = colors.onTertiaryContainer, maxLines = 2)
+                            // The quiz screen itself says it is outside the BKT (ear_quiz_not_in_bkt).
+                            Text(poolShown, style = MaterialTheme.typography.labelMedium, color = colors.onTertiaryContainer, maxLines = 2)
                         } else {
                             LockedFooter(stringResource(Res.string.ear_quiz_locked_footer))
                         }

@@ -424,6 +424,7 @@
     <string name="pass_stat_best_run">Sequência</string>
     <string name="pass_stat_description">%1$s: %2$s</string>
     <string name="ear_quiz_title">Qual acorde tocou?</string>
+    <string name="ear_quiz_card_chords">Acordes do treino: %1$s</string>
     <string name="ear_quiz_card_subtitle">Treino de ouvido: ouça e escolha o desenho do acorde</string>
     <string name="ear_quiz_section">Treino de ouvido</string>
     <string name="ear_quiz_round">Rodada %1$d de %2$d</string>
