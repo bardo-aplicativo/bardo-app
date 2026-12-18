@@ -78,6 +78,24 @@ object SongPath {
     /** Whether every song of [unit] has a star: the unit is done (never for a unit still to come). */
     fun unitDone(unit: Unit, bests: Map<String, Int>): Boolean = !comingSoon(unit) && starred(unit, bests) == of(unit).size
 
+    /** What the Tom says on top of the path (2026-12-18), from how far the student is. */
+    sealed interface Cheer {
+        /** Nothing played yet: start with [song]. */
+        data class Start(val song: Song) : Cheer
+
+        /** [left] songs still without a star in [unit], the unit being played now. */
+        data class KeepGoing(val unit: Unit, val left: Int) : Cheer
+
+        /** Every song of the path has a star. */
+        data object AllDone : Cheer
+    }
+
+    fun cheer(bests: Map<String, Int>): Cheer {
+        if (songs.none { bests[PlayAlongCatalog.trackSongId(it.track)] != null }) return Cheer.Start(songs.first())
+        val unit = units.firstOrNull { !comingSoon(it) && !unitDone(it, bests) } ?: return Cheer.AllDone
+        return Cheer.KeepGoing(unit, of(unit).size - starred(unit, bests))
+    }
+
     /** The first song not yet played, for "Comece aqui"; null when every song was played. */
     fun nextToStart(played: (Song) -> Boolean): Song? = songs.firstOrNull { !played(it) }
 }

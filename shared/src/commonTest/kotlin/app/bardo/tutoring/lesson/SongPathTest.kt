@@ -55,4 +55,15 @@ class SongPathTest {
         assertTrue(SongPath.unitDone(SongPath.Unit.MINOR, allButOne + (key(minors.last()) to 50)))
         kotlin.test.assertFalse(SongPath.unitDone(SongPath.Unit.BARRE, emptyMap()))
     }
+
+    @Test
+    fun theTomCheersFromHowFarTheStudentIs() {
+        val key = { song: SongPath.Song -> PlayAlongCatalog.trackSongId(song.track) }
+        assertEquals(SongPath.Cheer.Start(SongPath.songs.first()), SongPath.cheer(emptyMap()))
+        val one = mapOf(key(SongPath.songs.first()) to 100)
+        assertEquals(SongPath.Cheer.KeepGoing(SongPath.Unit.MINOR, 2), SongPath.cheer(one))
+        val minors = SongPath.of(SongPath.Unit.MINOR).associate { key(it) to 100 }
+        assertEquals(SongPath.Cheer.KeepGoing(SongPath.Unit.MAJOR, SongPath.of(SongPath.Unit.MAJOR).size), SongPath.cheer(minors))
+        assertEquals(SongPath.Cheer.AllDone, SongPath.cheer(SongPath.songs.associate { key(it) to 100 }))
+    }
 }

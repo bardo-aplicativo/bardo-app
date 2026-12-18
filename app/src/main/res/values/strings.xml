@@ -330,6 +330,11 @@
     <string name="song_path_unit_complete">Unidade concluída! Todas as músicas com estrela.</string>
     <string name="song_path_unit_done_title">Unidade concluída!</string>
     <string name="song_path_unit_done">Você terminou “%1$s”. A próxima unidade já está aberta.</string>
+    <string name="song_path_cheer_start">Vamos começar com “%1$s”? É só %2$s!</string>
+    <string name="song_path_cheer_one_left">Falta só 1 música para concluir “%1$s”. Você consegue!</string>
+    <string name="song_path_cheer_left">Faltam %1$d músicas para concluir “%2$s”. Uma de cada vez!</string>
+    <string name="song_path_cheer_all_done">Você terminou a trilha toda! Que tal bater os seus recordes?</string>
+    <string name="song_path_cheer_label">O Tom diz: %1$s</string>
     <string name="song_path_coming_soon">Em breve</string>
     <string name="song_path_barre_text">Fá maior (F) e Si menor (Bm), com a pestana. Esta unidade abre quando o Bardo aprender a conferir a pestana.</string>
     <string name="song_path_progression">Sequência: %1$s</string>
