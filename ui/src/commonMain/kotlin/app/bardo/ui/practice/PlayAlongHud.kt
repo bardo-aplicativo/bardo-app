@@ -175,6 +175,7 @@ fun PlayAlongProgress(fraction: Float, description: String) {
 
 /** While playing: Tom reacting, what to do now, and what comes next. */
 @Composable
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 fun PlayAlongFeedback(results: List<BeatResult>, headline: String, next: String?, trailing: @Composable () -> Unit) {
     val colors = MaterialTheme.colorScheme
     // A short buzz for each judged beat or note, so the hand feels the result without looking away
@@ -191,19 +192,36 @@ fun PlayAlongFeedback(results: List<BeatResult>, headline: String, next: String?
         }
         felt = judged
     }
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        TomHead(moodFor(results), Modifier.size(64.dp))
-        Column(Modifier.weight(1f)) {
-            // Read aloud by TalkBack when it changes, without moving the focus (WCAG 4.1.3).
-            Text(
-                headline,
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-            )
-            next?.let { Text(it, style = MaterialTheme.typography.bodyLarge, color = colors.inverseOnSurface) }
+    // On a phone standing up the buttons go under the Tom, so the feedback keeps its width and
+    // "Prepare-se" does not break letter by letter (2026-12-18).
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val stacked = maxWidth < FEEDBACK_STACK_WIDTH
+        val message: @Composable () -> Unit = {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                TomHead(moodFor(results), Modifier.size(64.dp))
+                Column(Modifier.weight(1f)) {
+                    // Read aloud by TalkBack when it changes, without moving the focus (WCAG 4.1.3).
+                    Text(
+                        headline,
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    )
+                    next?.let { Text(it, style = MaterialTheme.typography.bodyLarge, color = colors.inverseOnSurface) }
+                }
+            }
         }
-        trailing()
+        if (stacked) {
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                message()
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { trailing() }
+            }
+        } else {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Box(Modifier.weight(1f)) { message() }
+                trailing()
+            }
+        }
     }
 }
 
@@ -258,3 +276,6 @@ private const val STREAK_TO_SHOW = 3
 
 /** From this many in a row the pill turns orange and pops bigger at every multiple. */
 private const val STREAK_MILESTONE = 5
+
+/** Below this width the play-along buttons go under the feedback instead of beside it. */
+private val FEEDBACK_STACK_WIDTH = 480.dp
