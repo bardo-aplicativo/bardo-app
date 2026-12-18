@@ -26,4 +26,13 @@ class MelodySpeedSuggestedTest {
         assertEquals(MelodySpeed.FAST, MelodySpeed.stepUp(MelodySpeed.NORMAL, 3))
         assertEquals(null, MelodySpeed.stepUp(MelodySpeed.FAST, 3))
     }
+
+    @Test
+    fun fastestStarredIsTheQuickestSpeedWithAStar() {
+        assertEquals(null, MelodySpeed.fastestStarred(emptyMap(), "twinkle"))
+        assertEquals(null, MelodySpeed.fastestStarred(mapOf("melody-twinkle-80" to 49), "twinkle"))
+        assertEquals(MelodySpeed.SLOW, MelodySpeed.fastestStarred(mapOf("melody-twinkle-45" to 50), "twinkle"))
+        assertEquals(MelodySpeed.FAST, MelodySpeed.fastestStarred(mapOf("melody-twinkle-45" to 100, "melody-twinkle-80" to 60), "twinkle"))
+        assertEquals(null, MelodySpeed.fastestStarred(mapOf("melody-ode_to_joy-60" to 100), "twinkle"))
+    }
 }

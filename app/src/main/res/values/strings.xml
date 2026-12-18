@@ -396,6 +396,7 @@
     <string name="play_along_tracks_cheer_locked">Estas músicas abrem aos poucos: primeiro, ganhe 1 estrela em “%1$s”.</string>
     <string name="play_along_tracks_cheer_all">3 estrelas em todas as trocas! Você troca de acorde como gente grande.</string>
     <string name="play_along_melody_cheer_all">3 estrelas em todas as melodias! Que ouvido!</string>
+    <string name="play_along_melody_star_speed">Estrela no %1$s</string>
     <string name="play_along_melody_subtitle">Uma nota de cada vez, nas cordas 5, 4 e 3</string>
     <string name="melody_twinkle">Brilha, brilha, estrelinha</string>
     <string name="melody_ode_to_joy">Ode à alegria</string>

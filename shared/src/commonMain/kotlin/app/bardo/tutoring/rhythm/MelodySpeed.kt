@@ -35,6 +35,13 @@ enum class MelodySpeed(val beatsPerMinute: Int) {
          * [NORMAL]. Records in [bests] by [PracticeEvent.melodySongId]. The student can still pick
          * any speed; nothing here touches the BKT.
          */
+        /**
+         * The fastest speed at which the melody [melodyId] has at least one star (2026-12-18, shown on its
+         * card in the list); null before the first star.
+         */
+        fun fastestStarred(bests: Map<String, Int>, melodyId: String): MelodySpeed? =
+            entries.lastOrNull { (bests[PracticeEvent.melodySongId(melodyId, it.beatsPerMinute)] ?: 0) >= XpRules.ONE_STAR_PERCENT }
+
         fun suggested(bests: Map<String, Int>, melodyId: String): MelodySpeed {
             fun best(speed: MelodySpeed) = bests[PracticeEvent.melodySongId(melodyId, speed.beatsPerMinute)] ?: 0
             return when {

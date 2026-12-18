@@ -1,5 +1,6 @@
 package app.bardo.ui.playalong
 
+import app.bardo.tutoring.rhythm.MelodySpeed
 import app.bardo.ui.practice.TomSpeech
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.shape.CircleShape
@@ -154,8 +155,12 @@ fun PlayAlongListScreen(
                     val title = melodyTitle(melody)
                     // The best of any speed: the record shown on the card.
                     val lock = lockOf(bests, melody.id)
+                    // Once it has a star, the card says the fastest speed with one (2026-12-18).
+                    val subtitle = MelodySpeed.fastestStarred(bests, melody.id)?.let { speed ->
+                        stringResource(Res.string.play_along_melody_star_speed, stringResource(speedLabel(speed)))
+                    } ?: stringResource(Res.string.play_along_melody_subtitle)
                     SongCard(
-                        title, stringResource(Res.string.play_along_melody_subtitle), PlayAlongCatalog.melodyBest(bests, melody.id),
+                        title, subtitle, PlayAlongCatalog.melodyBest(bests, melody.id),
                         onClick = { onMelody(melody) }, modifier = Modifier.width(width), locked = lock, onLocked = onLocked,
                     ) { MelodyTab(melody, Modifier.padding(horizontal = 18.dp, vertical = 16.dp).fillMaxSize()) }
                 }
@@ -345,6 +350,13 @@ fun melodyTitle(melody: MelodyTrack): String = stringResource(
         else -> Res.string.melody_twinkle
     },
 )
+
+/** The name of a melody speed, as the speed buttons show it. */
+internal fun speedLabel(speed: MelodySpeed) = when (speed) {
+    MelodySpeed.SLOW -> Res.string.melody_speed_slow
+    MelodySpeed.NORMAL -> Res.string.melody_speed_normal
+    MelodySpeed.FAST -> Res.string.melody_speed_fast
+}
 
 /** Whether the song [id] is still closed, and the message that says what opens it; null when open. */
 @Composable
