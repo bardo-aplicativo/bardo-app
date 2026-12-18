@@ -107,6 +107,16 @@ object SongPath {
         songs.firstOrNull { (bests[PlayAlongCatalog.trackSongId(it.track)] ?: 0) < XpRules.ONE_STAR_PERCENT }
 
     /**
+     * A song worth practising again (2026-12-18, spaced review as in game-like learning apps): of the songs
+     * with exactly one star (between 50% and 80%), the one with the lowest record, the earliest on the path
+     * on a tie. Null when no song has just one star. Never changes the BKT or what opens.
+     */
+    fun toReview(bests: Map<String, Int>): Song? = songs
+        .mapNotNull { song -> bests[PlayAlongCatalog.trackSongId(song.track)]?.let { song to it } }
+        .filter { (_, best) -> best >= XpRules.ONE_STAR_PERCENT && best < XpRules.TWO_STARS_PERCENT }
+        .minByOrNull { (_, best) -> best }?.first
+
+    /**
      * The chords [unit] brings in, the ones no earlier unit plays, in the order its songs first play them
      * (shown on the unit's banner since 2026-12-18). None for a unit still to come.
      */

@@ -85,4 +85,16 @@ class SongPathTest {
         assertEquals(setOf("E7", "A7", "D7", "G7", "B7"), SongPath.newChords(SongPath.Unit.SEVENTH).map { it.symbol }.toSet())
         assertTrue(SongPath.newChords(SongPath.Unit.BARRE).isEmpty())
     }
+
+    @Test
+    fun theSongToReviewIsTheWeakestWithOnlyOneStar() {
+        val key = { song: SongPath.Song -> PlayAlongCatalog.trackSongId(song.track) }
+        val (first, second, third) = SongPath.songs
+        kotlin.test.assertNull(SongPath.toReview(emptyMap()))
+        kotlin.test.assertNull(SongPath.toReview(mapOf(key(first) to 49)), "no star yet: that is the next song, not a review")
+        kotlin.test.assertNull(SongPath.toReview(mapOf(key(first) to 80)), "two stars need no review")
+        assertEquals(first, SongPath.toReview(mapOf(key(first) to 60)))
+        assertEquals(second, SongPath.toReview(mapOf(key(first) to 70, key(second) to 55, key(third) to 90)))
+        assertEquals(first, SongPath.toReview(mapOf(key(first) to 60, key(second) to 60)), "a tie goes to the earliest")
+    }
 }

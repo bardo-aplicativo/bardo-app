@@ -38,6 +38,7 @@ import app.bardo.ui.practice.TomHead
 import app.bardo.ui.practice.TomMood
 import app.bardo.ui.components.WindingPath
 import app.bardo.ui.components.BardoPrimaryButton
+import app.bardo.ui.components.BardoSecondaryButton
 import app.bardo.ui.components.isShortWindow
 import app.bardo.ui.components.greyedOut
 import app.bardo.ui.resources.*
@@ -109,6 +110,15 @@ fun ColumnScope.SongPathSection(bests: Map<String, Int>, onSong: (ChordTrack) ->
             onClick = { onSong(next.track) },
             modifier = Modifier.align(Alignment.CenterHorizontally).widthIn(max = 420.dp).fillMaxWidth(),
         )
+    }
+    // A song with just one star, to practise again for more (spaced review, 2026-12-18; SongPath.toReview).
+    SongPath.toReview(bests)?.let { review ->
+        BardoSecondaryButton(
+            text = stringResource(Res.string.song_path_review, stringResource(songTitleRes(review.id))),
+            onClick = { onSong(review.track) },
+            modifier = Modifier.align(Alignment.CenterHorizontally).widthIn(max = 420.dp).fillMaxWidth(),
+        )
+        Text(stringResource(Res.string.song_path_review_hint), style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
     }
     val played = { song: SongPath.Song -> bests[PlayAlongCatalog.trackSongId(song.track)] != null }
     val start = SongPath.nextToStart(played)?.takeIf { PlayAlongUnlocks.isOpen(bests, it.id) }
