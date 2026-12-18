@@ -1,5 +1,7 @@
 package app.bardo.tutoring.rhythm
 
+import app.bardo.tutoring.gamification.PracticeEvent
+import app.bardo.tutoring.gamification.XpRules
 import app.bardo.tutoring.lesson.PlayAlong
 
 /**
@@ -14,4 +16,21 @@ enum class MelodySpeed(val beatsPerMinute: Int) {
 
     /** [track] at this speed; the notes and their beats stay the same. */
     fun apply(track: MelodyTrack): MelodyTrack = track.copy(beatsPerMinute = beatsPerMinute)
+
+    companion object {
+        /**
+         * The speed the melody screen opens on (2026-12-18, the task grows with the student): [SLOW] until
+         * the melody [melodyId] has a star at any speed, then [NORMAL], and [FAST] once it has 3 stars at
+         * [NORMAL]. Records in [bests] by [PracticeEvent.melodySongId]. The student can still pick
+         * any speed; nothing here touches the BKT.
+         */
+        fun suggested(bests: Map<String, Int>, melodyId: String): MelodySpeed {
+            fun best(speed: MelodySpeed) = bests[PracticeEvent.melodySongId(melodyId, speed.beatsPerMinute)] ?: 0
+            return when {
+                best(NORMAL) >= 100 -> FAST
+                entries.any { best(it) >= XpRules.ONE_STAR_PERCENT } -> NORMAL
+                else -> SLOW
+            }
+        }
+    }
 }

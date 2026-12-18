@@ -93,6 +93,7 @@ import app.bardo.ui.practice.TomHead
 import app.bardo.ui.practice.MAX_CONTENT_WIDTH
 import app.bardo.ui.practice.TomBeside
 import app.bardo.ui.practice.TomMood
+import app.bardo.ui.practice.defaultBests
 import app.bardo.ui.practice.spokenNoteName
 import app.bardo.ui.resources.*
 import app.bardo.ui.audio.ListenButton
@@ -112,11 +113,13 @@ import kotlin.math.floor
  */
 @Composable
 fun MelodyRoute(track: MelodyTrack, onExit: () -> Unit, next: NextSong? = null) {
-    // The chosen speed makes a new pass with the melody at that tempo.
-    var speed by rememberSaveable { mutableStateOf(MelodySpeed.NORMAL) }
+    // The chosen speed makes a new pass with the melody at that tempo. It opens on the speed the
+    // Tutoring suggests from the records (2026-12-18).
+    val suggested = remember(track.id) { MelodySpeed.suggested(defaultBests(), track.id) }
+    var speed by rememberSaveable(track.id) { mutableStateOf(suggested) }
     val timed = remember(track, speed) { speed.apply(track) }
     val vm: MelodyViewModel = viewModel(key = "melody-${track.id}-${speed.name}", factory = MelodyViewModel.factory(timed))
-    MelodyRoute(timed, onExit, vm, speed, onSpeed = { speed = it }, next = next)
+    MelodyRoute(timed, onExit, vm, speed, onSpeed = { speed = it }, next = next, suggested = suggested)
 }
 
 @Composable
@@ -127,6 +130,7 @@ private fun MelodyRoute(
     speed: MelodySpeed,
     onSpeed: (MelodySpeed) -> Unit,
     next: NextSong?,
+    suggested: MelodySpeed,
 ) {
     LockToLandscape()
     val mic = rememberMicrophoneAccess(askAtOnce = false)
@@ -158,6 +162,7 @@ private fun MelodyRoute(
         next = next,
         speed = speed,
         onSpeed = onSpeed,
+        suggested = suggested,
         onTryAgain = vm::reset,
         onExit = onExit,
     )
@@ -184,6 +189,7 @@ fun MelodyScreen(
     next: NextSong? = null,
     speed: MelodySpeed? = null,
     onSpeed: (MelodySpeed) -> Unit = {},
+    suggested: MelodySpeed? = null,
 ) {
     val colors = MaterialTheme.colorScheme
     var now by remember { mutableStateOf<Double?>(null) }
@@ -299,7 +305,7 @@ fun MelodyScreen(
                         TomHead(TomMood.CALM, Modifier.size(80.dp))
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Text(stringResource(Res.string.melody_body, track.beatsPerMinute), style = MaterialTheme.typography.bodyLarge)
-                            speed?.let { SpeedChooser(it, onSpeed) }
+                            speed?.let { SpeedChooser(it, onSpeed, suggested) }
                             PlayAlongLegend()
                             if (hasKeyboard()) {
                                 Text(stringResource(Res.string.play_along_space_hint), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.inverseOnSurface)
@@ -363,7 +369,7 @@ private fun yellow() = ButtonDefaults.buttonColors(containerColor = MaterialThem
 
 /** "Velocidade": devagar, normal or rápido, as three toggle chips (each at least 48 dp tall). */
 @Composable
-private fun SpeedChooser(speed: MelodySpeed, onSpeed: (MelodySpeed) -> Unit) {
+private fun SpeedChooser(speed: MelodySpeed, onSpeed: (MelodySpeed) -> Unit, suggested: MelodySpeed? = null) {
     val colors = MaterialTheme.colorScheme
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(stringResource(Res.string.melody_speed), style = MaterialTheme.typography.titleSmall)
@@ -389,6 +395,20 @@ private fun SpeedChooser(speed: MelodySpeed, onSpeed: (MelodySpeed) -> Unit) {
                         .padding(horizontal = 16.dp),
                 )
             }
+        }
+        // Why the screen opened on this speed (2026-12-18): the Tutoring's suggestion, said in words.
+        suggested?.let {
+            Text(
+                stringResource(
+                    when (it) {
+                        MelodySpeed.SLOW -> Res.string.melody_speed_hint_slow
+                        MelodySpeed.NORMAL -> Res.string.melody_speed_hint_normal
+                        MelodySpeed.FAST -> Res.string.melody_speed_hint_fast
+                    },
+                ),
+                style = MaterialTheme.typography.bodyMedium,
+                color = colors.inverseOnSurface,
+            )
         }
     }
 }
