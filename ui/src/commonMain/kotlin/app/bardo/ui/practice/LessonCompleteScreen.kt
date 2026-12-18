@@ -45,6 +45,8 @@ import app.bardo.ui.resources.*
 import app.bardo.tutoring.MasteryLevel
 import app.bardo.tutoring.practice.ChordPracticeState
 import app.bardo.ui.components.AdaptivePanes
+import app.bardo.ui.components.isShortWindow
+import androidx.compose.foundation.layout.ColumnScope
 import app.bardo.ui.components.labelRes
 
 /**
@@ -73,53 +75,10 @@ fun LessonCompleteScreen(
     val jump = remember { Animatable(0.6f) }
     LaunchedEffect(Unit) { jump.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow)) }
 
-    Surface(Modifier.fillMaxSize(), color = colors.tertiary, contentColor = colors.onTertiary) {
-        AdaptivePanes(
-            modifier = Modifier.fillMaxSize().safeDrawingPadding().padding(20.dp),
-            start = {
-                Box(
-                    Modifier.fillMaxWidth().widthIn(max = 280.dp).aspectRatio(1f).align(Alignment.CenterHorizontally)
-                        .scale(jump.value).background(colors.tertiaryContainer, CircleShape),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Image(
-                        painterResource(if (summary.correctAttempt) Res.drawable.img_mascot_lute else Res.drawable.img_mascot_open_arms),
-                        contentDescription = null,
-                        modifier = Modifier.fillMaxSize().padding(24.dp),
-                    )
-                }
-            },
-            end = {
-                Text(
-                    stringResource(if (summary.correctAttempt) Res.string.lesson_complete_title else Res.string.lesson_complete_title_retry),
-                    style = MaterialTheme.typography.headlineLarge,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                summary.level?.let { MasteryGauge(it, chordSymbol, Modifier.align(Alignment.CenterHorizontally)) }
-                Text(
-                    stringResource(Res.string.practice_summary, summary.correctStrings, summary.totalStrings),
-                    style = MaterialTheme.typography.titleMedium,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                val lessonChord = LocalChordLesson.current.chord
-                val lessonChordName = chordName(lessonChord)
-                Text(
-                    stringResource(
-                        when {
-                            summary.correctAttempt && summary.level == MasteryLevel.MASTERED -> Res.string.lesson_complete_mastered
-                            summary.correctAttempt -> Res.string.practice_summary_correct
-                            else -> Res.string.practice_summary_wrong
-                        },
-                        lessonChord.symbol,
-                        lessonChordName,
-                    ),
-                    style = MaterialTheme.typography.bodyLarge,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                reward?.let { RewardCard(it, Modifier.align(Alignment.CenterHorizontally)) }
+    // Since 2026-12-18: on a phone lying down (short window), a smaller mascot and the buttons right under
+    // the title, so the next step shows without scrolling.
+    val short = isShortWindow()
+    val actions: @Composable ColumnScope.() -> Unit = {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally)) {
                     if (onContinue == null) {
                         val ringFocus1 = rememberButtonFocus(MaterialTheme.colorScheme.secondary)
@@ -158,6 +117,56 @@ fun LessonCompleteScreen(
                         Text(stringResource(Res.string.lesson_complete_back_to_trail), color = colors.inverseOnSurface)
                     }
                 }
+    }
+    Surface(Modifier.fillMaxSize(), color = colors.tertiary, contentColor = colors.onTertiary) {
+        AdaptivePanes(
+            modifier = Modifier.fillMaxSize().safeDrawingPadding().padding(20.dp),
+            start = {
+                Box(
+                    Modifier.fillMaxWidth().widthIn(max = if (short) 150.dp else 280.dp).aspectRatio(1f).align(Alignment.CenterHorizontally)
+                        .scale(jump.value).background(colors.tertiaryContainer, CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Image(
+                        painterResource(if (summary.correctAttempt) Res.drawable.img_mascot_lute else Res.drawable.img_mascot_open_arms),
+                        contentDescription = null,
+                        modifier = Modifier.fillMaxSize().padding(24.dp),
+                    )
+                }
+            },
+            end = {
+                Text(
+                    stringResource(if (summary.correctAttempt) Res.string.lesson_complete_title else Res.string.lesson_complete_title_retry),
+                    style = MaterialTheme.typography.headlineLarge,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                if (short) actions()
+                summary.level?.let { MasteryGauge(it, chordSymbol, Modifier.align(Alignment.CenterHorizontally)) }
+                Text(
+                    stringResource(Res.string.practice_summary, summary.correctStrings, summary.totalStrings),
+                    style = MaterialTheme.typography.titleMedium,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                val lessonChord = LocalChordLesson.current.chord
+                val lessonChordName = chordName(lessonChord)
+                Text(
+                    stringResource(
+                        when {
+                            summary.correctAttempt && summary.level == MasteryLevel.MASTERED -> Res.string.lesson_complete_mastered
+                            summary.correctAttempt -> Res.string.practice_summary_correct
+                            else -> Res.string.practice_summary_wrong
+                        },
+                        lessonChord.symbol,
+                        lessonChordName,
+                    ),
+                    style = MaterialTheme.typography.bodyLarge,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                reward?.let { RewardCard(it, Modifier.align(Alignment.CenterHorizontally)) }
+                if (!short) actions()
             },
         )
     }

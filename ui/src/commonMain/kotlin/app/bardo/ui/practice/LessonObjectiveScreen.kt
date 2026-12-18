@@ -2,6 +2,7 @@ package app.bardo.ui.practice
 
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
@@ -25,11 +26,15 @@ import app.bardo.ui.resources.*
 import app.bardo.ui.components.AdaptivePanes
 import app.bardo.ui.components.BackArrowButton
 import app.bardo.ui.components.BardoPrimaryButton
+import app.bardo.ui.components.isShortWindow
 
 /** Stage 1 of the guided lesson: what the student will do in this lesson. */
 @Composable
 fun LessonObjectiveScreen(onStart: () -> Unit, onExit: () -> Unit) {
     val colors = MaterialTheme.colorScheme
+    // Since 2026-12-18: on a phone lying down (short window), smaller figures and "Começar a aula" under
+    // "Ouvir o acorde", so the next step shows without scrolling.
+    val short = isShortWindow()
     Surface(Modifier.fillMaxSize(), color = colors.tertiary, contentColor = colors.onTertiary) {
         AdaptivePanes(
             modifier = Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp),
@@ -43,19 +48,33 @@ fun LessonObjectiveScreen(onStart: () -> Unit, onExit: () -> Unit) {
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(20.dp),
                 ) {
-                    TomHead(TomMood.HAPPY, Modifier.size(140.dp))
+                    TomHead(TomMood.HAPPY, Modifier.size(if (short) 88.dp else 140.dp))
                     Box(
                         Modifier.background(colors.surface, RoundedCornerShape(20.dp)).padding(horizontal = 16.dp, vertical = 12.dp),
                         contentAlignment = Alignment.Center,
-                    ) { ChordBox(chord, Modifier.size(width = 100.dp, height = 109.dp)) }
+                    ) { ChordBox(chord, if (short) Modifier.size(width = 72.dp, height = 78.dp) else Modifier.size(width = 100.dp, height = 109.dp)) }
                 }
-                ListenChordChip(
-                    chord,
-                    label = stringResource(Res.string.guided_fingers_listen),
-                    container = colors.tertiaryContainer,
-                    ink = colors.onTertiaryContainer,
-                    modifier = Modifier.align(Alignment.CenterHorizontally),
-                )
+                val listen = @Composable { modifier: Modifier ->
+                    ListenChordChip(
+                        chord,
+                        label = stringResource(Res.string.guided_fingers_listen),
+                        container = colors.tertiaryContainer,
+                        ink = colors.onTertiaryContainer,
+                        modifier = modifier,
+                    )
+                }
+                if (short) {
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        listen(Modifier)
+                        BardoPrimaryButton(text = stringResource(Res.string.guided_objective_start), onClick = onStart, modifier = Modifier.weight(1f))
+                    }
+                } else {
+                    listen(Modifier.align(Alignment.CenterHorizontally))
+                }
             },
             end = {
                 // Since 2026-12-18 (ISO 9241-110, self-descriptiveness): where this lesson sits on its card.
@@ -78,7 +97,7 @@ fun LessonObjectiveScreen(onStart: () -> Unit, onExit: () -> Unit) {
                     stringResource(Res.string.guided_objective_item_strings),
                     stringResource(Res.string.guided_objective_item_play_along),
                 ).forEach { BulletText(it) }
-                BardoPrimaryButton(text = stringResource(Res.string.guided_objective_start), onClick = onStart)
+                if (!short) BardoPrimaryButton(text = stringResource(Res.string.guided_objective_start), onClick = onStart)
             },
         )
     }

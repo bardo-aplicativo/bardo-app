@@ -26,6 +26,7 @@ import app.bardo.tutoring.lesson.ChordDemo
 import app.bardo.tutoring.lesson.StepPlayback
 import app.bardo.tutoring.practice.PracticeStringState
 import app.bardo.ui.components.AdaptivePanes
+import app.bardo.ui.components.isShortWindow
 import app.bardo.ui.components.BardoPrimaryButton
 import app.bardo.domain.GuitarString
 import app.bardo.ui.audio.GuitarSamples
@@ -104,7 +105,7 @@ fun FingerPlacementContent(
                     listening = false,
                     volume = 0f,
                     description = stringResource(Res.string.guided_fingers_neck_description, chordName(LocalChordLesson.current.chord), fingerInstruction(strings)),
-                    modifier = Modifier.fillMaxWidth().height(150.dp),
+                    modifier = Modifier.fillMaxWidth().height(if (isShortWindow()) 84.dp else 150.dp),
                     fingersShown = if (index < 0) emptySet() else ChordDemo.fingersDown(steps, index),
                     pluckKey = if (step is ChordDemo.Step.PlayString) index + 1 else 0,
                     plucked = (step as? ChordDemo.Step.PlayString)?.let { setOf(it.index) } ?: emptySet(),
