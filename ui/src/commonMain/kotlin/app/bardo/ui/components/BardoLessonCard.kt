@@ -2,6 +2,8 @@ package app.bardo.ui.components
 
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -18,6 +20,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -50,10 +53,13 @@ fun BardoLessonCard(
 ) {
     val colors = MaterialTheme.colorScheme
     val press = remember { MutableInteractionSource() }
+    // A thick yellow ring while the keyboard is on the card (WCAG 2.4.7, focus visible).
+    val focused by press.collectIsFocusedAsState()
     Column(
         modifier
             .height(if (compact) COMPACT_CARD_HEIGHT else CARD_HEIGHT)
             .pressScale(press)
+            .then(if (focused) Modifier.border(FOCUS_RING, colors.secondary, RoundedCornerShape(32.dp)) else Modifier)
             .clip(RoundedCornerShape(32.dp))
             .background(colors.tertiaryContainer)
             .clickable(interactionSource = press, indication = LocalIndication.current, onClickLabel = clickLabel, role = Role.Button, onClick = onClick)
@@ -94,3 +100,5 @@ private val PICTURE_HEIGHT = 131.dp
 private val COMPACT_CARD_HEIGHT = 232.dp
 private val COMPACT_PICTURE_HEIGHT = 92.dp
 private const val LONG_TITLE = 14
+
+private val FOCUS_RING = 4.dp
