@@ -19,6 +19,17 @@ enum class MelodySpeed(val beatsPerMinute: Int) {
 
     companion object {
         /**
+         * The speed to try next, right after a pass at [current] that earned [stars] (2026-12-18), the same
+         * steps as [suggested]: from [SLOW] to [NORMAL] with 1 star, from [NORMAL] to [FAST] with 3. Null
+         * when the pass does not call for a faster speed.
+         */
+        fun stepUp(current: MelodySpeed, stars: Int): MelodySpeed? = when {
+            current == SLOW && stars >= 1 -> NORMAL
+            current == NORMAL && stars >= 3 -> FAST
+            else -> null
+        }
+
+        /**
          * The speed the melody screen opens on (2026-12-18, the task grows with the student): [SLOW] until
          * the melody [melodyId] has a star at any speed, then [NORMAL], and [FAST] once it has 3 stars at
          * [NORMAL]. Records in [bests] by [PracticeEvent.melodySongId]. The student can still pick

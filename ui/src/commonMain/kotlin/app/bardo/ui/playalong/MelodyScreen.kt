@@ -93,6 +93,7 @@ import app.bardo.ui.practice.TomHead
 import app.bardo.ui.practice.MAX_CONTENT_WIDTH
 import app.bardo.ui.practice.TomBeside
 import app.bardo.ui.practice.TomMood
+import app.bardo.ui.practice.SpeedUp
 import app.bardo.ui.practice.defaultBests
 import app.bardo.ui.practice.spokenNoteName
 import app.bardo.ui.resources.*
@@ -265,7 +266,11 @@ fun MelodyScreen(
                                 )
                             }
                             reward?.let { RewardCard(it) }
-                            PassEndButtons(onTryAgain, onExit, next)
+                            val faster = speed?.let { current -> reward?.stars?.let { MelodySpeed.stepUp(current, it) } }
+                            val fasterLabel = faster?.let {
+                                stringResource(if (it == MelodySpeed.FAST) Res.string.melody_speed_up_fast else Res.string.melody_speed_up_normal)
+                            }
+                            PassEndButtons(onTryAgain, onExit, next, faster?.let { SpeedUp(fasterLabel.orEmpty()) { onSpeed(it) } })
                         }
                     }
                     state.phase == TimedStrumState.Phase.PLAYING -> {

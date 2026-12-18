@@ -441,6 +441,8 @@
     <string name="melody_speed_slow">Devagar</string>
     <string name="melody_speed_normal">Normal</string>
     <string name="melody_speed_fast">Rápido</string>
+    <string name="melody_speed_up_normal">Subir para o Normal</string>
+    <string name="melody_speed_up_fast">Subir para o Rápido</string>
     <string name="melody_speed_hint_slow">Dica do Tom: comece no Devagar até a primeira estrela.</string>
     <string name="melody_speed_hint_normal">Dica do Tom: você já tem estrela, tente no Normal.</string>
     <string name="melody_speed_hint_fast">Dica do Tom: 3 estrelas no Normal! Que tal o Rápido?</string>

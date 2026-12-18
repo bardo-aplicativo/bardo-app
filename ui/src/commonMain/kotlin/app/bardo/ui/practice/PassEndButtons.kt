@@ -40,7 +40,7 @@ import org.jetbrains.compose.resources.stringResource
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun PassEndButtons(onTryAgain: () -> Unit, onDone: () -> Unit, next: NextSong?) {
+internal fun PassEndButtons(onTryAgain: () -> Unit, onDone: () -> Unit, next: NextSong?, speedUp: SpeedUp? = null) {
     val colors = MaterialTheme.colorScheme
     // Read once here, where they stay composed: on the web, a label read only by a button that leaves
     // (the main button turns from "Voltar à lista" into "Próxima música") came back empty.
@@ -90,6 +90,13 @@ internal fun PassEndButtons(onTryAgain: () -> Unit, onDone: () -> Unit, next: Ne
             }
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            // A melody pass that earned enough stars invites a faster speed (2026-12-18, MelodySpeed.stepUp).
+            speedUp?.let {
+                Button(
+                    onClick = it.onClick,
+                    colors = ButtonDefaults.buttonColors(containerColor = colors.primary, contentColor = colors.onPrimary),
+                ) { Text(it.label) }
+            }
             Button(
                 onClick = onTryAgain,
                 colors = ButtonDefaults.buttonColors(containerColor = colors.tertiaryContainer, contentColor = colors.inverseOnSurface),
@@ -116,3 +123,6 @@ private fun UnitDoneBanner(unit: String) {
 
 private const val UNLOCK_READS = 10
 private const val UNLOCK_READ_GAP_MS = 300L
+
+/** "Tentar no Normal": the label and what it does, for the melody's end of pass. */
+internal class SpeedUp(val label: String, val onClick: () -> Unit)

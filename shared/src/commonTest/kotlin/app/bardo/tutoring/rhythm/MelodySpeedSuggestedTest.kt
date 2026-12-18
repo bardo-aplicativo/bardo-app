@@ -17,4 +17,13 @@ class MelodySpeedSuggestedTest {
     fun looksOnlyAtThatMelody() {
         assertEquals(MelodySpeed.SLOW, MelodySpeed.suggested(mapOf("melody-ode_to_joy-60" to 100), "twinkle"))
     }
+
+    @Test
+    fun stepsUpAfterAPassThatEarnedEnoughStars() {
+        assertEquals(MelodySpeed.NORMAL, MelodySpeed.stepUp(MelodySpeed.SLOW, 1))
+        assertEquals(null, MelodySpeed.stepUp(MelodySpeed.SLOW, 0))
+        assertEquals(null, MelodySpeed.stepUp(MelodySpeed.NORMAL, 2))
+        assertEquals(MelodySpeed.FAST, MelodySpeed.stepUp(MelodySpeed.NORMAL, 3))
+        assertEquals(null, MelodySpeed.stepUp(MelodySpeed.FAST, 3))
+    }
 }
