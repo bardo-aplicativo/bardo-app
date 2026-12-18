@@ -1,6 +1,7 @@
 package app.bardo.ui.practice
 
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -97,7 +98,7 @@ fun LessonObjectiveScreen(onStart: () -> Unit, onExit: () -> Unit) {
                     stringResource(Res.string.guided_objective_item_strings),
                     stringResource(Res.string.guided_objective_item_play_along),
                 ).forEach { BulletText(it) }
-                if (!short) BardoPrimaryButton(text = stringResource(Res.string.guided_objective_start), onClick = onStart)
+                if (!short) BardoPrimaryButton(text = stringResource(Res.string.guided_objective_start), onClick = onStart, modifier = Modifier.widthIn(max = MAX_BUTTON_WIDTH))
             },
         )
     }
@@ -124,3 +125,6 @@ internal fun BulletText(text: String) {
         Text(text, style = MaterialTheme.typography.bodyLarge)
     }
 }
+
+/** On a computer or tablet the main button stops growing here, instead of stretching across the column (2026-12-18). */
+private val MAX_BUTTON_WIDTH = 420.dp

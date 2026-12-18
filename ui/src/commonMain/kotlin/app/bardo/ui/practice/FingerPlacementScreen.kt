@@ -6,6 +6,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -149,8 +150,11 @@ fun FingerPlacementContent(
                 )
                 // The whole chord, strummed, to hear what the student is about to play.
                 listen?.invoke()
-                BardoPrimaryButton(text = stringResource(Res.string.guided_fingers_ready), onClick = onDone)
+                BardoPrimaryButton(text = stringResource(Res.string.guided_fingers_ready), onClick = onDone, modifier = Modifier.widthIn(max = MAX_BUTTON_WIDTH))
             },
         )
     }
 }
+
+/** On a computer or tablet the main button stops growing here, instead of stretching across the column (2026-12-18). */
+private val MAX_BUTTON_WIDTH = 420.dp
