@@ -1,6 +1,6 @@
 package app.bardo.tutoring.lesson
 
-import app.bardo.tutoring.lesson.PlayAlongCatalog.MelodyCheer
+import app.bardo.tutoring.lesson.PlayAlongCatalog.ListCheer
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -10,21 +10,36 @@ class MelodyCheerTest {
 
     @Test
     fun startsWithTheFirstMelody() {
-        assertEquals(MelodyCheer.Start(twinkle), PlayAlongCatalog.melodyCheer(emptyMap()))
+        assertEquals(ListCheer.Start(twinkle), PlayAlongCatalog.melodyCheer(emptyMap()))
     }
 
     @Test
     fun pointsToTheFirstMelodyWithoutAStarAtAnySpeed() {
-        assertEquals(MelodyCheer.EarnStar(twinkle), PlayAlongCatalog.melodyCheer(mapOf("melody-twinkle-60" to 30)))
+        assertEquals(ListCheer.EarnStar(twinkle), PlayAlongCatalog.melodyCheer(mapOf("melody-twinkle-60" to 30)))
         val twinkleStarred = mapOf("melody-twinkle-60" to 30, "melody-twinkle-45" to 70)
-        assertEquals(MelodyCheer.EarnStar(ode), PlayAlongCatalog.melodyCheer(twinkleStarred))
+        assertEquals(ListCheer.EarnStar(ode), PlayAlongCatalog.melodyCheer(twinkleStarred))
     }
 
     @Test
     fun thenAsksForThreeStarsThenCelebrates() {
         val both = mapOf("melody-twinkle-45" to 100, "melody-ode_to_joy-60" to 80)
-        assertEquals(MelodyCheer.GoForThree(ode), PlayAlongCatalog.melodyCheer(both))
+        assertEquals(ListCheer.GoForThree(ode), PlayAlongCatalog.melodyCheer(both))
         val all = mapOf("melody-twinkle-45" to 100, "melody-ode_to_joy-80" to 100)
-        assertEquals(MelodyCheer.AllDone, PlayAlongCatalog.melodyCheer(all))
+        assertEquals(ListCheer.AllDone, PlayAlongCatalog.melodyCheer(all))
+    }
+
+    @Test
+    fun chordTracksFollowTheSameSteps() {
+        val tracks = PlayAlongCatalog.chordTracks
+        // Locked until the song before the first track has a star.
+        assertEquals(ListCheer.Locked(tracks[0]), PlayAlongCatalog.trackCheer(emptyMap()))
+        val before = PlayAlongUnlocks.opensAfter(tracks[0].id)!!
+        val open = mapOf(when (before) {
+            is PlayAlongSong.Melody -> "melody-${before.track.id}-60"
+            is PlayAlongSong.Chords -> PlayAlongCatalog.trackSongId(before.track)
+        } to 100)
+        assertEquals(ListCheer.Start(tracks[0]), PlayAlongCatalog.trackCheer(open))
+        val first = open + (PlayAlongCatalog.trackSongId(tracks[0]) to 60)
+        assertEquals(ListCheer.EarnStar(tracks[1]), PlayAlongCatalog.trackCheer(first))
     }
 }

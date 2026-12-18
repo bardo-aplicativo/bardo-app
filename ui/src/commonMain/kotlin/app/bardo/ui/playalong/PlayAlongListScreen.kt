@@ -139,12 +139,14 @@ fun PlayAlongListScreen(
             val melodyCheer = PlayAlongCatalog.melodyCheer(bests)
             TomSpeech(
                 when (melodyCheer) {
-                    is PlayAlongCatalog.MelodyCheer.Start -> stringResource(Res.string.play_along_melody_cheer_start, melodyTitle(melodyCheer.melody))
-                    is PlayAlongCatalog.MelodyCheer.EarnStar -> stringResource(Res.string.play_along_melody_cheer_star, melodyTitle(melodyCheer.melody))
-                    is PlayAlongCatalog.MelodyCheer.GoForThree -> stringResource(Res.string.play_along_melody_cheer_three, melodyTitle(melodyCheer.melody))
-                    PlayAlongCatalog.MelodyCheer.AllDone -> stringResource(Res.string.play_along_melody_cheer_all)
+                    is PlayAlongCatalog.ListCheer.Start -> stringResource(Res.string.play_along_melody_cheer_start, melodyTitle(melodyCheer.item))
+                    is PlayAlongCatalog.ListCheer.EarnStar -> stringResource(Res.string.play_along_melody_cheer_star, melodyTitle(melodyCheer.item))
+                    is PlayAlongCatalog.ListCheer.GoForThree -> stringResource(Res.string.play_along_melody_cheer_three, melodyTitle(melodyCheer.item))
+                    is PlayAlongCatalog.ListCheer.Locked -> PlayAlongUnlocks.opensAfter(melodyCheer.item.id)
+                        ?.let { stringResource(Res.string.play_along_tracks_cheer_locked, songTitle(it)) }.orEmpty()
+                    PlayAlongCatalog.ListCheer.AllDone -> stringResource(Res.string.play_along_melody_cheer_all)
                 },
-                if (melodyCheer == PlayAlongCatalog.MelodyCheer.AllDone) TomMood.HAPPY else TomMood.CALM,
+                if (melodyCheer == PlayAlongCatalog.ListCheer.AllDone) TomMood.HAPPY else TomMood.CALM,
                 Modifier.align(Alignment.CenterHorizontally),
             )
             CardGrid(PlayAlongCatalog.melodies.size) { width ->
@@ -200,6 +202,20 @@ fun PlayAlongListScreen(
                 }
             }
             SectionTitle(stringResource(Res.string.play_along_chords_section), anchor(Section.TRACKS))
+            // The Tom points to the next chord-changing track (2026-12-18).
+            val trackCheer = PlayAlongCatalog.trackCheer(bests)
+            TomSpeech(
+                when (trackCheer) {
+                    is PlayAlongCatalog.ListCheer.Start -> stringResource(Res.string.play_along_tracks_cheer_start, trackCheer.item.chords.map { chordName(it) }.joinToString(" e "))
+                    is PlayAlongCatalog.ListCheer.EarnStar -> stringResource(Res.string.play_along_tracks_cheer_star, trackCheer.item.chords.joinToString(" · ") { it.symbol })
+                    is PlayAlongCatalog.ListCheer.GoForThree -> stringResource(Res.string.play_along_tracks_cheer_three, trackCheer.item.chords.joinToString(" · ") { it.symbol })
+                    is PlayAlongCatalog.ListCheer.Locked -> PlayAlongUnlocks.opensAfter(trackCheer.item.id)
+                        ?.let { stringResource(Res.string.play_along_tracks_cheer_locked, songTitle(it)) }.orEmpty()
+                    PlayAlongCatalog.ListCheer.AllDone -> stringResource(Res.string.play_along_tracks_cheer_all)
+                },
+                if (trackCheer == PlayAlongCatalog.ListCheer.AllDone) TomMood.HAPPY else TomMood.CALM,
+                Modifier.align(Alignment.CenterHorizontally),
+            )
             CardGrid(PlayAlongCatalog.chordTracks.size) { width ->
                 PlayAlongCatalog.chordTracks.forEach { track ->
                     val chords = track.chords

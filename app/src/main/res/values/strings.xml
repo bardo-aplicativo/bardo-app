@@ -379,6 +379,11 @@
     <string name="play_along_melody_cheer_start">Comece por “%1$s” no Devagar: dá tempo de achar cada casa.</string>
     <string name="play_along_melody_cheer_star">Vamos ganhar a primeira estrela em “%1$s”? Se as notas escaparem, use o Devagar.</string>
     <string name="play_along_melody_cheer_three">Agora busque as 3 estrelas em “%1$s”: todas as notas certas e no tempo!</string>
+    <string name="play_along_tracks_cheer_start">Hora de trocar de acorde no tempo! Comece com %1$s. Dica: prepare a mão no último tempo.</string>
+    <string name="play_along_tracks_cheer_star">Próxima troca: %1$s. Olhe o “Próximo acorde” e mude a mão antes da batida.</string>
+    <string name="play_along_tracks_cheer_three">Todas as trocas têm estrela! Agora busque 3 estrelas em %1$s.</string>
+    <string name="play_along_tracks_cheer_locked">Estas músicas abrem aos poucos: primeiro, ganhe 1 estrela em “%1$s”.</string>
+    <string name="play_along_tracks_cheer_all">3 estrelas em todas as trocas! Você troca de acorde como gente grande.</string>
     <string name="play_along_melody_cheer_all">3 estrelas em todas as melodias! Que ouvido!</string>
     <string name="play_along_melody_subtitle">Uma nota de cada vez, nas cordas 5, 4 e 3</string>
     <string name="melody_twinkle">Brilha, brilha, estrelinha</string>

@@ -95,29 +95,44 @@ object PlayAlongCatalog {
     fun melodyBest(bests: Map<String, Int>, melodyId: String): Int? =
         bests.filterKeys { it.startsWith("melody-$melodyId-") }.values.maxOrNull()
 
-    /** What the Tom says above the melodies (2026-12-18): the next melody to work on, and how. */
-    sealed interface MelodyCheer {
-        /** No melody played yet: start with [melody], at the slow speed. */
-        data class Start(val melody: MelodyTrack) : MelodyCheer
+    /**
+     * What the Tom says above a list of songs (2026-12-18, the melodies and the chord-changing tracks):
+     * the next song to work on, and how.
+     */
+    sealed interface ListCheer<out T> {
+        /** Nothing in the list played yet: start with [item]. */
+        data class Start<T>(val item: T) : ListCheer<T>
 
-        /** [melody] is the first melody still without a star. */
-        data class EarnStar(val melody: MelodyTrack) : MelodyCheer
+        /** [item] is the first song still without a star. */
+        data class EarnStar<T>(val item: T) : ListCheer<T>
 
-        /** Every melody has a star; [melody] is the first still short of 3. */
-        data class GoForThree(val melody: MelodyTrack) : MelodyCheer
+        /** Every song has a star; [item] is the first still short of 3. */
+        data class GoForThree<T>(val item: T) : ListCheer<T>
 
-        /** Every melody has 3 stars. */
-        data object AllDone : MelodyCheer
+        /** The song to work on, [item], is still locked (scaffolding, [PlayAlongUnlocks]). */
+        data class Locked<T>(val item: T) : ListCheer<T>
+
+        /** Every song has 3 stars. */
+        data object AllDone : ListCheer<Nothing>
+    }
+
+    /**
+     * The cheer for [items], in list order, with the record of each from [best] (null: never played);
+     * [Locked] when the song to start or to star is not open yet ([isOpen]).
+     */
+    fun <T> cheerFor(items: List<T>, best: (T) -> Int?, isOpen: (T) -> Boolean = { true }): ListCheer<T> {
+        items.firstOrNull { (best(it) ?: 0) < XpRules.ONE_STAR_PERCENT }?.takeUnless(isOpen)?.let { return ListCheer.Locked(it) }
+        if (items.none { best(it) != null }) return ListCheer.Start(items.first())
+        items.firstOrNull { (best(it) ?: 0) < XpRules.ONE_STAR_PERCENT }?.let { return ListCheer.EarnStar(it) }
+        items.firstOrNull { (best(it) ?: 0) < 100 }?.let { return ListCheer.GoForThree(it) }
+        return ListCheer.AllDone
     }
 
     /** The Tom's line above the melodies, from the records in [bests] (any speed). Never changes what opens. */
-    fun melodyCheer(bests: Map<String, Int>): MelodyCheer {
-        val best = { m: MelodyTrack -> melodyBest(bests, m.id) }
-        if (melodies.none { best(it) != null }) return MelodyCheer.Start(melodies.first())
-        melodies.firstOrNull { (best(it) ?: 0) < XpRules.ONE_STAR_PERCENT }?.let { return MelodyCheer.EarnStar(it) }
-        melodies.firstOrNull { (best(it) ?: 0) < 100 }?.let { return MelodyCheer.GoForThree(it) }
-        return MelodyCheer.AllDone
-    }
+    fun melodyCheer(bests: Map<String, Int>): ListCheer<MelodyTrack> = cheerFor(melodies, { melodyBest(bests, it.id) }, { PlayAlongUnlocks.isOpen(bests, it.id) })
+
+    /** The Tom's line above the chord-changing tracks, from the records in [bests]. Never changes what opens. */
+    fun trackCheer(bests: Map<String, Int>): ListCheer<ChordTrack> = cheerFor(chordTracks, { bests[trackSongId(it)] }, { PlayAlongUnlocks.isOpen(bests, it.id) })
 
     /** Every song of the play-along list, melodies, songs of the path and chord tracks (the total on the Home card). */
     val songCount: Int get() = melodies.size + pathSongs.size + chordTracks.size
