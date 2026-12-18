@@ -201,6 +201,8 @@ fun TimedStrumScreen(
                 short && state.phase == TimedStrumState.Phase.READY -> 110.dp
                 narrow && state.phase == TimedStrumState.Phase.READY -> 150.dp
                 state.phase == TimedStrumState.Phase.READY -> (maxHeight * 0.3f).coerceIn(150.dp, 280.dp)
+                // On a computer or tablet the lane grows during the pass, so the chords are easier to read from the guitar (2026-12-18).
+                maxWidth >= WIDE_LANE_WIDTH -> (maxHeight * 0.5f).coerceIn(280.dp, 400.dp)
                 else -> (maxHeight * 0.45f).coerceIn(150.dp, 280.dp)
             }
             Column(
@@ -477,3 +479,6 @@ private val NARROW_SCREEN = 420.dp
 
 /** The widest the explanation before a pass gets, for lines of about 80 characters. */
 private val READABLE_WIDTH = 640.dp
+
+/** From this width on (a computer or a tablet lying down), the lane is taller during the pass (2026-12-18). */
+private val WIDE_LANE_WIDTH = 760.dp
