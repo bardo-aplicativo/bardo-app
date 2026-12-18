@@ -86,6 +86,7 @@ fun EarQuizScreen(onExit: () -> Unit) {
     var game by remember { mutableIntStateOf(0) }
     val rounds = remember(game) { EarQuiz.rounds() }
     val results = remember(game) { mutableStateListOf<BeatResult>() }
+    val mixes = remember(game) { mutableStateListOf<EarQuiz.Mix>() }
     var index by remember(game) { mutableIntStateOf(0) }
     var chosen by remember(game, index) { mutableStateOf<Chord?>(null) }
     val player = rememberSoundPlayer()
@@ -123,7 +124,7 @@ fun EarQuizScreen(onExit: () -> Unit) {
             }
             PlayAlongProgress(results.size / rounds.size.toFloat(), stringResource(Res.string.ear_quiz_round, minOf(index + 1, rounds.size), rounds.size))
             if (round == null) {
-                Summary(results, onPlayAgain = { game++ }, onExit = onExit)
+                Summary(results, EarQuiz.mostConfused(mixes), onListen = { player.play(ReferenceTrack.chord(it)) }, onPlayAgain = { game++ }, onExit = onExit)
             } else {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                     val mood = when {
@@ -155,6 +156,7 @@ fun EarQuizScreen(onExit: () -> Unit) {
                         OptionCard(option, state, enabled = chosen == null) {
                             chosen = option
                             results += if (option.id == round.answer.id) BeatResult.RIGHT else BeatResult.WRONG_CHORD
+                            if (option.id != round.answer.id) mixes += EarQuiz.Mix(played = round.answer, picked = option)
                         }
                     }
                 }
@@ -232,7 +234,13 @@ private fun AnswerStrip(right: Boolean, answer: String, onContinue: () -> Unit) 
 }
 
 @Composable
-private fun Summary(results: List<BeatResult>, onPlayAgain: () -> Unit, onExit: () -> Unit) {
+private fun Summary(
+    results: List<BeatResult>,
+    confused: EarQuiz.Mix?,
+    onListen: (Chord) -> Unit,
+    onPlayAgain: () -> Unit,
+    onExit: () -> Unit,
+) {
     val colors = MaterialTheme.colorScheme
     val right = results.count { it == BeatResult.RIGHT }
     val passed = EarQuiz.passed(right, results.size)
@@ -242,12 +250,52 @@ private fun Summary(results: List<BeatResult>, onPlayAgain: () -> Unit, onExit: 
             Text(stringResource(if (passed) Res.string.lesson_complete_title else Res.string.lesson_complete_title_retry), style = MaterialTheme.typography.headlineMedium)
             Text(stringResource(Res.string.ear_quiz_summary, right, results.size), style = MaterialTheme.typography.titleMedium)
             PassStatTiles(results, xp = null)
+            confused?.let { CompareChords(it, onListen) }
             Text(stringResource(Res.string.ear_quiz_not_in_bkt), style = MaterialTheme.typography.bodyMedium, color = colors.inverseOnSurface)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(onClick = onPlayAgain, colors = ButtonDefaults.buttonColors(containerColor = colors.secondary, contentColor = colors.onSecondary)) {
                     Text(stringResource(Res.string.ear_quiz_play_again))
                 }
                 OutlinedButton(onClick = onExit) { Text(stringResource(Res.string.play_along_back_to_list), color = colors.onTertiary) }
+            }
+        }
+    }
+}
+
+/**
+ * The mix-up of the quiz, to hear the two chords side by side (2026-12-18, [EarQuiz.mostConfused]):
+ * comparing them is how the ear learns the difference.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun CompareChords(mix: EarQuiz.Mix, onListen: (Chord) -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Column(
+        Modifier.clip(RoundedCornerShape(20.dp)).background(colors.surface).padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Text(
+            stringResource(Res.string.ear_quiz_confused, chordName(mix.played), chordName(mix.picked)),
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+            color = colors.onSurface,
+        )
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf(mix.played, mix.picked).forEach { chord ->
+                // The screen reader hears the full name ("Ouvir Lá menor"), the screen shows the symbol.
+                val spoken = stringResource(Res.string.ear_quiz_listen_chord, chordName(chord))
+                OutlinedButton(onClick = { onListen(chord) }, modifier = Modifier.clearAndSetSemantics {
+                    contentDescription = spoken
+                    role = Role.Button
+                    onClick { onListen(chord); true }
+                }) {
+                    ChordBox(chord, Modifier.size(width = 32.dp, height = 36.dp))
+                    Text(
+                        stringResource(Res.string.ear_quiz_listen_chord, chord.symbol),
+                        color = colors.onSurface,
+                        modifier = Modifier.padding(start = 8.dp),
+                    )
+                }
             }
         }
     }

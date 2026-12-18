@@ -40,4 +40,17 @@ object EarQuiz {
     }
 
     fun passed(right: Int, rounds: Int = ROUNDS): Boolean = right >= MIN_RIGHT * rounds / ROUNDS
+
+    /** A wrong answer: the chord that played and the chart the student picked. */
+    data class Mix(val played: Chord, val picked: Chord)
+
+    /**
+     * The mix-up to hear again at the end (2026-12-18): the pair of chords confused most often, in either
+     * order, and the first one of the quiz on a tie. Null with no wrong answer.
+     */
+    fun mostConfused(mixes: List<Mix>): Mix? {
+        fun key(mix: Mix) = setOf(mix.played.id, mix.picked.id)
+        val counts = mixes.groupingBy { key(it) }.eachCount()
+        return mixes.maxByOrNull { counts.getValue(key(it)) * (mixes.size + 1) - mixes.indexOf(it) }
+    }
 }
