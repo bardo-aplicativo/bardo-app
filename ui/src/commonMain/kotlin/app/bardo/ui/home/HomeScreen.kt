@@ -65,6 +65,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import org.jetbrains.compose.resources.getString
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -652,8 +654,11 @@ private fun LessonCard(card: HomeLessonCard, onOpen: (() -> Unit)?, greyed: Bool
                 modifier = Modifier.offset(y = (-3).dp),
             )
             card.nextSongId?.let { SongPath.byId(it) }?.let { next ->
+                val title = pathSongTitle(next.track) ?: ""
+                // getString, not stringResource: on the web the line kept "Próxima: " empty when the title arrived later (2026-12-18).
+                val line by produceState("", title) { value = if (title.isEmpty()) "" else getString(Res.string.home_next_song, title) }
                 Text(
-                    text = stringResource(Res.string.home_next_song, pathSongTitle(next.track) ?: ""),
+                    text = line,
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onTertiaryContainer,
                     maxLines = 1,

@@ -29,6 +29,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import org.jetbrains.compose.resources.getString
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -61,7 +64,12 @@ import org.jetbrains.compose.resources.stringResource
 
 /** The name of a song of the path ("Ciranda da lua"); null for a track that is not on the path. */
 @Composable
-fun pathSongTitle(track: ChordTrack): String? = SongPath.byId(track.id)?.let { stringResource(songTitleRes(it.id)) }
+fun pathSongTitle(track: ChordTrack): String? {
+    val song = SongPath.byId(track.id) ?: return null
+    // Loaded with getString, not stringResource: on the web a Home opened first could keep the title empty (2026-12-18).
+    val title by produceState("", song.id) { value = getString(songTitleRes(song.id)) }
+    return title
+}
 
 /** "Sequência: Em, Am, Em, Am, Em": the chords of a song as they change, for the hint before playing. */
 @Composable
