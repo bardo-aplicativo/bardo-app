@@ -133,14 +133,22 @@ fun EarQuizScreen(onExit: () -> Unit) {
                 .wrapContentWidth(Alignment.CenterHorizontally).widthIn(max = 900.dp).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                BackArrowButton(onClick = onExit)
-                Text(
-                    stringResource(Res.string.ear_quiz_title),
-                    style = MaterialTheme.typography.headlineSmall,
-                    color = colors.inverseOnSurface,
-                    modifier = Modifier.padding(start = 12.dp).weight(1f),
-                )
+            // The round pill goes under the title on a narrow phone, instead of squeezing it into three lines (2026-12-18).
+            FlowRow(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+                itemVerticalAlignment = Alignment.CenterVertically,
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    BackArrowButton(onClick = onExit)
+                    Text(
+                        stringResource(Res.string.ear_quiz_title),
+                        style = MaterialTheme.typography.headlineSmall,
+                        color = colors.inverseOnSurface,
+                        modifier = Modifier.padding(start = 12.dp),
+                    )
+                }
                 if (!finished) {
                     Text(
                         stringResource(Res.string.ear_quiz_round, index + 1, rounds.size),
