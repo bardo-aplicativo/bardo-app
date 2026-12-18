@@ -11,6 +11,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import app.bardo.ui.playalong.ListenChordChip
+import app.bardo.ui.chords.ChordBox
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.background
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.unit.dp
 import app.bardo.ui.resources.*
@@ -27,7 +33,27 @@ fun LessonObjectiveScreen(onStart: () -> Unit, onExit: () -> Unit) {
             modifier = Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp),
             start = {
                 LessonTitleRow(onExit)
-                TomHead(TomMood.HAPPY, Modifier.size(180.dp).align(Alignment.CenterHorizontally))
+                // Since 2026-12-18: the chord's chart beside the Tom and "Ouvir o acorde", so the student
+                // sees and hears what the lesson is about before starting.
+                val chord = LocalChordLesson.current.chord
+                Row(
+                    Modifier.align(Alignment.CenterHorizontally),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(20.dp),
+                ) {
+                    TomHead(TomMood.HAPPY, Modifier.size(140.dp))
+                    Box(
+                        Modifier.background(colors.surface, RoundedCornerShape(20.dp)).padding(horizontal = 16.dp, vertical = 12.dp),
+                        contentAlignment = Alignment.Center,
+                    ) { ChordBox(chord, Modifier.size(width = 100.dp, height = 109.dp)) }
+                }
+                ListenChordChip(
+                    chord,
+                    label = stringResource(Res.string.guided_fingers_listen),
+                    container = colors.tertiaryContainer,
+                    ink = colors.onTertiaryContainer,
+                    modifier = Modifier.align(Alignment.CenterHorizontally),
+                )
             },
             end = {
                 Text(stringResource(Res.string.guided_objective_title), style = MaterialTheme.typography.titleLarge, color = colors.inverseOnSurface)

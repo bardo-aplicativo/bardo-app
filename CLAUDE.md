@@ -409,7 +409,7 @@ Implementado em 2026-12-07, a partir das telas do Figma "Tela de lição" (nós 
 
 | Etapa | O que aparece | Microfone? | Entra no BKT? |
 |---|---|---|---|
-| 1. Objetivo | "Nesta aula você vai:" e **"Começar a aula"** (`LessonObjectiveScreen`). | Não | Não |
+| 1. Objetivo | "Nesta aula você vai:" e **"Começar a aula"** (`LessonObjectiveScreen`). Desde 2026-12-18, o desenho do acorde ao lado do Tom e **"Ouvir o acorde"** (`ListenChordChip`). | Não | Não |
 | 2. Demonstração | O vídeo do Mi menor e "Agora vamos para a prática?" (`Lesson3IntroScreen`, como antes). | Não | Não |
 | 3. Posição dos dedos | O braço (`Fretboard`) mostra **devagar** o dedo 2, o dedo 3 e depois cada corda, da 6ª para a 1ª, vibrando (`ChordDemo`, 1,8 s por passo). **Iniciar / Pausar / Continuar / Repetir** e "Já montei o acorde". Desde 2026-12-18, cada corda **soa** quando vibra na demonstração (o violão da trilha, `ReferenceTrack.note`) e **"Ouvir o acorde"** toca o acorde inteiro (`ListenChordChip`). | Não | Não |
 | 4. Prática guiada | A conferência da afinação (uma vez por entrada na aula) e o Mi menor corda por corda, como antes, agora com o rosto do Tom (ouvindo, feliz, confuso) e as frases do Figma: "Estou te ouvindo, pode começar!", "Muito bem! Você fez certo!", "Ainda não foi, tente novamente!" e "Não consegui te ouvir, tente novamente!" (corda abafada). **Pausar** fecha o microfone até "Continuar". Desde 2026-12-17, o resultado de cada corda aparece numa **faixa colorida com símbolo** (as cores do Tocar junto) e o Tom varia o elogio ("Mandou bem! Som limpinho!", "Isso aí! Mais uma certa!"); a 6ª corda continua com a frase do Figma. | Sim | Sim: é a única etapa avaliada |
