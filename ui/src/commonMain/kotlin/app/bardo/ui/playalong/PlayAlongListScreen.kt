@@ -261,7 +261,9 @@ fun PlayAlongListScreen(
                         onClick = { onChordTrack(track) }, modifier = Modifier.width(width), locked = lock, onLocked = onLocked,
                     ) {
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                            chords.take(3).forEach { ChordBox(it, Modifier.size(width = 58.dp, height = 66.dp)) }
+                            // Three charts get smaller, so the third isn't cut at the card's edge (2026-12-18).
+                            val three = chords.size >= 3
+                            chords.take(3).forEach { ChordBox(it, Modifier.size(width = if (three) 46.dp else 58.dp, height = if (three) 52.dp else 66.dp)) }
                         }
                     }
                 }
