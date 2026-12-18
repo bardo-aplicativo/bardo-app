@@ -430,6 +430,7 @@ private fun CardGrid(count: Int, content: @Composable (Dp) -> Unit) {
             Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(gap, Alignment.CenterHorizontally),
             verticalArrangement = Arrangement.spacedBy(gap),
+            maxItemsInEachRow = columns,
         ) { content(width) }
     }
 }

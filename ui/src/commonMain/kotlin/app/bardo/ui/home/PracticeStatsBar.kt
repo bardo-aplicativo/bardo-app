@@ -245,7 +245,7 @@ private fun WeekStrip(week: List<Boolean>, weekXp: List<Int>, letters: List<Stri
     val colors = MaterialTheme.colorScheme
     val todayNumber = RewardUseCase.today().dayOfWeek.isoDayNumber // 1 = Monday
     // On a wide card (tablet or computer) the days stay close together, not spread across it (2026-12-18).
-    Row(Modifier.fillMaxWidth().widthIn(max = WEEK_MAX_WIDTH), horizontalArrangement = Arrangement.SpaceBetween) {
+    Row(Modifier.widthIn(max = WEEK_MAX_WIDTH).fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
         week.forEachIndexed { i, practised ->
             val isToday = i == week.lastIndex
             val dayNumber = ((todayNumber - 1 - (week.lastIndex - i)) % 7 + 7) % 7
