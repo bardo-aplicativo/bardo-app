@@ -1,13 +1,12 @@
 package app.bardo.ui.home
 
-import androidx.compose.foundation.border
-import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.LocalIndication
 import app.bardo.ui.components.greyedOut
 
 import app.bardo.tutoring.lesson.PlayAlongCatalog
 import app.bardo.tutoring.lesson.SongPath
 import app.bardo.ui.playalong.pathSongTitle
+import app.bardo.ui.components.focusRing
 import androidx.compose.ui.text.style.TextOverflow
 import app.bardo.tutoring.lesson.ChordLessonCatalog
 import org.jetbrains.compose.resources.DrawableResource
@@ -486,13 +485,11 @@ private fun DashedDivider() {
 private fun LessonCard(card: HomeLessonCard, onOpen: (() -> Unit)?, greyed: Boolean = false, modifier: Modifier = Modifier.fillMaxWidth()) {
     val openLabel = stringResource(Res.string.home_open_lesson)
     val focus = remember { MutableInteractionSource() }
-    // A thick yellow ring while the keyboard is on the card (WCAG 2.4.7, focus visible).
-    val focused by focus.collectIsFocusedAsState()
     Column(
         modifier
             .then(if (greyed) Modifier.greyedOut() else Modifier)
             .height(257.dp)
-            .then(if (focused) Modifier.border(4.dp, MaterialTheme.colorScheme.secondary, RoundedCornerShape(32.dp)) else Modifier)
+            .focusRing(focus, RoundedCornerShape(32.dp), MaterialTheme.colorScheme.secondary)
             .clip(RoundedCornerShape(32.dp))
             .background(MaterialTheme.colorScheme.tertiaryContainer)
             .then(

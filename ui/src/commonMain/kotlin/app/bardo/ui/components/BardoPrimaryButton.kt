@@ -1,5 +1,7 @@
 package app.bardo.ui.components
 
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.runtime.remember
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -32,9 +34,12 @@ fun BardoPrimaryButton(
 ) {
     val colors = MaterialTheme.colorScheme
     val loadingDescription = stringResource(Res.string.loading)
+    val focus = remember { MutableInteractionSource() }
     Button(
         onClick = { if (!loading) onClick() },
-        modifier = modifier.fillMaxWidth().height(56.dp),
+        // The dark ring inside the yellow pill shows where the keyboard is on any background (WCAG 2.4.7).
+        modifier = modifier.fillMaxWidth().height(56.dp).focusRing(focus, RoundedCornerShape(32.dp), colors.onSecondary),
+        interactionSource = focus,
         shape = RoundedCornerShape(32.dp),
         colors = ButtonDefaults.buttonColors(containerColor = colors.secondary, contentColor = colors.onSecondary),
         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 16.dp),

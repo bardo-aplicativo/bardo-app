@@ -46,6 +46,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.Image
 import app.bardo.ui.components.pressScale
 import androidx.compose.runtime.remember
+import app.bardo.ui.components.focusRing
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.background
@@ -254,14 +255,16 @@ private fun SectionJumps(scroll: ScrollState, anchors: Map<Section, Int>, hasEar
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         labels.forEach { (section, label) ->
+            val focus = remember { MutableInteractionSource() }
             Text(
                 label,
                 style = MaterialTheme.typography.labelLarge,
                 color = colors.inverseOnSurface,
                 modifier = Modifier
+                    .focusRing(focus, RoundedCornerShape(20.dp), colors.secondary)
                     .border(1.dp, colors.inverseOnSurface.copy(alpha = 0.5f), RoundedCornerShape(20.dp))
                     .clip(RoundedCornerShape(20.dp))
-                    .clickable(role = Role.Button, onClickLabel = "$goTo $label") {
+                    .clickable(interactionSource = focus, indication = LocalIndication.current, role = Role.Button, onClickLabel = "$goTo $label") {
                         val y = anchors[section] ?: return@clickable
                         scope.launch { if (still) scroll.scrollTo(y) else scroll.animateScrollTo(y) }
                     }
