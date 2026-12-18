@@ -106,7 +106,7 @@ fun TuningCheckScreen(
             if (!hasMic) {
                 Text(stringResource(if (micDenied) micDeniedMessage else Res.string.practice_mic_needed), style = MaterialTheme.typography.bodyLarge)
                 val ringFocus1 = rememberButtonFocus(MaterialTheme.colorScheme.secondary)
-                Button(onClick = onAllowMic, interactionSource = ringFocus1.source, modifier = ringFocus1.modifier.then(Modifier.fillMaxWidth())) { Text(stringResource(Res.string.practice_mic_allow)) }
+                Button(onClick = onAllowMic, interactionSource = ringFocus1.source, modifier = ringFocus1.modifier.then(Modifier.widthIn(max = MAX_BUTTON_WIDTH).fillMaxWidth())) { Text(stringResource(Res.string.practice_mic_allow)) }
             }
         }
         AdaptivePanes(
@@ -142,12 +142,12 @@ fun TuningCheckScreen(
                     Phase.NEEDS_TUNING -> {
                         Text(stringResource(Res.string.tuning_check_needs_tuning), style = MaterialTheme.typography.bodyLarge)
                         val ringFocus2 = rememberButtonFocus(MaterialTheme.colorScheme.secondary)
-                        Button(onClick = onCheckAgain, interactionSource = ringFocus2.source, modifier = ringFocus2.modifier.then(Modifier.fillMaxWidth())) { Text(stringResource(Res.string.tuning_check_again)) }
+                        Button(onClick = onCheckAgain, interactionSource = ringFocus2.source, modifier = ringFocus2.modifier.then(Modifier.widthIn(max = MAX_BUTTON_WIDTH).fillMaxWidth())) { Text(stringResource(Res.string.tuning_check_again)) }
                     }
                     Phase.PASSED -> {
                         Text(stringResource(Res.string.tuning_check_passed), style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.primary)
                         val ringFocus3 = rememberButtonFocus(MaterialTheme.colorScheme.secondary)
-                        Button(onClick = onContinue, interactionSource = ringFocus3.source, modifier = ringFocus3.modifier.then(Modifier.fillMaxWidth())) { Text(stringResource(Res.string.tuning_check_continue)) }
+                        Button(onClick = onContinue, interactionSource = ringFocus3.source, modifier = ringFocus3.modifier.then(Modifier.widthIn(max = MAX_BUTTON_WIDTH).fillMaxWidth())) { Text(stringResource(Res.string.tuning_check_continue)) }
                     }
                     else -> Unit
                 }
@@ -198,3 +198,6 @@ private fun statusColor(status: TuningStatus): Color = when (status) {
 
 /** The widest the tuning check gets, the same as the string-by-string practice. */
 private val MAX_TUNING_WIDTH = 960.dp
+
+/** On a computer or tablet the main buttons stop growing here, instead of stretching across the column (2026-12-18). */
+private val MAX_BUTTON_WIDTH = 420.dp

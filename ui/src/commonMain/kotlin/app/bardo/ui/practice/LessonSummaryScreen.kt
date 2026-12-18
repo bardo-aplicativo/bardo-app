@@ -1,6 +1,7 @@
 package app.bardo.ui.practice
 
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.widthIn
 import app.bardo.ui.components.rememberButtonFocus
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -125,13 +126,14 @@ fun LessonSummaryScreen(
                         BardoPrimaryButton(
                             text = stringResource(Res.string.guided_summary_next_lesson, chordName(nextLesson.chord)),
                             onClick = { onNextLesson(nextLesson) },
+                            modifier = Modifier.widthIn(max = MAX_BUTTON_WIDTH).align(Alignment.CenterHorizontally),
                         )
                         val ringFocus1 = rememberButtonFocus(MaterialTheme.colorScheme.secondary)
                         OutlinedButton(onClick = onContinue, interactionSource = ringFocus1.source, modifier = ringFocus1.modifier.then(Modifier.align(Alignment.CenterHorizontally))) {
                             Text(stringResource(Res.string.guided_summary_continue), color = colors.onTertiary)
                         }
                     } else {
-                        BardoPrimaryButton(text = stringResource(Res.string.guided_summary_continue), onClick = onContinue)
+                        BardoPrimaryButton(text = stringResource(Res.string.guided_summary_continue), onClick = onContinue, modifier = Modifier.widthIn(max = MAX_BUTTON_WIDTH).align(Alignment.CenterHorizontally))
                     }
                     val ringFocus2 = rememberButtonFocus(MaterialTheme.colorScheme.secondary)
                     OutlinedButton(onClick = onRepeatLesson, interactionSource = ringFocus2.source, modifier = ringFocus2.modifier.then(Modifier.align(Alignment.CenterHorizontally))) {
@@ -143,3 +145,6 @@ fun LessonSummaryScreen(
         )
     }
 }
+
+/** On a computer or tablet the main buttons stop growing here, instead of stretching across the column (2026-12-18). */
+private val MAX_BUTTON_WIDTH = 420.dp
