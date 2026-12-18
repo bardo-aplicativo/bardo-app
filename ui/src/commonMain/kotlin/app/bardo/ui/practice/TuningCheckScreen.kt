@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -98,7 +99,7 @@ fun TuningCheckScreen(
     onRetryMic: () -> Unit = {},
 ) {
     Surface(Modifier.fillMaxSize()) {
-      BoxWithConstraints(Modifier.fillMaxSize()) {
+      BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         // Lying down (two panes), the microphone ask goes to the right, which is empty until the microphone opens (2026-12-18).
         val wide = maxWidth > maxHeight
         val micAsk: @Composable () -> Unit = {
@@ -109,7 +110,8 @@ fun TuningCheckScreen(
             }
         }
         AdaptivePanes(
-            modifier = Modifier.fillMaxSize().safeDrawingPadding().padding(20.dp),
+            // A computer or tablet (2026-12-18): no wider than the string-by-string practice, so the rows don't stretch.
+            modifier = Modifier.widthIn(max = MAX_TUNING_WIDTH).fillMaxSize().safeDrawingPadding().padding(20.dp),
             start = {
                 Text(stringResource(Res.string.tuning_check_title), style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.tertiary)
                 Text(stringResource(Res.string.tuning_check_instructions), style = MaterialTheme.typography.bodyLarge)
@@ -193,3 +195,6 @@ private fun statusColor(status: TuningStatus): Color = when (status) {
     TuningStatus.IN_TUNE -> MaterialTheme.colorScheme.primary
     TuningStatus.OUT_OF_TUNE -> MaterialTheme.colorScheme.error
 }
+
+/** The widest the tuning check gets, the same as the string-by-string practice. */
+private val MAX_TUNING_WIDTH = 960.dp
