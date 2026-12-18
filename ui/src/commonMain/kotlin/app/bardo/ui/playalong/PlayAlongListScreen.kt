@@ -1,5 +1,6 @@
 package app.bardo.ui.playalong
 
+import androidx.compose.foundation.shape.CircleShape
 import app.bardo.ui.practice.RecordStars
 import androidx.compose.foundation.border
 import androidx.compose.foundation.ScrollState
@@ -148,7 +149,7 @@ fun PlayAlongListScreen(
             SectionTitle(stringResource(Res.string.play_along_variations_section), anchor(Section.VARIATIONS))
             Text(stringResource(Res.string.play_along_variations_pick), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
             var chosen by rememberSaveable { mutableStateOf(ChordLessonCatalog.E_MINOR.chord.id) }
-            ChordPicker(chosen, onPick = { chosen = it })
+            ChordPicker(chosen, onPick = { chosen = it }, bests = bests)
             val chosenLesson = ChordLessonCatalog.byChordId(chosen) ?: ChordLessonCatalog.E_MINOR
             val variations = ChordVariations.forChord(chosenLesson.chord)
             CardGrid(variations.size) { width ->
@@ -399,7 +400,7 @@ internal fun SongCard(
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ChordPicker(chosen: String, onPick: (String) -> Unit) {
+private fun ChordPicker(chosen: String, onPick: (String) -> Unit, bests: Map<String, Int>) {
     val colors = MaterialTheme.colorScheme
     FlowRow(
         Modifier.fillMaxWidth(),
@@ -409,20 +410,37 @@ private fun ChordPicker(chosen: String, onPick: (String) -> Unit) {
         ChordLessonCatalog.all.forEach { lesson ->
             val chord = lesson.chord
             val selected = chord.id == chosen
+            val total = ChordVariations.forChord(chord).size
+            val starred = ChordVariations.starred(chord, bests)
             val label = stringResource(Res.string.play_along_variations_chord, chordName(chord))
-            Text(
-                chord.symbol,
-                style = MaterialTheme.typography.titleMedium,
-                color = if (selected) colors.onSecondary else colors.inverseOnSurface,
-                textAlign = TextAlign.Center,
-                modifier = Modifier
+            val progress = stringResource(Res.string.play_along_variations_progress, starred, total)
+            val ink = if (selected) colors.onSecondary else colors.inverseOnSurface
+            val shape = RoundedCornerShape(20.dp)
+            val source = remember { MutableInteractionSource() }
+            Column(
+                Modifier
                     .widthIn(min = 56.dp)
-                    .background(if (selected) colors.secondary else colors.tertiaryContainer, RoundedCornerShape(20.dp))
-                    .border(1.dp, if (selected) colors.secondary else colors.inverseOnSurface.copy(alpha = 0.5f), RoundedCornerShape(20.dp))
-                    .clickable(role = Role.Tab, onClickLabel = label) { onPick(chord.id) }
-                    .semantics { contentDescription = label; this.selected = selected }
-                    .padding(horizontal = 14.dp, vertical = 10.dp),
-            )
+                    .background(if (selected) colors.secondary else colors.tertiaryContainer, shape)
+                    .border(1.dp, if (selected) colors.secondary else colors.inverseOnSurface.copy(alpha = 0.5f), shape)
+                    .focusRing(source, shape, if (selected) colors.onSecondary else colors.secondary)
+                    .clickable(interactionSource = source, indication = LocalIndication.current, role = Role.Tab, onClickLabel = label) { onPick(chord.id) }
+                    .semantics(mergeDescendants = true) { contentDescription = "$label. $progress"; this.selected = selected }
+                    .padding(horizontal = 14.dp, vertical = 8.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Text(chord.symbol, style = MaterialTheme.typography.titleMedium, color = ink, textAlign = TextAlign.Center)
+                // One dot per variation, filled when it has a star (2026-12-18).
+                Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                    repeat(total) { i ->
+                        Box(
+                            Modifier.size(6.dp).then(
+                                if (i < starred) Modifier.background(ink, CircleShape) else Modifier.border(1.dp, ink.copy(alpha = 0.6f), CircleShape),
+                            ),
+                        )
+                    }
+                }
+            }
         }
     }
 }

@@ -2,6 +2,7 @@ package app.bardo.tutoring.lesson
 
 import app.bardo.domain.Chord
 import app.bardo.domain.ChordCatalog
+import app.bardo.tutoring.gamification.XpRules
 import app.bardo.tutoring.rhythm.ChordTrack
 
 /**
@@ -60,4 +61,11 @@ object ChordVariations {
     val all: List<Variation> by lazy { ChordLessonCatalog.all.flatMap { forChord(it.chord) } }
 
     fun byTrackId(id: String): Variation? = all.firstOrNull { it.track.id == id }
+
+    /**
+     * How many of [chord]'s variations have at least one star (shown under each chord of the picker
+     * since 2026-12-18, so the student sees which chords still have variations to play).
+     */
+    fun starred(chord: Chord, bests: Map<String, Int>): Int =
+        forChord(chord).count { (bests[PlayAlongCatalog.trackSongId(it.track)] ?: 0) >= XpRules.ONE_STAR_PERCENT }
 }

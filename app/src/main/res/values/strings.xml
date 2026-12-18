@@ -234,6 +234,7 @@
     <string name="play_along_next_song">Próxima música: %1$s</string>
     <string name="play_along_variations_section">Variações de cada acorde</string>
     <string name="play_along_variations_pick">Escolha o acorde para ver as 4 variações:</string>
+    <string name="play_along_variations_progress">%1$d de %2$d variações com estrela</string>
     <string name="play_along_variations_chord">Variações de %1$s</string>
     <string name="variation_seventh">Com e sem sétima</string>
     <string name="variation_neighbour">Acorde vizinho</string>
