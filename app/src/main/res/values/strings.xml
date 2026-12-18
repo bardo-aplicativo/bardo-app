@@ -302,6 +302,7 @@
     <string name="guided_summary_no_attempt">Faça a prática guiada para o Bardo acompanhar o seu domínio do %1$s.</string>
     <string name="guided_summary_continue">Continuar na trilha</string>
     <string name="guided_summary_next_lesson">Próxima aula: %1$s</string>
+    <string name="guided_summary_card_done">Você chegou à última aula dos %1$s!</string>
     <string name="guided_summary_repeat">Repetir a aula</string>
 
     <!-- Lesson videos from YouTube (app.bardo.tutoring.lesson.LessonVideo, CLAUDE.md section 11) -->

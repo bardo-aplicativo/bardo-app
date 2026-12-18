@@ -10,6 +10,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.RoundedCornerShape
 import app.bardo.ui.chords.BandSteps
 import app.bardo.ui.chords.ChordBox
+import app.bardo.ui.chords.titleRes
+import app.bardo.tutoring.lesson.ChordLessonCatalog
 import app.bardo.ui.playalong.ListenChordChip
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -80,6 +82,16 @@ fun LessonSummaryScreen(
                 )
             },
             end = {
+                // Since 2026-12-18: the last lesson of a card says so, closing the card like the end of a unit.
+                val lesson = LocalChordLesson.current
+                ChordLessonCatalog.placeOnCard(lesson)?.takeIf { (number, total) -> number == total }?.let {
+                    Text(
+                        stringResource(Res.string.guided_summary_card_done, stringResource(lesson.family.titleRes)),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = colors.onSecondary,
+                        modifier = Modifier.background(colors.secondary, RoundedCornerShape(50)).padding(horizontal = 12.dp, vertical = 6.dp),
+                    )
+                }
                 Text(stringResource(Res.string.guided_summary_title), style = MaterialTheme.typography.titleLarge, color = colors.inverseOnSurface)
                 val chord = LocalChordLesson.current.chord
                 val name = chordName(chord)
