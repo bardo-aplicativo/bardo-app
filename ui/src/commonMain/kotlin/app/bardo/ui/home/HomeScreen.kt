@@ -463,7 +463,7 @@ private fun HomeContentLyingDown(
                 PracticeStatsBar(practice, Modifier.weight(1f, fill = false), onChallenge = challengeAction(practice, onSong, onPlayAlong))
                 NextUpButton(nextUp, onSong, Modifier.width(320.dp))
             }
-        } else {
+        } else if (grid) {
             practice?.let {
                 Spacer(Modifier.height(16.dp))
                 PracticeStatsBar(it, Modifier.padding(start = 40.dp, end = 24.dp), onChallenge = challengeAction(it, onSong, onPlayAlong))
@@ -473,7 +473,7 @@ private fun HomeContentLyingDown(
                 NextUpButton(it, onSong, Modifier.padding(start = 40.dp).widthIn(max = 420.dp))
             }
         }
-        Spacer(Modifier.height(33.dp))
+        Spacer(Modifier.height(if (grid) 33.dp else 20.dp))
         if (grid) {
             ModulesInRows(parts, cards, onLesson, onChords, onPlayAlong, onTuner, onLockedModule)
             return@Column
@@ -482,6 +482,15 @@ private fun HomeContentLyingDown(
             modifier = Modifier.horizontalScroll(rememberScrollState()).padding(start = 40.dp, end = 24.dp),
             horizontalArrangement = Arrangement.spacedBy(20.dp),
         ) {
+            // A phone lying down is too low for the stats card above the modules (it filled the whole
+            // screen): the card and "Começar" open the sideways row, and the modules follow beside them.
+            if (practice != null || nextUp != null) {
+                Column(Modifier.width(360.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    practice?.let { PracticeStatsBar(it, onChallenge = challengeAction(it, onSong, onPlayAlong)) }
+                    nextUp?.let { NextUpButton(it, onSong) }
+                }
+                VerticalDashedDivider(Modifier.padding(top = 49.dp).height(257.dp))
+            }
             HomeCatalog.modules.forEachIndexed { index, module ->
                 // Módulos 2 and 3 stay grey and closed until the three stars of "Partes do violão".
                 val locked = module.needsModuleOne && !parts.moduleOneDone
