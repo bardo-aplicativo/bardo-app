@@ -189,10 +189,14 @@ private fun PassStars(stars: Int) {
 
 /** One achievement: a star and its name. */
 @Composable
-fun AchievementBadge(achievement: Achievement, unlocked: Boolean = true) {
+fun AchievementBadge(achievement: Achievement, unlocked: Boolean = true, progress: Pair<Int, Int>? = null) {
     val colors = MaterialTheme.colorScheme
+    val name = stringResource(achievement.nameRes)
+    val toGo = progress?.takeIf { !unlocked }
+    val spoken = toGo?.let { stringResource(Res.string.achievement_progress_spoken, name, it.first, it.second) }
     Row(
         Modifier
+            .then(if (spoken != null) Modifier.semantics(mergeDescendants = true) { contentDescription = spoken } else Modifier)
             .background(if (unlocked) colors.tertiaryContainer else colors.surfaceVariant, RoundedCornerShape(50))
             .padding(start = 8.dp, end = 14.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -205,10 +209,19 @@ fun AchievementBadge(achievement: Achievement, unlocked: Boolean = true) {
             modifier = Modifier.size(20.dp),
         )
         Text(
-            stringResource(achievement.nameRes),
+            name,
             style = MaterialTheme.typography.labelLarge,
             color = if (unlocked) colors.inverseOnSurface else colors.onSurfaceVariant,
         )
+        // How close a badge that counts up is (2026-12-18): "1/3", in bold, after the name.
+        toGo?.let {
+            Text(
+                "${it.first}/${it.second}",
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.Bold,
+                color = colors.onSurfaceVariant,
+            )
+        }
     }
 }
 

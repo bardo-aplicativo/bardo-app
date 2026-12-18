@@ -92,6 +92,18 @@ object XpRules {
     fun lastWeek(days: Set<String>, today: LocalDate): List<Boolean> =
         (WEEK_DAYS - 1 downTo 0).map { back -> today.minus(DatePeriod(days = back)).toString() in days }
 
+    /**
+     * How far the student is from an achievement that counts up (days in a row, level), as
+     * (now, needed); null for the achievements won in a single pass. Shown on the locked badges
+     * of the Home (2026-12-18), so the student sees how close the next one is.
+     */
+    fun progressTo(achievement: Achievement, level: Int, daysInARow: Int): Pair<Int, Int>? = when (achievement) {
+        Achievement.DAYS_3 -> daysInARow.coerceAtMost(3) to 3
+        Achievement.DAYS_7 -> daysInARow.coerceAtMost(7) to 7
+        Achievement.LEVEL_5 -> level.coerceAtMost(5) to 5
+        else -> null
+    }
+
     /** The achievements an event wins, given the state after it. */
     fun achievementsFor(event: PracticeEvent, level: Int, daysInARow: Int): Set<Achievement> = buildSet {
         if (event is PracticeEvent.PlayAlong) {

@@ -101,4 +101,12 @@ class RewardUseCaseTest {
         val fresh = RewardUseCase(InMemoryPracticeStatsStore())
         assertFalse(fresh.reward(pass, day).streakExtended) // the very first day is not a streak
     }
+
+    @Test
+    fun lockedBadgesThatCountUpSayHowFarTheStudentIs() {
+        assertEquals(2 to 3, XpRules.progressTo(Achievement.DAYS_3, level = 1, daysInARow = 2))
+        assertEquals(7 to 7, XpRules.progressTo(Achievement.DAYS_7, level = 1, daysInARow = 9))
+        assertEquals(3 to 5, XpRules.progressTo(Achievement.LEVEL_5, level = 3, daysInARow = 0))
+        assertEquals(null, XpRules.progressTo(Achievement.PERFECT, level = 3, daysInARow = 2))
+    }
 }

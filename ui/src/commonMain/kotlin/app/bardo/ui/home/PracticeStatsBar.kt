@@ -102,8 +102,12 @@ fun PracticeStatsBar(summary: RewardUseCase.Summary, modifier: Modifier = Modifi
             Modifier.horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            // Won first, so the student sees what they already have.
-            Achievement.entries.sortedBy { it !in won }.forEach { AchievementBadge(it, unlocked = it in won) }
+            // Won first, so the student sees what they already have; then the ones that count up,
+            // closest first, so the next one in reach is in view on a phone.
+            val progress = Achievement.entries.associateWith { XpRules.progressTo(it, summary.level, summary.daysInARow) }
+            Achievement.entries
+                .sortedWith(compareBy({ it !in won }, { p -> progress[p]?.let { -it.first.toFloat() / it.second } ?: 1f }))
+                .forEach { AchievementBadge(it, unlocked = it in won, progress = progress[it]) }
         }
     }
 }
