@@ -9,6 +9,7 @@ import app.bardo.ui.playalong.pathSongTitle
 import app.bardo.ui.components.focusRing
 import androidx.compose.ui.text.style.TextOverflow
 import app.bardo.tutoring.lesson.ChordLessonCatalog
+import app.bardo.ui.chords.ChordBox
 import org.jetbrains.compose.resources.DrawableResource
 
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -497,7 +498,7 @@ private fun LessonCard(card: HomeLessonCard, onOpen: (() -> Unit)?, greyed: Bool
                 else Modifier,
             ),
     ) {
-        LessonPhoto(card.photo)
+        LessonPhoto(card.photo, card.chords)
         Column(Modifier.padding(start = 17.dp, top = 10.dp, end = 17.dp)) {
             Text(
                 text = stringResource(card.level),
@@ -542,8 +543,23 @@ private fun LessonCard(card: HomeLessonCard, onOpen: (() -> Unit)?, greyed: Bool
 
 /** The photo at the top of the card. Until the photos arrive, the pigeon's head stands in for them. */
 @Composable
-private fun LessonPhoto(photo: DrawableResource?) {
-    if (photo != null) {
+private fun LessonPhoto(photo: DrawableResource?, chords: ChordFamily? = null) {
+    if (photo == null && chords != null) {
+        // Since 2026-12-18: a chord card shows the charts of its first chords (ChordBox, as on the chord list)
+        // instead of the pigeon's head, so the student sees what the card teaches.
+        Row(
+            Modifier.fillMaxWidth().height(131.dp).background(MaterialTheme.colorScheme.tertiary),
+            horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            ChordLessonCatalog.of(chords).take(3).forEach { lesson ->
+                Box(
+                    Modifier.background(MaterialTheme.colorScheme.surface, RoundedCornerShape(14.dp)).padding(horizontal = 8.dp, vertical = 6.dp),
+                    contentAlignment = Alignment.Center,
+                ) { ChordBox(lesson.chord, Modifier.size(width = 66.dp, height = 72.dp)) }
+            }
+        }
+    } else if (photo != null) {
         Image(
             painter = painterResource(photo),
             contentDescription = null,
