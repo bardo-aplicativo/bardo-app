@@ -1,7 +1,8 @@
 package app.bardo.ui.practice
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Button
@@ -24,6 +25,7 @@ import app.bardo.ui.resources.*
  *
  * @param started false before the first "Iniciar" and after the end.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun DemoControls(
     playing: Boolean,
@@ -34,7 +36,8 @@ fun DemoControls(
     modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
-    Row(modifier, horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+    // Wraps on a narrow phone instead of breaking "Repetir" letter by letter (2026-12-18).
+    FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
         Button(
             onClick = if (playing) onPause else onPlay,
             colors = ButtonDefaults.buttonColors(containerColor = colors.secondary, contentColor = colors.onSecondary),
@@ -48,12 +51,14 @@ fun DemoControls(
                         else -> Res.string.guided_start
                     },
                 ),
+                maxLines = 1,
+                softWrap = false,
                 modifier = Modifier.padding(start = 8.dp),
             )
         }
         OutlinedButton(onClick = onRestart) {
             Icon(painterResource(Res.drawable.ic_replay), contentDescription = null, tint = colors.onTertiary, modifier = Modifier.size(16.dp))
-            Text(stringResource(Res.string.guided_restart), color = colors.onTertiary, modifier = Modifier.padding(start = 8.dp))
+            Text(stringResource(Res.string.guided_restart), color = colors.onTertiary, maxLines = 1, softWrap = false, modifier = Modifier.padding(start = 8.dp))
         }
     }
 }
