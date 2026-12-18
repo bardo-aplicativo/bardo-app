@@ -98,4 +98,11 @@ object SongPath {
 
     /** The first song not yet played, for "Comece aqui"; null when every song was played. */
     fun nextToStart(played: (Song) -> Boolean): Song? = songs.firstOrNull { !played(it) }
+
+    /**
+     * The first song of the path still without a star (the one to play next, on the Home card since 2026-12-18);
+     * it is always open, since each song opens with a star on the one before. Null when every song has a star.
+     */
+    fun nextToEarn(bests: Map<String, Int>): Song? =
+        songs.firstOrNull { (bests[PlayAlongCatalog.trackSongId(it.track)] ?: 0) < XpRules.ONE_STAR_PERCENT }
 }

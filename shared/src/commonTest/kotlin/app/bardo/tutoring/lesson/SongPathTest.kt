@@ -66,4 +66,15 @@ class SongPathTest {
         assertEquals(SongPath.Cheer.KeepGoing(SongPath.Unit.MAJOR, SongPath.of(SongPath.Unit.MAJOR).size), SongPath.cheer(minors))
         assertEquals(SongPath.Cheer.AllDone, SongPath.cheer(SongPath.songs.associate { key(it) to 100 }))
     }
+
+    @Test
+    fun theNextSongToPlayIsTheFirstStillWithoutAStar() {
+        val key = { song: SongPath.Song -> PlayAlongCatalog.trackSongId(song.track) }
+        val (first, second) = SongPath.songs
+        assertEquals(first, SongPath.nextToEarn(emptyMap()))
+        assertEquals(first, SongPath.nextToEarn(mapOf(key(first) to 49)), "played but no star yet")
+        assertEquals(second, SongPath.nextToEarn(mapOf(key(first) to 50)))
+        assertTrue(PlayAlongUnlocks.isOpen(mapOf(key(first) to 50), second.id), "the next one is open")
+        kotlin.test.assertNull(SongPath.nextToEarn(SongPath.songs.associate { key(it) to 100 }))
+    }
 }

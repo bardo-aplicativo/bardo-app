@@ -20,8 +20,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -38,6 +36,7 @@ import app.bardo.ui.chords.StartHereSign
 import app.bardo.ui.practice.TomHead
 import app.bardo.ui.practice.TomMood
 import app.bardo.ui.components.WindingPath
+import app.bardo.ui.components.isShortWindow
 import app.bardo.ui.components.greyedOut
 import app.bardo.ui.resources.*
 import org.jetbrains.compose.resources.StringResource
@@ -221,12 +220,3 @@ private fun TomCheer(cheer: SongPath.Cheer, modifier: Modifier) {
         )
     }
 }
-
-/** Whether the window is short (under 480 dp high), as a phone lying down. */
-@Composable
-private fun isShortWindow(): Boolean {
-    val height = LocalWindowInfo.current.containerSize.height
-    return with(LocalDensity.current) { height.toDp() } < SHORT_WINDOW
-}
-
-private val SHORT_WINDOW = 480.dp

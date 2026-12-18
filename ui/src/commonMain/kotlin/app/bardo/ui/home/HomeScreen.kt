@@ -3,6 +3,9 @@ package app.bardo.ui.home
 import app.bardo.ui.components.greyedOut
 
 import app.bardo.tutoring.lesson.PlayAlongCatalog
+import app.bardo.tutoring.lesson.SongPath
+import app.bardo.ui.playalong.pathSongTitle
+import androidx.compose.ui.text.style.TextOverflow
 import app.bardo.tutoring.lesson.ChordLessonCatalog
 import org.jetbrains.compose.resources.DrawableResource
 
@@ -315,7 +318,7 @@ private fun withProgress(card: HomeLessonCard, state: HomeUiState): HomeLessonCa
     return when {
         card.showsPartsProgress -> card.copy(done = parts.stars, stars = parts.stars)
         chords != null -> countedCard(card, state.chordsMastered[chords] ?: 0, ChordLessonCatalog.of(chords).size)
-        card.opensPlayAlong -> countedCard(card, state.songsWithAStar ?: 0, PlayAlongCatalog.songCount)
+        card.opensPlayAlong -> countedCard(card, state.songsWithAStar ?: 0, PlayAlongCatalog.songCount).copy(nextSongId = state.nextPathSong)
         else -> card
     }
 }
@@ -500,6 +503,15 @@ private fun LessonCard(card: HomeLessonCard, onOpen: (() -> Unit)?, greyed: Bool
                 color = MaterialTheme.colorScheme.onTertiaryContainer,
                 modifier = Modifier.offset(y = (-3).dp),
             )
+            card.nextSongId?.let { SongPath.byId(it) }?.let { next ->
+                Text(
+                    text = stringResource(Res.string.home_next_song, pathSongTitle(next.track) ?: ""),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onTertiaryContainer,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
         Spacer(Modifier.weight(1f))
         Row(

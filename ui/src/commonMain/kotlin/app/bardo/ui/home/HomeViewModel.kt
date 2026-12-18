@@ -14,6 +14,7 @@ import app.bardo.tutoring.MasteryLevel
 import app.bardo.tutoring.lesson.ChordFamily
 import app.bardo.tutoring.lesson.ChordLessonCatalog
 import app.bardo.tutoring.lesson.PlayAlongCatalog
+import app.bardo.tutoring.lesson.SongPath
 import app.bardo.tutoring.lesson.PartsProgressUseCase
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -37,6 +38,7 @@ class HomeViewModel(
     private val loadPractice: suspend () -> RewardUseCase.Summary? = { null },
     private val loadChordsMastered: suspend () -> Map<ChordFamily, Int> = { emptyMap() },
     private val loadSongsWithAStar: suspend () -> Int? = { null },
+    private val loadNextPathSong: suspend () -> String? = { null },
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(HomeUiState(userName = userName))
@@ -49,7 +51,8 @@ class HomeViewModel(
             val practice = runCatching { loadPractice() }.getOrNull()
             val chords = runCatching { loadChordsMastered() }.getOrDefault(emptyMap())
             val songs = runCatching { loadSongsWithAStar() }.getOrNull()
-            _state.update { it.copy(parts = parts, practice = practice, chordsMastered = chords, songsWithAStar = songs) }
+            val next = runCatching { loadNextPathSong() }.getOrNull()
+            _state.update { it.copy(parts = parts, practice = practice, chordsMastered = chords, songsWithAStar = songs, nextPathSong = next) }
         }
     }
 
@@ -127,6 +130,7 @@ class HomeViewModel(
                         }
                     },
                     loadSongsWithAStar = { PlayAlongCatalog.songsWithAStar(RewardUseCase.forAccount(known.load()?.email).bests()) },
+                    loadNextPathSong = { SongPath.nextToEarn(RewardUseCase.forAccount(known.load()?.email).bests())?.id },
                 )
             }
         }

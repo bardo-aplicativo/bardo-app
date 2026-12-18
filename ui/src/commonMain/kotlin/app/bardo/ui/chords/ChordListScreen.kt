@@ -9,6 +9,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.ui.graphics.graphicsLayer
 import app.bardo.tutoring.lesson.ChordLessonCatalog
 import app.bardo.ui.components.WindingPath
+import app.bardo.ui.components.isShortWindow
 import app.bardo.ui.platform.reduceMotion
 import app.bardo.tutoring.gamification.PracticeEvent
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -132,14 +133,17 @@ fun ChordListScreen(
             // A lesson path, as in game-like learning apps (asked by the team on 2026-12-17): the cards one
             // under the other, swinging from side to side, with "Comece aqui" on the first one never practised.
             val start = ChordLessonCatalog.nextToStart(items.map { it.level != null })
+            // A phone lying down: lower, wider cards and a shorter gap, so a chord does not take the whole screen.
+            val short = isShortWindow()
             BoxWithConstraints(Modifier.fillMaxWidth().widthIn(max = PATH_MAX_WIDTH).align(Alignment.CenterHorizontally)) {
-                val cardWidth = minOf(MAX_CARD_WIDTH, maxWidth * 0.66f)
+                val cardWidth = minOf(if (short) COMPACT_CARD_WIDTH else MAX_CARD_WIDTH, maxWidth * 0.66f)
                 WindingPath(
                     count = items.size,
                     done = { items[it].level != null },
                     doneColor = colors.secondary,
                     todoColor = colors.onTertiary.copy(alpha = 0.3f),
                     modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                    gap = if (short) 20.dp else 36.dp,
                 ) { index ->
                     val item = items[index]
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -149,6 +153,7 @@ fun ChordListScreen(
                             bests[PracticeEvent.chordSongId(listOf(item.lesson.chord.symbol))],
                             startHere = index == start,
                             onClick = { onChord(item.lesson) },
+                            compact = short,
                             modifier = Modifier.width(cardWidth),
                         )
                     }
@@ -184,10 +189,11 @@ internal fun StartHereSign() {
 }
 
 private val MAX_CARD_WIDTH = 220.dp
+private val COMPACT_CARD_WIDTH = 260.dp
 private val PATH_MAX_WIDTH = 760.dp
 
 @Composable
-private fun ChordCard(item: ChordListItem, best: Int?, startHere: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun ChordCard(item: ChordListItem, best: Int?, startHere: Boolean, onClick: () -> Unit, compact: Boolean = false, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
     val name = chordName(item.lesson.chord)
     val band = item.level?.let { stringResource(it.labelRes) } ?: stringResource(Res.string.chord_list_not_started)
@@ -202,7 +208,12 @@ private fun ChordCard(item: ChordListItem, best: Int?, startHere: Boolean, onCli
         clickLabel = open,
         onClick = onClick,
         modifier = modifier,
-        picture = { ChordBox(item.lesson.chord, Modifier.padding(top = 14.dp, bottom = 8.dp).size(width = 100.dp, height = 109.dp)) },
+        compact = compact,
+        picture = {
+            val box = if (compact) Modifier.padding(vertical = 6.dp).size(width = 72.dp, height = 78.dp)
+            else Modifier.padding(top = 14.dp, bottom = 8.dp).size(width = 100.dp, height = 109.dp)
+            ChordBox(item.lesson.chord, box)
+        },
     ) {
         BandSteps(item.level)
         Row(verticalAlignment = Alignment.CenterVertically) {

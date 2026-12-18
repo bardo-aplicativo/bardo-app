@@ -34,6 +34,8 @@ data class HomeUiState(
     val chordsMastered: Map<ChordFamily, Int> = emptyMap(),
     /** How many play-along songs have at least one star (since 2026-12-17); null until read. */
     val songsWithAStar: Int? = null,
+    /** The song of the path to play next, the first still without a star (since 2026-12-18); null when none or unread. */
+    val nextPathSong: String? = null,
 ) {
     /** The three lines: open the menu if it is closed, close it if it is open. */
     fun toggleMenu() = copy(menuOpen = !menuOpen)

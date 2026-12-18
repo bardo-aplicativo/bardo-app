@@ -30,4 +30,6 @@ data class HomeLessonCard(
     val opensPlayAlong: Boolean = false,
     val opensTuner: Boolean = false,
     val showsPartsProgress: Boolean = false,
+    /** "Próxima: <song>": the song of the path to play next, on the "Músicas infantis" card (since 2026-12-18). */
+    val nextSongId: String? = null,
 )
