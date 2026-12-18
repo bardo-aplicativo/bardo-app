@@ -27,6 +27,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.size
@@ -82,6 +84,9 @@ import app.bardo.ui.components.BardoPrimaryButton
 
 /** From this width on, the header of the practice fits in one line (title, "Rever o vídeo" and Tom). */
 private val WIDE_HEADER: Dp = 480.dp
+
+/** The widest the practice gets on a computer or tablet. */
+private val MAX_PRACTICE_WIDTH: Dp = 960.dp
 
 /**
  * Lesson 3, the practice: Mi menor string by string on an animated neck (Figma "Lição-video",
@@ -247,76 +252,82 @@ private fun PracticeNeck(
         else -> TomMood.CONFUSED
     }
     Surface(Modifier.fillMaxSize(), color = colors.tertiary, contentColor = colors.onTertiary) {
-        Column(
-            Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            // Narrow (phone standing up): "Rever o vídeo" and Tom go to a line of their own, so the
-            // title is not squeezed into a thin column.
-            BoxWithConstraints(Modifier.fillMaxWidth()) {
-                val wide = maxWidth >= WIDE_HEADER
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        BackArrowButton(onClick = onExit)
-                        Column(Modifier.weight(1f).padding(start = 12.dp)) {
-                            Text(stringResource(Res.string.practice_title, chordName(LocalChordLesson.current.chord), state.chordSymbol), style = MaterialTheme.typography.headlineSmall, color = colors.inverseOnSurface)
-                            Text(fingerInstruction(state.strings), style = MaterialTheme.typography.bodyLarge)
-                            mutedStringsInstruction(state.strings)?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
-                            Text(stringResource(Res.string.practice_instructions), style = MaterialTheme.typography.bodyMedium)
+        // On a computer the practice keeps a readable width, centred, instead of a neck stretched end to end.
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+            Column(
+                Modifier.widthIn(max = MAX_PRACTICE_WIDTH).fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                // Narrow (phone standing up): "Rever o vídeo" and Tom go to a line of their own, so the
+                // title is not squeezed into a thin column.
+                BoxWithConstraints(Modifier.fillMaxWidth()) {
+                    val wide = maxWidth >= WIDE_HEADER
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            BackArrowButton(onClick = onExit)
+                            Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                                Text(stringResource(Res.string.practice_title, chordName(LocalChordLesson.current.chord), state.chordSymbol), style = MaterialTheme.typography.headlineSmall, color = colors.inverseOnSurface)
+                                Text(fingerInstruction(state.strings), style = MaterialTheme.typography.bodyLarge)
+                                mutedStringsInstruction(state.strings)?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
+                                Text(stringResource(Res.string.practice_instructions), style = MaterialTheme.typography.bodyMedium)
+                            }
+                            if (wide) {
+                                TextButton(onClick = onWatchVideo) { Text(stringResource(Res.string.practice_watch_video), color = colors.onTertiary) }
+                                TomHead(mood, Modifier.size(72.dp))
+                            }
                         }
-                        if (wide) {
-                            TextButton(onClick = onWatchVideo) { Text(stringResource(Res.string.practice_watch_video), color = colors.onTertiary) }
-                            TomHead(mood, Modifier.size(72.dp))
-                        }
-                    }
-                    if (!wide) {
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                            TextButton(onClick = onWatchVideo) { Text(stringResource(Res.string.practice_watch_video), color = colors.onTertiary) }
-                            TomHead(mood, Modifier.size(56.dp))
+                        if (!wide) {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                TextButton(onClick = onWatchVideo) { Text(stringResource(Res.string.practice_watch_video), color = colors.onTertiary) }
+                                TomHead(mood, Modifier.size(56.dp))
+                            }
                         }
                     }
                 }
-            }
 
-            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                Text(
-                    state.chordSymbol,
-                    style = MaterialTheme.typography.headlineSmall,
-                    color = colors.onPrimary,
-                    modifier = Modifier.background(colors.primary, RoundedCornerShape(8.dp)).padding(horizontal = 12.dp, vertical = 2.dp),
-                )
-            }
-            Fretboard(
-                strings = state.strings,
-                currentIndex = state.currentIndex.takeIf { hasMic },
-                listening = state.phase == Phase.LISTENING,
-                volume = volumeFraction(state.levelDb),
-                description = neckDescription(state.strings),
-                modifier = Modifier.fillMaxWidth().height(150.dp),
-            )
-
-            val micError = state.micError // a local copy: the state comes from the shared module
-            when {
-                micError != null -> MicrophoneErrorMessage(micError, onAllowMic, onRetryMic)
-                !hasMic -> {
-                    Text(stringResource(if (micDenied) micDeniedMessage else Res.string.practice_mic_needed), style = MaterialTheme.typography.bodyLarge)
-                    Button(onClick = onAllowMic, colors = yellowButton()) { Text(stringResource(Res.string.practice_mic_allow)) }
+                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    Text(
+                        state.chordSymbol,
+                        style = MaterialTheme.typography.headlineSmall,
+                        color = colors.onPrimary,
+                        modifier = Modifier.background(colors.primary, RoundedCornerShape(8.dp)).padding(horizontal = 12.dp, vertical = 2.dp),
+                    )
                 }
-                else -> {
-                    state.current?.let { CurrentStringBar(state, it, onNext, onRepeat, onSkip, paused) }
-                    if (onPause != null && state.current != null && state.phase != Phase.SHOWING_RESULT) {
-                        OutlinedButton(onClick = if (paused) onResume else onPause, modifier = Modifier.align(Alignment.CenterHorizontally)) {
-                            Icon(
-                                painterResource(if (paused) Res.drawable.ic_play else Res.drawable.ic_pause),
-                                contentDescription = null,
-                                tint = colors.onTertiary,
-                                modifier = Modifier.size(14.dp),
-                            )
-                            Text(
-                                stringResource(if (paused) Res.string.guided_resume else Res.string.guided_pause),
-                                color = colors.onTertiary,
-                                modifier = Modifier.padding(start = 8.dp),
-                            )
+                // A taller neck when there is room, so the strings and fingers are easier to see.
+                BoxWithConstraints(Modifier.fillMaxWidth()) {
+                    Fretboard(
+                        strings = state.strings,
+                        currentIndex = state.currentIndex.takeIf { hasMic },
+                        listening = state.phase == Phase.LISTENING,
+                        volume = volumeFraction(state.levelDb),
+                        description = neckDescription(state.strings),
+                        modifier = Modifier.fillMaxWidth().height((maxWidth / 4.5f).coerceIn(150.dp, 210.dp)),
+                    )
+                }
+
+                val micError = state.micError // a local copy: the state comes from the shared module
+                when {
+                    micError != null -> MicrophoneErrorMessage(micError, onAllowMic, onRetryMic)
+                    !hasMic -> {
+                        Text(stringResource(if (micDenied) micDeniedMessage else Res.string.practice_mic_needed), style = MaterialTheme.typography.bodyLarge)
+                        Button(onClick = onAllowMic, colors = yellowButton()) { Text(stringResource(Res.string.practice_mic_allow)) }
+                    }
+                    else -> {
+                        state.current?.let { CurrentStringBar(state, it, onNext, onRepeat, onSkip, paused) }
+                        if (onPause != null && state.current != null && state.phase != Phase.SHOWING_RESULT) {
+                            OutlinedButton(onClick = if (paused) onResume else onPause, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+                                Icon(
+                                    painterResource(if (paused) Res.drawable.ic_play else Res.drawable.ic_pause),
+                                    contentDescription = null,
+                                    tint = colors.onTertiary,
+                                    modifier = Modifier.size(14.dp),
+                                )
+                                Text(
+                                    stringResource(if (paused) Res.string.guided_resume else Res.string.guided_pause),
+                                    color = colors.onTertiary,
+                                    modifier = Modifier.padding(start = 8.dp),
+                                )
+                            }
                         }
                     }
                 }
@@ -326,6 +337,7 @@ private fun PracticeNeck(
 }
 
 /** Under the neck: which string to play, then how it came out, with the buttons. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun CurrentStringBar(
     state: ChordPracticeState,
@@ -336,75 +348,99 @@ private fun CurrentStringBar(
     paused: Boolean = false,
 ) {
     val colors = MaterialTheme.colorScheme
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Column(Modifier.weight(1f)) {
-            Text(
-                stringResource(Res.string.practice_play_now, current.stringNumber) + " · " + current.noteName,
-                style = MaterialTheme.typography.titleMedium,
-            )
-            AnimatedContent(
-                targetState = current.feedback.takeIf { state.phase == Phase.SHOWING_RESULT },
-                transitionSpec = { (fadeIn() + slideInVertically { it / 2 }) togetherWith fadeOut() },
-                label = "string result",
-            ) { feedback ->
-                if (feedback == null && paused) {
-                    Text(stringResource(Res.string.practice_paused), style = MaterialTheme.typography.bodyLarge)
-                } else if (feedback == null) {
-                    Column {
-                        if (state.phase == Phase.LISTENING) {
-                            // Large bold text: yellow on dark teal (4.3:1) passes as large text (WCAG 1.4.3).
-                            Text(stringResource(Res.string.practice_headline_listening), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = colors.secondary)
-                        }
-                        Text(stringResource(Res.string.practice_listening), style = MaterialTheme.typography.bodyMedium)
-                        val volume = stringResource(Res.string.practice_volume)
-                        LinearProgressIndicator(
-                            progress = { volumeFraction(state.levelDb) },
-                            color = colors.secondary,
-                            trackColor = colors.tertiaryContainer,
-                            modifier = Modifier.widthIn(max = 260.dp).fillMaxWidth().padding(top = 4.dp).semantics { contentDescription = volume },
-                        )
+    // Narrow (phone standing up): the buttons go under the result, in one line, so the text keeps
+    // the whole width instead of breaking letter by letter beside them.
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val narrow = maxWidth < WIDE_HEADER
+        val buttons: @Composable () -> Unit = {
+            if (state.phase == Phase.SHOWING_RESULT) {
+                Button(onClick = onNext, colors = yellowButton()) { Text(stringResource(Res.string.practice_next), textAlign = TextAlign.Center) }
+                OutlinedButton(onClick = onRepeat) { Text(stringResource(Res.string.practice_repeat), color = colors.onTertiary, textAlign = TextAlign.Center) }
+            } else {
+                TextButton(onClick = onSkip) { Text(stringResource(Res.string.practice_skip), color = colors.onTertiary) }
+            }
+        }
+        if (narrow) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                StringResult(state, current, paused, Modifier.fillMaxWidth())
+                FlowRow(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) { buttons() }
+            }
+        } else {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                StringResult(state, current, paused, Modifier.weight(1f))
+                Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) { buttons() }
+            }
+        }
+    }
+}
+
+/** Which string to play, then how it came out. */
+@Composable
+private fun StringResult(state: ChordPracticeState, current: PracticeStringState, paused: Boolean, modifier: Modifier) {
+    val colors = MaterialTheme.colorScheme
+    Column(modifier) {
+        Text(
+            stringResource(Res.string.practice_play_now, current.stringNumber) + " · " + current.noteName,
+            style = MaterialTheme.typography.titleMedium,
+        )
+        AnimatedContent(
+            targetState = current.feedback.takeIf { state.phase == Phase.SHOWING_RESULT },
+            transitionSpec = { (fadeIn() + slideInVertically { it / 2 }) togetherWith fadeOut() },
+            label = "string result",
+        ) { feedback ->
+            if (feedback == null && paused) {
+                Text(stringResource(Res.string.practice_paused), style = MaterialTheme.typography.bodyLarge)
+            } else if (feedback == null) {
+                Column {
+                    if (state.phase == Phase.LISTENING) {
+                        // Large bold text: yellow on dark teal (4.3:1) passes as large text (WCAG 1.4.3).
+                        Text(stringResource(Res.string.practice_headline_listening), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = colors.secondary)
                     }
-                } else {
-                    // A short buzz for a right string, a stronger one otherwise; TalkBack reads the result (WCAG 4.1.3).
-                    val haptics = LocalHapticFeedback.current
-                    LaunchedEffect(feedback) {
-                        haptics.performHapticFeedback(
-                            if (feedback == StringFeedback.CORRECT) HapticFeedbackType.TextHandleMove else HapticFeedbackType.LongPress,
-                        )
+                    Text(stringResource(Res.string.practice_listening), style = MaterialTheme.typography.bodyMedium)
+                    val volume = stringResource(Res.string.practice_volume)
+                    LinearProgressIndicator(
+                        progress = { volumeFraction(state.levelDb) },
+                        color = colors.secondary,
+                        trackColor = colors.tertiaryContainer,
+                        modifier = Modifier.widthIn(max = 260.dp).fillMaxWidth().padding(top = 4.dp).semantics { contentDescription = volume },
+                    )
+                }
+            } else {
+                // A short buzz for a right string, a stronger one otherwise; TalkBack reads the result (WCAG 4.1.3).
+                val haptics = LocalHapticFeedback.current
+                LaunchedEffect(feedback) {
+                    haptics.performHapticFeedback(
+                        if (feedback == StringFeedback.CORRECT) HapticFeedbackType.TextHandleMove else HapticFeedbackType.LongPress,
+                    )
+                }
+                // A coloured strip, as in game-like learning apps: the same colours, ink and marks as the
+                // play-along, so the colour is never the only clue (WCAG 1.4.1, 1.4.3).
+                val result = stripResult(feedback)
+                val ink = inkOn(result)
+                Row(
+                    Modifier.fillMaxWidth().padding(top = 4.dp).clip(RoundedCornerShape(16.dp)).background(resultColor(result)).padding(horizontal = 14.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    if (feedback != StringFeedback.ALMOST) {
+                        Canvas(Modifier.size(26.dp)) { resultMark(center, size.minDimension / 2, result) }
                     }
-                    // A coloured strip, as in game-like learning apps: the same colours, ink and marks as the
-                    // play-along, so the colour is never the only clue (WCAG 1.4.1, 1.4.3).
-                    val result = stripResult(feedback)
-                    val ink = inkOn(result)
-                    Row(
-                        Modifier.fillMaxWidth().padding(top = 4.dp).clip(RoundedCornerShape(16.dp)).background(resultColor(result)).padding(horizontal = 14.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        if (feedback != StringFeedback.ALMOST) {
-                            Canvas(Modifier.size(26.dp)) { resultMark(center, size.minDimension / 2, result) }
-                        }
-                        Column(Modifier.weight(1f)) {
-                            Text(
-                                stringResource(headlineRes(feedback, current.stringNumber)),
-                                style = MaterialTheme.typography.titleLarge,
-                                fontWeight = FontWeight.Bold,
-                                color = ink,
-                                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                            )
-                            Text(feedbackText(feedback), style = MaterialTheme.typography.bodyLarge, color = ink)
-                        }
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            stringResource(headlineRes(feedback, current.stringNumber)),
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = ink,
+                            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                        )
+                        Text(feedbackText(feedback), style = MaterialTheme.typography.bodyLarge, color = ink)
                     }
                 }
             }
-        }
-        if (state.phase == Phase.SHOWING_RESULT) {
-            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Button(onClick = onNext, colors = yellowButton()) { Text(stringResource(Res.string.practice_next)) }
-                OutlinedButton(onClick = onRepeat) { Text(stringResource(Res.string.practice_repeat), color = colors.onTertiary, textAlign = TextAlign.Center) }
-            }
-        } else {
-            TextButton(onClick = onSkip) { Text(stringResource(Res.string.practice_skip), color = colors.onTertiary) }
         }
     }
 }
