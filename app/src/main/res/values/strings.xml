@@ -462,6 +462,7 @@
     <string name="reward_challenge_done">Desafio do dia: +%1$d pontos!</string>
     <string name="reward_xp">+%1$d XP</string>
     <string name="reward_level">Nível %1$d</string>
+    <string name="reward_to_next_level">Faltam %1$d XP para o nível %2$d</string>
     <string name="reward_level_up">Subiu para o nível %1$d!</string>
     <string name="reward_streak_extended">Mais um dia! %1$d dias seguidos</string>
     <string name="reward_days">%1$d dias seguidos</string>

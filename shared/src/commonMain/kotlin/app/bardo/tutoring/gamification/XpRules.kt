@@ -70,6 +70,9 @@ object XpRules {
     /** How far into the current level, from 0 to 1. */
     fun levelProgress(xp: Int): Float = (xp % PER_LEVEL).toFloat() / PER_LEVEL
 
+    /** The points still missing for the next level (2026-12-18: "Faltam 40 XP para o nível 3"). */
+    fun toNextLevel(xp: Int): Int = PER_LEVEL - xp % PER_LEVEL
+
     /** How many days the week strip on the Home shows ([lastWeek]). */
     const val WEEK_DAYS = 7
 

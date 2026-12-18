@@ -109,4 +109,11 @@ class RewardUseCaseTest {
         assertEquals(3 to 5, XpRules.progressTo(Achievement.LEVEL_5, level = 3, daysInARow = 0))
         assertEquals(null, XpRules.progressTo(Achievement.PERFECT, level = 3, daysInARow = 2))
     }
+
+    @Test
+    fun theNextLevelIsAlwaysSomePointsAway() {
+        assertEquals(XpRules.PER_LEVEL, XpRules.toNextLevel(0))
+        assertEquals(40, XpRules.toNextLevel(XpRules.PER_LEVEL * 2 - 40))
+        assertEquals(XpRules.PER_LEVEL, XpRules.toNextLevel(XpRules.PER_LEVEL)) // just reached a level
+    }
 }

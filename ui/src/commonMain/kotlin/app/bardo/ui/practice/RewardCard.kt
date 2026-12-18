@@ -115,6 +115,11 @@ fun RewardCard(reward: Reward, modifier: Modifier = Modifier) {
                 trackColor = colors.surfaceVariant,
             )
         }
+        Text(
+            stringResource(Res.string.reward_to_next_level, XpRules.toNextLevel(reward.totalXp), reward.level + 1),
+            style = MaterialTheme.typography.labelMedium,
+            color = colors.onSurfaceVariant,
+        )
         if (reward.newAchievements.isNotEmpty()) {
             Text(stringResource(Res.string.reward_new_achievements), style = MaterialTheme.typography.titleSmall, color = colors.onSurface)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

@@ -98,6 +98,11 @@ fun PracticeStatsBar(summary: RewardUseCase.Summary, modifier: Modifier = Modifi
             color = colors.tertiary, // 7:1 against the white card (WCAG 1.4.11); yellow was 1.6:1
             trackColor = colors.surfaceVariant,
         )
+        Text(
+            stringResource(Res.string.reward_to_next_level, XpRules.toNextLevel(summary.totalXp), summary.level + 1),
+            style = MaterialTheme.typography.labelMedium,
+            color = colors.onSurfaceVariant,
+        )
         Row(
             Modifier.horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
