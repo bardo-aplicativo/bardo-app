@@ -39,6 +39,17 @@ fun Modifier.keyShortcuts(focusKey: Any?, onKey: (Key) -> Boolean): Modifier {
         .focusable()
 }
 
+/**
+ * "R" plays the song again at the end of a pass of "Tocar junto" (2026-12-18, WCAG 2.1.1): the space bar
+ * is not used there, since it must keep pressing the focused button (Tab to "Próxima música", then space).
+ * Pair it with [spaceBarAction] or [keyShortcuts], which give the screen the focus. Null does nothing.
+ */
+fun Modifier.retryKey(onRetry: (() -> Unit)?): Modifier = if (onRetry == null) this else onPreviewKeyEvent { event ->
+    if (event.key != Key.R) return@onPreviewKeyEvent false
+    if (event.type == KeyEventType.KeyUp) onRetry()
+    true
+}
+
 /** The digits, Enter and the letters a screen may use as shortcuts. */
 private val SHORTCUT_KEYS = setOf(
     Key.One, Key.Two, Key.Three, Key.Four, Key.NumPad1, Key.NumPad2, Key.NumPad3, Key.NumPad4,

@@ -75,6 +75,7 @@ import app.bardo.tutoring.rhythm.MelodyState
 import app.bardo.tutoring.rhythm.MelodyTrack
 import app.bardo.tutoring.rhythm.TimedStrumState
 import app.bardo.ui.components.BackArrowButton
+import app.bardo.ui.components.retryKey
 import app.bardo.ui.components.spaceBarAction
 import app.bardo.ui.practice.countInNumber
 import app.bardo.ui.practice.NextSong
@@ -212,7 +213,7 @@ fun MelodyScreen(
         else -> null
     }
     Surface(
-        Modifier.fillMaxSize().spaceBarAction(listOf(state.phase, state.pausedAtSeconds, hasMic), spaceAction),
+        Modifier.fillMaxSize().retryKey(onTryAgain.takeIf { state.phase == TimedStrumState.Phase.FINISHED }).spaceBarAction(listOf(state.phase, state.pausedAtSeconds, hasMic), spaceAction),
         color = colors.tertiary,
         contentColor = colors.onTertiary,
     ) {

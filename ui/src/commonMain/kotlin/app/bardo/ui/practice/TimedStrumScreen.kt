@@ -1,5 +1,6 @@
 package app.bardo.ui.practice
 
+import app.bardo.ui.components.retryKey
 import app.bardo.ui.components.spaceBarAction
 import app.bardo.ui.platform.hasKeyboard
 import app.bardo.ui.components.BackArrowButton
@@ -182,7 +183,7 @@ fun TimedStrumScreen(
         else -> null
     }
     Surface(
-        Modifier.fillMaxSize().spaceBarAction(state.phase to hasMic, spaceAction),
+        Modifier.fillMaxSize().retryKey(onTryAgain.takeIf { state.phase == TimedStrumState.Phase.FINISHED }).spaceBarAction(state.phase to hasMic, spaceAction),
         color = colors.tertiary,
         contentColor = colors.onTertiary,
     ) {

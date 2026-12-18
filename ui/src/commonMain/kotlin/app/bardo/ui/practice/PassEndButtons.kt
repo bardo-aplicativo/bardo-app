@@ -28,6 +28,8 @@ import app.bardo.ui.resources.guided_continue
 import app.bardo.ui.resources.play_along_back_to_list
 import app.bardo.ui.resources.play_along_next_song
 import app.bardo.ui.resources.practice_try_again
+import app.bardo.ui.resources.play_along_retry_key_hint
+import app.bardo.ui.platform.hasKeyboard
 import app.bardo.ui.resources.song_path_unit_done
 import app.bardo.ui.resources.song_path_unit_done_title
 import org.jetbrains.compose.resources.stringResource
@@ -104,6 +106,9 @@ internal fun PassEndButtons(onTryAgain: () -> Unit, onDone: () -> Unit, next: Ne
             if (next != null && nextOpen) {
                 OutlinedButton(onClick = onDone) { Text(backToList, color = colors.onTertiary) }
             }
+        }
+        if (hasKeyboard()) {
+            Text(stringResource(Res.string.play_along_retry_key_hint), style = MaterialTheme.typography.bodyMedium, color = colors.inverseOnSurface)
         }
     }
 }
