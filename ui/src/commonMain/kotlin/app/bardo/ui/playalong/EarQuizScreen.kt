@@ -58,7 +58,11 @@ import app.bardo.ui.audio.GuitarSamples
 import app.bardo.ui.audio.ReferenceTrack
 import app.bardo.ui.audio.rememberSoundPlayer
 import app.bardo.ui.chords.ChordBox
+import androidx.compose.ui.input.key.Key
 import app.bardo.ui.components.BackArrowButton
+import app.bardo.ui.components.keyShortcuts
+import app.bardo.ui.components.optionIndex
+import app.bardo.ui.platform.hasKeyboard
 import app.bardo.ui.components.pressScale
 import app.bardo.ui.platform.PlatformBackHandler
 import app.bardo.ui.practice.PassStatTiles
@@ -98,9 +102,32 @@ fun EarQuizScreen(onExit: () -> Unit) {
         round?.let { player.play(ReferenceTrack.chord(it.answer)) }
     }
 
+    val keyboard = hasKeyboard()
+    fun pick(option: Chord) {
+        val answer = round?.answer ?: return
+        if (chosen != null) return
+        chosen = option
+        results += if (option.id == answer.id) BeatResult.RIGHT else BeatResult.WRONG_CHORD
+        if (option.id != answer.id) mixes += EarQuiz.Mix(played = answer, picked = option)
+    }
+    fun next() {
+        player.stop()
+        index++
+    }
+    // Keys (2026-12-18): 1 to 4 pick a chart, Enter goes on, R plays the chord again.
+    val keys = Modifier.keyShortcuts(focusKey = game to index) { key ->
+        val current = round ?: return@keyShortcuts false
+        val option = key.optionIndex()?.let { current.options.getOrNull(it) }
+        when {
+            option != null && chosen == null -> { pick(option); true }
+            (key == Key.Enter || key == Key.NumPadEnter) && chosen != null -> { next(); true }
+            key == Key.R -> { player.play(ReferenceTrack.chord(current.answer)); true }
+            else -> false
+        }
+    }
     Surface(Modifier.fillMaxSize(), color = colors.tertiary, contentColor = colors.onTertiary) {
         Column(
-            Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState())
+            Modifier.fillMaxSize().then(keys).safeDrawingPadding().verticalScroll(rememberScrollState())
                 .wrapContentWidth(Alignment.CenterHorizontally).widthIn(max = 900.dp).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
@@ -146,25 +173,21 @@ fun EarQuizScreen(onExit: () -> Unit) {
                     horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    round.options.forEach { option ->
+                    round.options.forEachIndexed { number, option ->
                         val state = when {
                             chosen == null -> null
                             option.id == round.answer.id -> BeatResult.RIGHT
                             option.id == chosen?.id -> BeatResult.WRONG_CHORD
                             else -> null
                         }
-                        OptionCard(option, state, enabled = chosen == null) {
-                            chosen = option
-                            results += if (option.id == round.answer.id) BeatResult.RIGHT else BeatResult.WRONG_CHORD
-                            if (option.id != round.answer.id) mixes += EarQuiz.Mix(played = round.answer, picked = option)
-                        }
+                        OptionCard(option, state, enabled = chosen == null, keyNumber = if (keyboard) number + 1 else null) { pick(option) }
                     }
                 }
+                if (keyboard && chosen == null) {
+                    Text(stringResource(Res.string.ear_quiz_keys_hint), style = MaterialTheme.typography.bodyMedium, color = colors.inverseOnSurface)
+                }
                 chosen?.let { picked ->
-                    AnswerStrip(right = picked.id == round.answer.id, answer = chordName(round.answer)) {
-                        player.stop()
-                        index++
-                    }
+                    AnswerStrip(right = picked.id == round.answer.id, answer = chordName(round.answer), onContinue = ::next)
                 }
             }
         }
@@ -172,7 +195,7 @@ fun EarQuizScreen(onExit: () -> Unit) {
 }
 
 @Composable
-private fun OptionCard(chord: Chord, state: BeatResult?, enabled: Boolean, onClick: () -> Unit) {
+private fun OptionCard(chord: Chord, state: BeatResult?, enabled: Boolean, keyNumber: Int?, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val press = remember { MutableInteractionSource() }
     val name = chordName(chord)
@@ -198,6 +221,16 @@ private fun OptionCard(chord: Chord, state: BeatResult?, enabled: Boolean, onCli
     ) {
         ChordBox(chord, Modifier.size(width = 96.dp, height = 104.dp))
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            // With a keyboard, the key that picks this chart, before its name.
+            keyNumber?.let {
+                Text(
+                    "$it",
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = colors.onTertiary,
+                    modifier = Modifier.background(colors.tertiary, RoundedCornerShape(6.dp)).padding(horizontal = 7.dp, vertical = 1.dp),
+                )
+            }
             Text(chord.symbol, style = MaterialTheme.typography.headlineSmall, color = colors.onSurface)
             // The same marks as the play-along, beside the name so they never cover the chart (WCAG 1.4.1).
             state?.let { Canvas(Modifier.size(22.dp)) { drawResultMark(it) } }

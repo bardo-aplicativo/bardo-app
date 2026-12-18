@@ -405,6 +405,7 @@
     <string name="ear_quiz_not_in_bkt">Este treino não conta no seu domínio dos acordes: ele treina o ouvido.</string>
     <string name="ear_quiz_play_again">Jogar de novo</string>
     <string name="ear_quiz_option">%1$s, %2$s</string>
+    <string name="ear_quiz_keys_hint">Teclado: 1 a 4 escolhem o acorde, R toca de novo e Enter continua.</string>
     <string name="ear_quiz_confused">Você confundiu o %1$s com o %2$s. Ouça os dois e compare:</string>
     <string name="ear_quiz_listen_chord">Ouvir %1$s</string>
     <string name="play_along_listen">Ouvir a música</string>
