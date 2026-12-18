@@ -23,6 +23,9 @@ import app.bardo.ui.practice.nameRes
 import androidx.compose.foundation.shape.CircleShape
 import kotlinx.datetime.isoDayNumber
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -57,6 +60,7 @@ import org.jetbrains.compose.resources.stringResource
  * days in a row and every achievement, the ones not won yet in grey. Presentation only; nothing
  * here comes from the BKT.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun PracticeStatsBar(summary: RewardUseCase.Summary, modifier: Modifier = Modifier, onChallenge: (() -> Unit)? = null) {
     val colors = MaterialTheme.colorScheme
@@ -119,10 +123,9 @@ fun PracticeStatsBar(summary: RewardUseCase.Summary, modifier: Modifier = Modifi
             style = MaterialTheme.typography.labelMedium,
             color = colors.onSurfaceVariant,
         )
-        Row(
-            Modifier.horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
+        // On a wide card (a tablet or a computer) every badge shows, in wrapping lines: a mouse
+        // cannot drag a row sideways (2026-12-18). On a phone, one sliding line keeps the card short.
+        val badges: @Composable () -> Unit = {
             // Won first, so the student sees what they already have; then the ones that count up,
             // closest first, so the next one in reach is in view on a phone.
             val progress = Achievement.entries.associateWith { XpRules.progressTo(it, summary.level, summary.daysInARow) }
@@ -142,6 +145,13 @@ fun PracticeStatsBar(summary: RewardUseCase.Summary, modifier: Modifier = Modifi
                             },
                     )
                 }
+        }
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            if (maxWidth >= WRAP_BADGES_WIDTH) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { badges() }
+            } else {
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) { badges() }
+            }
         }
         // Tapping a badge says how to win it (2026-12-18; ISO 9241-110, self-descriptiveness).
         Text(
@@ -265,3 +275,6 @@ private fun WeekStrip(week: List<Boolean>, weekXp: List<Int>, letters: List<Stri
         }
     }
 }
+
+/** From this card width on, the achievement badges wrap instead of sliding (2026-12-18). */
+private val WRAP_BADGES_WIDTH = 560.dp
