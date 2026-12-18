@@ -14,6 +14,10 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInParent
 import app.bardo.ui.platform.reduceMotion
 import kotlinx.coroutines.launch
+import androidx.compose.foundation.focusable
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -114,7 +118,19 @@ fun PlayAlongListScreen(
     val scroll = rememberScrollState()
     // Where each section starts, for the shortcuts on top (2026-12-18: the list grew long).
     val anchors = remember { mutableStateMapOf<Section, Int>() }
-    fun anchor(section: Section) = Modifier.onGloballyPositioned { anchors[section] = it.positionInParent().y.toInt() }
+    // After a shortcut, the keyboard and the screen reader land on the section's title (2026-12-18,
+    // WCAG 2.4.3 focus order): Tab goes on from there, not from the shortcuts on top.
+    val requesters = remember { Section.entries.associateWith { FocusRequester() } }
+    var landed by remember { mutableStateOf<Section?>(null) }
+    val focusScope = rememberCoroutineScope()
+    @Composable
+    fun anchor(section: Section): Modifier {
+        val source = remember { MutableInteractionSource() }
+        return Modifier.onGloballyPositioned { anchors[section] = it.positionInParent().y.toInt() }
+            .focusRing(source, RoundedCornerShape(8.dp), colors.secondary)
+            .focusRequester(requesters.getValue(section))
+            .focusable(enabled = landed == section, interactionSource = source)
+    }
     Surface(Modifier.fillMaxSize(), color = colors.tertiary, contentColor = colors.onTertiary) {
         Column(
             Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(scroll)
@@ -133,7 +149,13 @@ fun PlayAlongListScreen(
             Text(stringResource(Res.string.play_along_intro), style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
             // Scaffolding (2026-12-17): one song at a time, so each new thing comes alone.
             Text(stringResource(Res.string.play_along_unlock_rule), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
-            SectionJumps(scroll, anchors, hasEarQuiz = onEarQuiz != null, bests = bests)
+            SectionJumps(scroll, anchors, hasEarQuiz = onEarQuiz != null, bests = bests) { section ->
+                landed = section
+                focusScope.launch {
+                    withFrameNanos { }
+                    runCatching { requesters.getValue(section).requestFocus() }
+                }
+            }
             // Songs as lessons, unit after unit, going down (2026-12-18).
             SongPathSection(bests, onSong = onChordTrack, onLocked = onLocked, titleModifier = anchor(Section.PATH), challengeDone = challengeDone)
             SectionTitle(stringResource(Res.string.play_along_melody_section), anchor(Section.MELODIES))
@@ -304,7 +326,13 @@ internal enum class Section { PATH, MELODIES, VARIATIONS, TRACKS, EAR_QUIZ }
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun SectionJumps(scroll: ScrollState, anchors: Map<Section, Int>, hasEarQuiz: Boolean, bests: Map<String, Int>) {
+private fun SectionJumps(
+    scroll: ScrollState,
+    anchors: Map<Section, Int>,
+    hasEarQuiz: Boolean,
+    bests: Map<String, Int>,
+    onLanded: (Section) -> Unit,
+) {
     val colors = MaterialTheme.colorScheme
     val scope = rememberCoroutineScope()
     val still = reduceMotion()
@@ -348,7 +376,10 @@ private fun SectionJumps(scroll: ScrollState, anchors: Map<Section, Int>, hasEar
                     .semantics { contentDescription = spoken }
                     .clickable(interactionSource = focus, indication = LocalIndication.current, role = Role.Button, onClickLabel = "$goTo $label") {
                         val y = anchors[section] ?: return@clickable
-                        scope.launch { if (still) scroll.scrollTo(y) else scroll.animateScrollTo(y) }
+                        scope.launch {
+                            if (still) scroll.scrollTo(y) else scroll.animateScrollTo(y)
+                            onLanded(section)
+                        }
                     }
                     .padding(horizontal = 16.dp, vertical = 12.dp),
             )
