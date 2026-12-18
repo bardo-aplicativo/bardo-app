@@ -187,6 +187,8 @@ fun TimedStrumScreen(
     ) {
         // On a computer or tablet the lesson keeps a readable width, centred.
         BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+            // A phone standing up: a smaller Tom, so the instructions next to it keep their width.
+            val tomSize = if (maxWidth < NARROW_SCREEN) 52.dp else 80.dp
             val laneHeight = if (state.phase == TimedStrumState.Phase.FINISHED) 110.dp else (maxHeight * 0.45f).coerceIn(150.dp, 280.dp)
             Column(
                 Modifier.widthIn(max = MAX_CONTENT_WIDTH).fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
@@ -224,8 +226,8 @@ fun TimedStrumScreen(
                             OutlinedButton(onClick = onStop) { Text(stringResource(Res.string.timed_strum_stop), color = colors.onTertiary) }
                         }
                     }
-                    else -> Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                        TomHead(TomMood.CALM, Modifier.size(80.dp))
+                    else -> Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        TomHead(TomMood.CALM, Modifier.size(tomSize))
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Text(
                                 if (changesChords) stringResource(Res.string.timed_track_body, beatsPerMinute)
@@ -389,3 +391,5 @@ internal fun countInNumber(now: Double?, countInBeats: Int, beatSeconds: Double)
     val beat = kotlin.math.floor(t / beatSeconds).toInt()
     return if (beat in 0 until countInBeats) (beat + 1).toString() else null
 }
+
+private val NARROW_SCREEN = 420.dp

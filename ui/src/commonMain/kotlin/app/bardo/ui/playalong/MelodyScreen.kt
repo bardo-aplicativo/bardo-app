@@ -13,6 +13,8 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -216,6 +218,8 @@ fun MelodyScreen(
     ) {
         // On a computer or tablet the lesson keeps a readable width, centred.
         BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+            // A phone standing up: a smaller Tom, so the instructions next to it keep their width.
+            val tomSize = if (maxWidth < NARROW_SCREEN) 52.dp else 80.dp
             val laneHeight = if (state.phase == TimedStrumState.Phase.FINISHED) 110.dp else (maxHeight * 0.5f).coerceIn(170.dp, 300.dp)
             Column(
                 Modifier.widthIn(max = MAX_CONTENT_WIDTH).fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
@@ -286,8 +290,8 @@ fun MelodyScreen(
                             }
                         }
                     }
-                    state.pausedAtSeconds != null -> Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                        TomHead(TomMood.CALM, Modifier.size(80.dp))
+                    state.pausedAtSeconds != null -> Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        TomHead(TomMood.CALM, Modifier.size(tomSize))
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Text(
                                 stringResource(Res.string.melody_paused_title),
@@ -306,8 +310,8 @@ fun MelodyScreen(
                             }
                         }
                     }
-                    else -> Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                        TomHead(TomMood.CALM, Modifier.size(80.dp))
+                    else -> Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        TomHead(TomMood.CALM, Modifier.size(tomSize))
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Text(stringResource(Res.string.melody_body, track.beatsPerMinute), style = MaterialTheme.typography.bodyLarge)
                             speed?.let { SpeedChooser(it, onSpeed, suggested) }
@@ -373,12 +377,14 @@ private fun nextNote(track: MelodyTrack, names: List<String>, noteSeconds: List<
 private fun yellow() = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary, contentColor = MaterialTheme.colorScheme.onSecondary)
 
 /** "Velocidade": devagar, normal or rápido, as three toggle chips (each at least 48 dp tall). */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun SpeedChooser(speed: MelodySpeed, onSpeed: (MelodySpeed) -> Unit, suggested: MelodySpeed? = null) {
     val colors = MaterialTheme.colorScheme
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(stringResource(Res.string.melody_speed), style = MaterialTheme.typography.titleSmall)
-        Row(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        // Wraps on a narrow phone instead of squeezing "Rápido" into a column of letters (2026-12-18).
+        FlowRow(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             MelodySpeed.entries.forEach { option ->
                 val chosen = option == speed
                 val label = stringResource(
@@ -392,6 +398,8 @@ private fun SpeedChooser(speed: MelodySpeed, onSpeed: (MelodySpeed) -> Unit, sug
                     label,
                     style = MaterialTheme.typography.labelLarge,
                     color = if (chosen) colors.onSecondary else colors.onTertiary,
+                    maxLines = 1,
+                    softWrap = false,
                     modifier = Modifier
                         .heightIn(min = 48.dp)
                         .background(if (chosen) colors.secondary else colors.tertiaryContainer, RoundedCornerShape(50))
@@ -417,3 +425,5 @@ private fun SpeedChooser(speed: MelodySpeed, onSpeed: (MelodySpeed) -> Unit, sug
         }
     }
 }
+
+private val NARROW_SCREEN = 420.dp

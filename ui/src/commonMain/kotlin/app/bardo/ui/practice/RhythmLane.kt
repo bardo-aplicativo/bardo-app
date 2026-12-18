@@ -5,6 +5,8 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -68,7 +70,8 @@ fun RhythmLane(
     val judgedAt = remember { mutableMapOf<Int, Double>() }
     if (items.none { it.result != BeatResult.PENDING }) judgedAt.clear()
     items.forEachIndexed { i, item -> if (item.result != BeatResult.PENDING && i !in judgedAt) judgedAt[i] = now }
-    Canvas(modifier.semantics { contentDescription = description }) {
+    // Clipped to the neck (2026-12-18): a chord coming in from the right was drawn past the neck's edge on narrow phones.
+    Canvas(modifier.clip(RoundedCornerShape(16.dp)).semantics { contentDescription = description }) {
         val corner = CornerRadius(16.dp.toPx())
         val edge = 6.dp.toPx()
         // The neck: lit on top, in shade below, with a dark binding.
