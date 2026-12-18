@@ -9,6 +9,7 @@ import app.bardo.ui.playalong.pathSongTitle
 import app.bardo.ui.components.focusRing
 import androidx.compose.ui.text.style.TextOverflow
 import app.bardo.tutoring.lesson.ChordLessonCatalog
+import app.bardo.domain.Chord
 import app.bardo.ui.chords.ChordBox
 import org.jetbrains.compose.resources.DrawableResource
 
@@ -498,7 +499,15 @@ private fun LessonCard(card: HomeLessonCard, onOpen: (() -> Unit)?, greyed: Bool
                 else Modifier,
             ),
     ) {
-        LessonPhoto(card.photo, card.chords)
+        // A chord card shows its first chords; "Músicas infantis" shows the chords of the next song of the path.
+        val charts = remember(card) {
+            when {
+                card.chords != null -> ChordLessonCatalog.of(card.chords).take(3).map { it.chord }
+                card.opensPlayAlong -> (card.nextSongId?.let { SongPath.byId(it) } ?: SongPath.songs.first()).track.chords.take(3)
+                else -> emptyList()
+            }
+        }
+        LessonPhoto(card.photo, charts)
         Column(Modifier.padding(start = 17.dp, top = 10.dp, end = 17.dp)) {
             Text(
                 text = stringResource(card.level),
@@ -543,20 +552,20 @@ private fun LessonCard(card: HomeLessonCard, onOpen: (() -> Unit)?, greyed: Bool
 
 /** The photo at the top of the card. Until the photos arrive, the pigeon's head stands in for them. */
 @Composable
-private fun LessonPhoto(photo: DrawableResource?, chords: ChordFamily? = null) {
-    if (photo == null && chords != null) {
-        // Since 2026-12-18: a chord card shows the charts of its first chords (ChordBox, as on the chord list)
+private fun LessonPhoto(photo: DrawableResource?, charts: List<Chord> = emptyList()) {
+    if (photo == null && charts.isNotEmpty()) {
+        // Since 2026-12-18: a chord card (and "Músicas infantis") shows chord charts (ChordBox, as on the chord list)
         // instead of the pigeon's head, so the student sees what the card teaches.
         Row(
             Modifier.fillMaxWidth().height(131.dp).background(MaterialTheme.colorScheme.tertiary),
             horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            ChordLessonCatalog.of(chords).take(3).forEach { lesson ->
+            charts.forEach { chord ->
                 Box(
                     Modifier.background(MaterialTheme.colorScheme.surface, RoundedCornerShape(14.dp)).padding(horizontal = 8.dp, vertical = 6.dp),
                     contentAlignment = Alignment.Center,
-                ) { ChordBox(lesson.chord, Modifier.size(width = 66.dp, height = 72.dp)) }
+                ) { ChordBox(chord, Modifier.size(width = 66.dp, height = 72.dp)) }
             }
         }
     } else if (photo != null) {
