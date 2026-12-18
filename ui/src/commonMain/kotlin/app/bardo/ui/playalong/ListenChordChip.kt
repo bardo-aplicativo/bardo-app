@@ -49,6 +49,7 @@ internal fun ListenChordChip(
     container: Color = MaterialTheme.colorScheme.tertiary,
     ink: Color = MaterialTheme.colorScheme.onTertiary,
     modifier: Modifier = Modifier,
+    ring: Color = ink,
 ) {
     LaunchedEffect(Unit) { GuitarSamples.load() }
     val spoken = stringResource(Res.string.song_path_listen_chord, chordName(chord))
@@ -56,7 +57,7 @@ internal fun ListenChordChip(
     Row(
         modifier.heightIn(min = 48.dp)
             .background(container, RoundedCornerShape(24.dp))
-            .focusRing(focus, RoundedCornerShape(24.dp), ink)
+            .focusRing(focus, RoundedCornerShape(24.dp), ring)
             .clickable(focus, indication = LocalIndication.current, role = Role.Button, onClickLabel = spoken) { player.play(ReferenceTrack.chord(chord)) }
             .semantics { contentDescription = spoken }
             .padding(horizontal = 14.dp),

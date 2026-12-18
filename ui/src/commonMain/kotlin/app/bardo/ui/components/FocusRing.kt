@@ -2,6 +2,9 @@ package app.bardo.ui.components
 
 import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.InteractionSource
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.remember
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -21,3 +24,13 @@ internal fun Modifier.focusRing(source: InteractionSource, shape: Shape, color: 
 }
 
 private val FOCUS_RING = 4.dp
+
+/** What a Material button needs to show [focusRing]: hand [source] to its interactionSource and add [modifier]. */
+internal class ButtonFocus(val source: MutableInteractionSource, val modifier: Modifier)
+
+/** A [ButtonFocus] whose ring, in [color], follows the pill shape of the Material buttons. */
+@Composable
+internal fun rememberButtonFocus(color: Color): ButtonFocus {
+    val source = remember { MutableInteractionSource() }
+    return ButtonFocus(source, Modifier.focusRing(source, RoundedCornerShape(50), color))
+}

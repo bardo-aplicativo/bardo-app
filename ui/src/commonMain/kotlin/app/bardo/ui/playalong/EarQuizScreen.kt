@@ -1,6 +1,8 @@
 package app.bardo.ui.playalong
 
 import app.bardo.ui.practice.defaultBests
+import app.bardo.ui.components.rememberButtonFocus
+import app.bardo.ui.components.focusRing
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
@@ -173,7 +175,8 @@ fun EarQuizScreen(onExit: () -> Unit) {
                     TomHead(mood, Modifier.size(72.dp))
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(stringResource(Res.string.ear_quiz_ask), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                        OutlinedButton(onClick = { player.play(ReferenceTrack.chord(round.answer)) }) {
+                        val againFocus = rememberButtonFocus(colors.secondary)
+                        OutlinedButton(onClick = { player.play(ReferenceTrack.chord(round.answer)) }, modifier = againFocus.modifier, interactionSource = againFocus.source) {
                             Icon(painterResource(Res.drawable.ic_replay), contentDescription = null, tint = colors.onTertiary, modifier = Modifier.size(20.dp))
                             Text(stringResource(Res.string.ear_quiz_listen_again), color = colors.onTertiary, modifier = Modifier.padding(start = 8.dp))
                         }
@@ -220,6 +223,8 @@ private fun OptionCard(chord: Chord, state: BeatResult?, enabled: Boolean, keyNu
         Modifier
             .width(if (large) 200.dp else 150.dp)
             .pressScale(press)
+            // Yellow ring over the card's edge while the keyboard is on it (WCAG 2.4.7).
+            .focusRing(press, RoundedCornerShape(20.dp), colors.secondary)
             .clip(RoundedCornerShape(20.dp))
             .background(colors.surface)
             .border(4.dp, edge, RoundedCornerShape(20.dp))
@@ -274,8 +279,11 @@ private fun AnswerStrip(right: Boolean, answer: String, onContinue: () -> Unit) 
             color = ink,
             modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
         )
+        val continueFocus = rememberButtonFocus(ink)
         Button(
             onClick = onContinue,
+            modifier = continueFocus.modifier,
+            interactionSource = continueFocus.source,
             colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer, contentColor = MaterialTheme.colorScheme.onTertiaryContainer),
         ) { Text(stringResource(Res.string.ear_quiz_continue), style = MaterialTheme.typography.titleMedium) }
     }
@@ -301,10 +309,12 @@ private fun Summary(
             confused?.let { CompareChords(it, onListen) }
             Text(stringResource(Res.string.ear_quiz_not_in_bkt), style = MaterialTheme.typography.bodyMedium, color = colors.inverseOnSurface)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = onPlayAgain, colors = ButtonDefaults.buttonColors(containerColor = colors.secondary, contentColor = colors.onSecondary)) {
+                val againFocus = rememberButtonFocus(colors.onSecondary)
+                val exitFocus = rememberButtonFocus(colors.secondary)
+                Button(onClick = onPlayAgain, modifier = againFocus.modifier, interactionSource = againFocus.source, colors = ButtonDefaults.buttonColors(containerColor = colors.secondary, contentColor = colors.onSecondary)) {
                     Text(stringResource(Res.string.ear_quiz_play_again))
                 }
-                OutlinedButton(onClick = onExit) { Text(stringResource(Res.string.play_along_back_to_list), color = colors.onTertiary) }
+                OutlinedButton(onClick = onExit, modifier = exitFocus.modifier, interactionSource = exitFocus.source) { Text(stringResource(Res.string.play_along_back_to_list), color = colors.onTertiary) }
             }
         }
     }
@@ -332,7 +342,8 @@ private fun CompareChords(mix: EarQuiz.Mix, onListen: (Chord) -> Unit) {
             listOf(mix.played, mix.picked).forEach { chord ->
                 // The screen reader hears the full name ("Ouvir Lá menor"), the screen shows the symbol.
                 val spoken = stringResource(Res.string.ear_quiz_listen_chord, chordName(chord))
-                OutlinedButton(onClick = { onListen(chord) }, modifier = Modifier.clearAndSetSemantics {
+                val listenFocus = rememberButtonFocus(colors.onSurface)
+                OutlinedButton(onClick = { onListen(chord) }, interactionSource = listenFocus.source, modifier = listenFocus.modifier.clearAndSetSemantics {
                     contentDescription = spoken
                     role = Role.Button
                     onClick { onListen(chord); true }

@@ -1,6 +1,7 @@
 package app.bardo.ui.practice
 
 import app.bardo.ui.components.retryKey
+import app.bardo.ui.components.rememberButtonFocus
 import app.bardo.ui.components.spaceBarAction
 import app.bardo.ui.platform.hasKeyboard
 import app.bardo.ui.components.BackArrowButton
@@ -388,9 +389,11 @@ private fun PerChordRow(chord: TimedStrumState.ChordSummary, highlighted: Boolea
             val open = LocalOpenChordLesson.current
             if (highlighted && known != null) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
-                    ListenChordChip(known, label = stringResource(Res.string.chord_list_listen))
+                    // On the white row a light ring would vanish: yellow on the chip, dark on the outlined button (WCAG 2.4.7).
+                    ListenChordChip(known, label = stringResource(Res.string.chord_list_listen), ring = colors.secondary)
                     if (open != null && ChordLessonCatalog.byChordId(known.id) != null) {
-                        OutlinedButton(onClick = { open(known.id) }) {
+                        val openFocus = rememberButtonFocus(colors.onSurface)
+                        OutlinedButton(onClick = { open(known.id) }, modifier = openFocus.modifier, interactionSource = openFocus.source) {
                             Text(stringResource(Res.string.timed_track_practise_open, chordName(known)), style = MaterialTheme.typography.labelLarge, color = colors.onSurface)
                         }
                     }

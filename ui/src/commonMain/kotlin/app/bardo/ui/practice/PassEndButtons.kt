@@ -1,6 +1,7 @@
 package app.bardo.ui.practice
 
 import androidx.compose.foundation.layout.Arrangement
+import app.bardo.ui.components.rememberButtonFocus
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.material3.Button
@@ -98,29 +99,37 @@ internal fun PassEndButtons(onTryAgain: () -> Unit, onDone: () -> Unit, next: Ne
         }
         // The main step first, on its own line: three buttons in one flowing row squeezed the last one
         // to an empty outline on some widths.
+        val mainFocus = rememberButtonFocus(colors.onSecondary)
         if (next == null || !nextOpen) {
-            Button(onClick = onDone, colors = ButtonDefaults.buttonColors(containerColor = colors.secondary, contentColor = colors.onSecondary)) {
+            Button(onClick = onDone, modifier = mainFocus.modifier, interactionSource = mainFocus.source, colors = ButtonDefaults.buttonColors(containerColor = colors.secondary, contentColor = colors.onSecondary)) {
                 Text(if (next == null) continueLabel else backToList)
             }
         } else {
-            Button(onClick = next.open, colors = ButtonDefaults.buttonColors(containerColor = colors.secondary, contentColor = colors.onSecondary)) {
+            Button(onClick = next.open, modifier = mainFocus.modifier, interactionSource = mainFocus.source, colors = ButtonDefaults.buttonColors(containerColor = colors.secondary, contentColor = colors.onSecondary)) {
                 Text(stringResource(Res.string.play_along_next_song, next.title))
             }
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             // A melody pass that earned enough stars invites a faster speed (2026-12-18, MelodySpeed.stepUp).
             speedUp?.let {
+                val focus = rememberButtonFocus(colors.secondary)
                 Button(
                     onClick = it.onClick,
+                    modifier = focus.modifier,
+                    interactionSource = focus.source,
                     colors = ButtonDefaults.buttonColors(containerColor = colors.primary, contentColor = colors.onPrimary),
                 ) { Text(it.label) }
             }
+            val retryFocus = rememberButtonFocus(colors.secondary)
             Button(
                 onClick = onTryAgain,
+                modifier = retryFocus.modifier,
+                interactionSource = retryFocus.source,
                 colors = ButtonDefaults.buttonColors(containerColor = colors.tertiaryContainer, contentColor = colors.inverseOnSurface),
             ) { Text(stringResource(Res.string.practice_try_again)) }
             if (next != null && nextOpen) {
-                OutlinedButton(onClick = onDone) { Text(backToList, color = colors.onTertiary) }
+                val backFocus = rememberButtonFocus(colors.secondary)
+                OutlinedButton(onClick = onDone, modifier = backFocus.modifier, interactionSource = backFocus.source) { Text(backToList, color = colors.onTertiary) }
             }
         }
         if (hasKeyboard()) {
