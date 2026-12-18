@@ -38,7 +38,17 @@ data class TimedStrumState(
         val correct: Boolean,
         val level: MasteryLevel?,
         val perChord: List<ChordSummary> = emptyList(),
-    )
+    ) {
+        /**
+         * The chord of the track that came out worst, to practise next (2026-12-18): the lowest share of
+         * beats right and in time, the first one on a tie. Null with one chord, or when every chord came out
+         * whole. Shown at the end of the pass; never changes the BKT.
+         */
+        val toPractise: ChordSummary?
+            get() = perChord.takeIf { it.size > 1 }
+                ?.filter { it.beats > 0 && it.onTimeAndRight < it.beats }
+                ?.minByOrNull { it.onTimeAndRight.toDouble() / it.beats }
+    }
 
     /** One chord of a track that changes chords: its own attempt for the BKT (decided on 2026-12-15). */
     data class ChordSummary(val chordSymbol: String, val onTimeAndRight: Int, val beats: Int, val correct: Boolean, val level: MasteryLevel?)

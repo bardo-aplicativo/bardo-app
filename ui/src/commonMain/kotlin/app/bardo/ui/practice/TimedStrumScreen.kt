@@ -7,6 +7,10 @@ import app.bardo.ui.components.BackArrowButton
 import app.bardo.ui.components.MasteryBandLabel
 
 import androidx.compose.foundation.Canvas
+import app.bardo.ui.chords.ChordBox
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.border
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -311,14 +315,45 @@ private fun TimedStrumSummaryBody(summary: TimedStrumState.Summary, beats: List<
         summary.level?.let { MasteryGauge(it, chordSymbol) }
     } else {
         // A track that changes chords: each chord is its own attempt (decided on 2026-12-15).
-        summary.perChord.forEach { chord ->
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(Res.string.timed_track_chord_result, chord.chordSymbol, chord.onTimeAndRight, chord.beats), style = MaterialTheme.typography.bodyLarge)
+        // Since 2026-12-18: each chord as a row with its chart and a bar, and the one that came out worst marked to practise.
+        val focus = summary.toPractise
+        focus?.let { weak ->
+            val name = ChordCatalog.all.firstOrNull { it.symbol == weak.chordSymbol }?.let { chordName(it) } ?: weak.chordSymbol
+            Text(stringResource(Res.string.timed_track_practise, name), style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center)
+        }
+        summary.perChord.forEach { chord -> PerChordRow(chord, highlighted = chord == focus) }
+    }
+    PassEndButtons(onTryAgain, onDone, next)
+}
+
+/** One chord of a track at the end of the pass: its chart, how many beats were right, a bar and its band. */
+@Composable
+private fun PerChordRow(chord: TimedStrumState.ChordSummary, highlighted: Boolean) {
+    val colors = MaterialTheme.colorScheme
+    val known = ChordCatalog.all.firstOrNull { it.symbol == chord.chordSymbol }
+    val tag = stringResource(Res.string.timed_track_practise_tag)
+    val line = stringResource(Res.string.timed_track_chord_result, chord.chordSymbol, chord.onTimeAndRight, chord.beats)
+    Row(
+        Modifier.widthIn(max = 480.dp).fillMaxWidth()
+            .then(if (highlighted) Modifier.border(3.dp, colors.secondary, RoundedCornerShape(16.dp)) else Modifier)
+            .background(colors.surface, RoundedCornerShape(16.dp))
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        known?.let { ChordBox(it, Modifier.size(width = 40.dp, height = 46.dp)) }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(line, style = MaterialTheme.typography.bodyMedium, color = colors.onSurface)
+            val fraction = if (chord.beats == 0) 0f else chord.onTimeAndRight.toFloat() / chord.beats
+            Box(Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)).background(colors.onSurface.copy(alpha = 0.15f))) {
+                Box(Modifier.fillMaxWidth(fraction).height(8.dp).clip(RoundedCornerShape(4.dp)).background(colors.primary))
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 chord.level?.let { MasteryBandLabel(it) }
+                if (highlighted) Text(tag, style = MaterialTheme.typography.labelLarge, color = colors.onSecondary, modifier = Modifier.background(colors.secondary, RoundedCornerShape(8.dp)).padding(horizontal = 8.dp, vertical = 2.dp))
             }
         }
     }
-    PassEndButtons(onTryAgain, onDone, next)
 }
 
 @Composable
