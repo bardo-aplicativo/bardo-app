@@ -22,3 +22,12 @@ internal fun isNarrowWindow(): Boolean {
 }
 
 private val NARROW_WINDOW = 400.dp
+
+/** Whether the window is tall (800 dp high or more), as a tablet standing up: drawings can grow into the free space. */
+@Composable
+internal fun isTallWindow(): Boolean {
+    val height = LocalWindowInfo.current.containerSize.height
+    return with(LocalDensity.current) { height.toDp() } >= TALL_WINDOW
+}
+
+private val TALL_WINDOW = 800.dp
