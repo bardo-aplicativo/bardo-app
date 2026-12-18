@@ -250,7 +250,8 @@ fun MelodyScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 PlayAlongTopBar(title, state.notes, onExit)
-                RhythmLane(
+                // A phone lying down at the end of the pass: no empty lane, so the buttons show without scrolling (2026-12-18).
+                if (!(short && state.phase == TimedStrumState.Phase.FINISHED)) RhythmLane(
                     items = noteSeconds.mapIndexed { i, t ->
                         val note = track.notes[i]
                         LaneItem(t, note.beats * track.beatSeconds, note.target.string.number, names[i], note.target.fret, state.notes.getOrNull(i) ?: BeatResult.PENDING)
@@ -272,6 +273,13 @@ fun MelodyScreen(
                 when {
                     state.phase == TimedStrumState.Phase.FINISHED && summary != null -> TomBeside(if (summary.correct) TomMood.HAPPY else TomMood.CONFUSED, 96.dp) {
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            val faster = speed?.let { current -> reward?.stars?.let { MelodySpeed.stepUp(current, it) } }
+                            val fasterLabel = faster?.let {
+                                stringResource(if (it == MelodySpeed.FAST) Res.string.melody_speed_up_fast else Res.string.melody_speed_up_normal)
+                            }
+                            val buttons: @Composable () -> Unit = {
+                                PassEndButtons(onTryAgain, onExit, next, faster?.let { SpeedUp(fasterLabel.orEmpty()) { onSpeed(it) } })
+                            }
                             Text(
                                 stringResource(if (summary.correct) Res.string.lesson_complete_title else Res.string.lesson_complete_title_retry),
                                 style = MaterialTheme.typography.headlineMedium,
@@ -282,6 +290,8 @@ fun MelodyScreen(
                                 else stringResource(Res.string.melody_summary_wrong, StrumAttempt.MIN_PERCENT),
                                 style = MaterialTheme.typography.bodyLarge,
                             )
+                            // A phone lying down: the next step right under the result, the details below (2026-12-18).
+                            if (short) buttons()
                             PassStatTiles(state.notes, reward?.xp)
                             ResultBreakdown(state.notes)
                             // The string that came out worst, to practise (2026-12-18; MelodyTrack.stringToPractise).
@@ -294,11 +304,7 @@ fun MelodyScreen(
                                 )
                             }
                             reward?.let { RewardCard(it) }
-                            val faster = speed?.let { current -> reward?.stars?.let { MelodySpeed.stepUp(current, it) } }
-                            val fasterLabel = faster?.let {
-                                stringResource(if (it == MelodySpeed.FAST) Res.string.melody_speed_up_fast else Res.string.melody_speed_up_normal)
-                            }
-                            PassEndButtons(onTryAgain, onExit, next, faster?.let { SpeedUp(fasterLabel.orEmpty()) { onSpeed(it) } })
+                            if (!short) buttons()
                         }
                     }
                     state.phase == TimedStrumState.Phase.PLAYING -> {

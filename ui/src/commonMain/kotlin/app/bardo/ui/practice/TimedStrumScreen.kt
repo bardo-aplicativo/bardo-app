@@ -208,7 +208,8 @@ fun TimedStrumScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 if (trackTitle == null) LessonTitleRow(onExit) else PlayAlongTopBar(trackTitle, state.beats, onExit)
-                RhythmLane(
+                // A phone lying down at the end of the pass: no empty lane, so the buttons show without scrolling (2026-12-18).
+                if (!(short && state.phase == TimedStrumState.Phase.FINISHED)) RhythmLane(
                     items = strumBeatSeconds.mapIndexed { i, t ->
                         LaneItem(t, 0.0, null, state.beatChords.getOrNull(i) ?: state.chordSymbol, result = state.beats.getOrNull(i) ?: BeatResult.PENDING)
                     },
@@ -225,7 +226,7 @@ fun TimedStrumScreen(
                 )
                 val summary = state.summary
                 when {
-                    state.phase == TimedStrumState.Phase.FINISHED && summary != null -> TimedStrumSummary(summary, state.beats, reward, state.chordSymbol, onTryAgain, onDone, next)
+                    state.phase == TimedStrumState.Phase.FINISHED && summary != null -> TimedStrumSummary(summary, state.beats, reward, state.chordSymbol, onTryAgain, onDone, next, buttonsFirst = short)
                     state.phase == TimedStrumState.Phase.PLAYING -> {
                         PlayAlongProgress(
                             ((now ?: 0.0) / (strumBeatSeconds.last() + beatSeconds)).toFloat(),
@@ -344,14 +345,14 @@ private fun nextChordSymbol(beatChords: List<String>, strumBeatSeconds: List<Dou
 
 /** The end of the pass: the title, the band of the chord, how many beats were right and the buttons. */
 @Composable
-private fun TimedStrumSummary(summary: TimedStrumState.Summary, beats: List<BeatResult>, reward: Reward?, chordSymbol: String, onTryAgain: () -> Unit, onDone: () -> Unit, next: NextSong?) {
+private fun TimedStrumSummary(summary: TimedStrumState.Summary, beats: List<BeatResult>, reward: Reward?, chordSymbol: String, onTryAgain: () -> Unit, onDone: () -> Unit, next: NextSong?, buttonsFirst: Boolean = false) {
     TomBeside(if (summary.correct) TomMood.HAPPY else TomMood.CONFUSED, 96.dp) {
-        TimedStrumSummaryBody(summary, beats, chordSymbol, onTryAgain, onDone, reward, next)
+        TimedStrumSummaryBody(summary, beats, chordSymbol, onTryAgain, onDone, reward, next, buttonsFirst)
     }
 }
 
 @Composable
-private fun TimedStrumSummaryBody(summary: TimedStrumState.Summary, beats: List<BeatResult>, chordSymbol: String, onTryAgain: () -> Unit, onDone: () -> Unit, reward: Reward?, next: NextSong?) {
+private fun TimedStrumSummaryBody(summary: TimedStrumState.Summary, beats: List<BeatResult>, chordSymbol: String, onTryAgain: () -> Unit, onDone: () -> Unit, reward: Reward?, next: NextSong?, buttonsFirst: Boolean) {
     val colors = MaterialTheme.colorScheme
     Text(
         stringResource(if (summary.correct) Res.string.lesson_complete_title else Res.string.lesson_complete_title_retry),
@@ -363,6 +364,8 @@ private fun TimedStrumSummaryBody(summary: TimedStrumState.Summary, beats: List<
         else stringResource(Res.string.timed_strum_summary_wrong, StrumAttempt.MIN_PERCENT),
         style = MaterialTheme.typography.bodyLarge,
     )
+    // A phone lying down: the next step right under the result, the details below (2026-12-18).
+    if (buttonsFirst) PassEndButtons(onTryAgain, onDone, next)
     PassStatTiles(beats, reward?.xp)
     ResultBreakdown(beats)
     reward?.let { RewardCard(it) }
@@ -378,7 +381,7 @@ private fun TimedStrumSummaryBody(summary: TimedStrumState.Summary, beats: List<
         }
         summary.perChord.forEach { chord -> PerChordRow(chord, highlighted = chord == focus) }
     }
-    PassEndButtons(onTryAgain, onDone, next)
+    if (!buttonsFirst) PassEndButtons(onTryAgain, onDone, next)
 }
 
 /** One chord of a track at the end of the pass: its chart, how many beats were right, a bar and its band. */
