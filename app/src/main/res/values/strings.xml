@@ -334,6 +334,7 @@
     <string name="song_path_cheer_one_left">Falta só 1 música para concluir “%1$s”. Você consegue!</string>
     <string name="song_path_cheer_left">Faltam %1$d músicas para concluir “%2$s”. Uma de cada vez!</string>
     <string name="song_path_cheer_all_done">Você terminou a trilha toda! Que tal bater os seus recordes?</string>
+    <string name="song_path_new_chords">Acordes novos: %1$s</string>
     <string name="song_path_begin">Começar: %1$s</string>
     <string name="song_path_continue">Continuar: %1$s</string>
     <string name="song_path_cheer_label">O Tom diz: %1$s</string>

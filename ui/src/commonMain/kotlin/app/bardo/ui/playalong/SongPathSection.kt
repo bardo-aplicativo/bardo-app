@@ -33,6 +33,7 @@ import app.bardo.tutoring.lesson.SongPath
 import app.bardo.tutoring.rhythm.ChordTrack
 import app.bardo.ui.chords.ChordBox
 import app.bardo.ui.chords.StartHereSign
+import app.bardo.ui.practice.chordName
 import app.bardo.ui.practice.TomHead
 import app.bardo.ui.practice.TomMood
 import app.bardo.ui.components.WindingPath
@@ -164,12 +165,17 @@ private fun UnitBanner(number: Int, unit: SongPath.Unit, starred: Int, total: In
         done -> stringResource(Res.string.song_path_unit_complete)
         else -> stringResource(Res.string.song_path_unit_progress, starred, total)
     }
+    // The chords this unit brings in: symbols on screen, full names for TalkBack.
+    val fresh = SongPath.newChords(unit)
+    val and = stringResource(Res.string.practice_and)
+    val freshShown = fresh.takeIf { it.isNotEmpty() }?.let { stringResource(Res.string.song_path_new_chords, it.joinToString(" · ") { c -> c.symbol }) }
+    val freshSpoken = fresh.map { chordName(it) }.takeIf { it.isNotEmpty() }?.let { stringResource(Res.string.song_path_new_chords, (if (it.size == 1) it.first() else it.dropLast(1).joinToString(", ") + and + it.last())) }
     Row(
         modifier.padding(top = 12.dp).widthIn(max = 560.dp).fillMaxWidth()
             .then(if (soon) Modifier.greyedOut() else Modifier)
             .background(if (soon) colors.tertiaryContainer else colors.secondary, RoundedCornerShape(20.dp))
             .padding(horizontal = 18.dp, vertical = 14.dp)
-            .semantics(mergeDescendants = true) { heading(); contentDescription = "$label. $title. $detail" },
+            .semantics(mergeDescendants = true) { heading(); contentDescription = listOfNotNull(label, title, freshSpoken, detail).joinToString(". ") },
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -177,6 +183,7 @@ private fun UnitBanner(number: Int, unit: SongPath.Unit, starred: Int, total: In
         Column(Modifier.weight(1f).clearAndSetSemantics { }) {
             Text(label.uppercase(), style = MaterialTheme.typography.labelLarge, color = ink.copy(alpha = 0.8f))
             Text(title, style = MaterialTheme.typography.titleLarge, color = ink)
+            freshShown?.let { Text(it, style = MaterialTheme.typography.labelLarge, color = ink) }
             Text(detail, style = MaterialTheme.typography.bodyMedium, color = ink)
             if (!soon) UnitProgressBar(starred, total, ink, Modifier.padding(top = 8.dp))
         }

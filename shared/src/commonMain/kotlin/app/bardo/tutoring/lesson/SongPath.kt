@@ -105,4 +105,13 @@ object SongPath {
      */
     fun nextToEarn(bests: Map<String, Int>): Song? =
         songs.firstOrNull { (bests[PlayAlongCatalog.trackSongId(it.track)] ?: 0) < XpRules.ONE_STAR_PERCENT }
+
+    /**
+     * The chords [unit] brings in, the ones no earlier unit plays, in the order its songs first play them
+     * (shown on the unit's banner since 2026-12-18). None for a unit still to come.
+     */
+    fun newChords(unit: Unit): List<Chord> {
+        val before = units.takeWhile { it != unit }.flatMap { of(it) }.flatMap { it.track.chords }.map { it.id }.toSet()
+        return of(unit).flatMap { it.track.chords }.distinctBy { it.id }.filter { it.id !in before }
+    }
 }

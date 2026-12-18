@@ -77,4 +77,12 @@ class SongPathTest {
         assertTrue(PlayAlongUnlocks.isOpen(mapOf(key(first) to 50), second.id), "the next one is open")
         kotlin.test.assertNull(SongPath.nextToEarn(SongPath.songs.associate { key(it) to 100 }))
     }
+
+    @Test
+    fun eachUnitBannerNamesTheChordsItBringsIn() {
+        assertEquals(listOf("Em", "Am", "Dm"), SongPath.newChords(SongPath.Unit.MINOR).map { it.symbol })
+        assertEquals(setOf("C", "G", "D", "A", "E"), SongPath.newChords(SongPath.Unit.MAJOR).map { it.symbol }.toSet())
+        assertEquals(setOf("E7", "A7", "D7", "G7", "B7"), SongPath.newChords(SongPath.Unit.SEVENTH).map { it.symbol }.toSet())
+        assertTrue(SongPath.newChords(SongPath.Unit.BARRE).isEmpty())
+    }
 }
