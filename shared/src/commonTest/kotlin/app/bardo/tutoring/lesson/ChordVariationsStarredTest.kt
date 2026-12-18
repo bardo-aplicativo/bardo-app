@@ -14,4 +14,13 @@ class ChordVariationsStarredTest {
         assertEquals(1, ChordVariations.starred(ChordCatalog.A_MINOR, bests))
         assertEquals(0, ChordVariations.starred(ChordCatalog.D_MINOR, bests))
     }
+
+    @Test
+    fun showsFirstTheFirstChordWithAVariationStillWithoutAStar() {
+        assertEquals(ChordCatalog.E_MINOR, ChordVariations.chordToPlay(emptyMap()))
+        val allEm = ChordVariations.forChord(ChordCatalog.E_MINOR).associate { PlayAlongCatalog.trackSongId(it.track) to 80 }
+        assertEquals(ChordLessonCatalog.all[1].chord, ChordVariations.chordToPlay(allEm))
+        val everything = ChordLessonCatalog.all.flatMap { ChordVariations.forChord(it.chord) }.associate { PlayAlongCatalog.trackSongId(it.track) to 100 }
+        assertEquals(ChordCatalog.E_MINOR, ChordVariations.chordToPlay(everything))
+    }
 }

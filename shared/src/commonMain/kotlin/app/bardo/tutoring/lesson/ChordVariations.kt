@@ -68,4 +68,13 @@ object ChordVariations {
      */
     fun starred(chord: Chord, bests: Map<String, Int>): Int =
         forChord(chord).count { (bests[PlayAlongCatalog.trackSongId(it.track)] ?: 0) >= XpRules.ONE_STAR_PERCENT }
+
+    /**
+     * The chord whose variations to show first (2026-12-18): the first chord of the lessons, in their order,
+     * with a variation still without a star; the first chord once every variation has one.
+     */
+    fun chordToPlay(bests: Map<String, Int>): Chord {
+        val chords = ChordLessonCatalog.all.map { it.chord }
+        return chords.firstOrNull { starred(it, bests) < forChord(it).size } ?: chords.first()
+    }
 }

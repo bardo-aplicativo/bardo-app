@@ -1,5 +1,6 @@
 package app.bardo.ui.playalong
 
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.shape.CircleShape
 import app.bardo.ui.practice.RecordStars
 import androidx.compose.foundation.border
@@ -149,7 +150,10 @@ fun PlayAlongListScreen(
             SectionTitle(stringResource(Res.string.play_along_variations_section), anchor(Section.VARIATIONS))
             Text(stringResource(Res.string.play_along_variations_pick), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
             var chosen by rememberSaveable { mutableStateOf(ChordLessonCatalog.E_MINOR.chord.id) }
-            ChordPicker(chosen, onPick = { chosen = it }, bests = bests)
+            // Until the student picks one, show the first chord with a variation still to star (2026-12-18).
+            var picked by rememberSaveable { mutableStateOf(false) }
+            LaunchedEffect(bests) { if (!picked) chosen = ChordVariations.chordToPlay(bests).id }
+            ChordPicker(chosen, onPick = { chosen = it; picked = true }, bests = bests)
             val chosenLesson = ChordLessonCatalog.byChordId(chosen) ?: ChordLessonCatalog.E_MINOR
             val variations = ChordVariations.forChord(chosenLesson.chord)
             CardGrid(variations.size) { width ->
