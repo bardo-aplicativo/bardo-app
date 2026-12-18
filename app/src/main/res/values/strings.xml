@@ -376,6 +376,10 @@
     <string name="song_choro">Rodinha de choro</string>
     <string name="song_blues">Blues do Tom</string>
     <string name="play_along_melody_section">Melodias, nota por nota</string>
+    <string name="play_along_melody_cheer_start">Comece por “%1$s” no Devagar: dá tempo de achar cada casa.</string>
+    <string name="play_along_melody_cheer_star">Vamos ganhar a primeira estrela em “%1$s”? Se as notas escaparem, use o Devagar.</string>
+    <string name="play_along_melody_cheer_three">Agora busque as 3 estrelas em “%1$s”: todas as notas certas e no tempo!</string>
+    <string name="play_along_melody_cheer_all">3 estrelas em todas as melodias! Que ouvido!</string>
     <string name="play_along_melody_subtitle">Uma nota de cada vez, nas cordas 5, 4 e 3</string>
     <string name="melody_twinkle">Brilha, brilha, estrelinha</string>
     <string name="melody_ode_to_joy">Ode à alegria</string>

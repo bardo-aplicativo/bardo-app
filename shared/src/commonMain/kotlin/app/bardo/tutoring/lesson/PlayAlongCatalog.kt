@@ -95,6 +95,30 @@ object PlayAlongCatalog {
     fun melodyBest(bests: Map<String, Int>, melodyId: String): Int? =
         bests.filterKeys { it.startsWith("melody-$melodyId-") }.values.maxOrNull()
 
+    /** What the Tom says above the melodies (2026-12-18): the next melody to work on, and how. */
+    sealed interface MelodyCheer {
+        /** No melody played yet: start with [melody], at the slow speed. */
+        data class Start(val melody: MelodyTrack) : MelodyCheer
+
+        /** [melody] is the first melody still without a star. */
+        data class EarnStar(val melody: MelodyTrack) : MelodyCheer
+
+        /** Every melody has a star; [melody] is the first still short of 3. */
+        data class GoForThree(val melody: MelodyTrack) : MelodyCheer
+
+        /** Every melody has 3 stars. */
+        data object AllDone : MelodyCheer
+    }
+
+    /** The Tom's line above the melodies, from the records in [bests] (any speed). Never changes what opens. */
+    fun melodyCheer(bests: Map<String, Int>): MelodyCheer {
+        val best = { m: MelodyTrack -> melodyBest(bests, m.id) }
+        if (melodies.none { best(it) != null }) return MelodyCheer.Start(melodies.first())
+        melodies.firstOrNull { (best(it) ?: 0) < XpRules.ONE_STAR_PERCENT }?.let { return MelodyCheer.EarnStar(it) }
+        melodies.firstOrNull { (best(it) ?: 0) < 100 }?.let { return MelodyCheer.GoForThree(it) }
+        return MelodyCheer.AllDone
+    }
+
     /** Every song of the play-along list, melodies, songs of the path and chord tracks (the total on the Home card). */
     val songCount: Int get() = melodies.size + pathSongs.size + chordTracks.size
 

@@ -135,6 +135,18 @@ fun PlayAlongListScreen(
             // Songs as lessons, unit after unit, going down (2026-12-18).
             SongPathSection(bests, onSong = onChordTrack, onLocked = onLocked, titleModifier = anchor(Section.PATH), challengeDone = challengeDone)
             SectionTitle(stringResource(Res.string.play_along_melody_section), anchor(Section.MELODIES))
+            // The Tom points to the next melody to work on (2026-12-18).
+            val melodyCheer = PlayAlongCatalog.melodyCheer(bests)
+            TomSpeech(
+                when (melodyCheer) {
+                    is PlayAlongCatalog.MelodyCheer.Start -> stringResource(Res.string.play_along_melody_cheer_start, melodyTitle(melodyCheer.melody))
+                    is PlayAlongCatalog.MelodyCheer.EarnStar -> stringResource(Res.string.play_along_melody_cheer_star, melodyTitle(melodyCheer.melody))
+                    is PlayAlongCatalog.MelodyCheer.GoForThree -> stringResource(Res.string.play_along_melody_cheer_three, melodyTitle(melodyCheer.melody))
+                    PlayAlongCatalog.MelodyCheer.AllDone -> stringResource(Res.string.play_along_melody_cheer_all)
+                },
+                if (melodyCheer == PlayAlongCatalog.MelodyCheer.AllDone) TomMood.HAPPY else TomMood.CALM,
+                Modifier.align(Alignment.CenterHorizontally),
+            )
             CardGrid(PlayAlongCatalog.melodies.size) { width ->
                 PlayAlongCatalog.melodies.forEach { melody ->
                     val title = melodyTitle(melody)
