@@ -25,6 +25,8 @@ data class Reward(
     val stars: Int? = null,
     val newRecord: Boolean = false,
     val bestPercent: Int? = null,
+    /** How many percentage points this pass fell short of the record it had to beat; null without one or when not short. */
+    val shortOfRecord: Int? = null,
     val todayXp: Int = 0,
     val dailyGoalReached: Boolean = false,
     val challengeDone: Boolean = false,

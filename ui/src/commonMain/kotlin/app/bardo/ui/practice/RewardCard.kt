@@ -103,7 +103,10 @@ fun RewardCard(reward: Reward, modifier: Modifier = Modifier) {
             if (reward.challengeDone) Pill(stringResource(Res.string.reward_challenge_done, XpRules.DAILY_CHALLENGE))
             if (reward.newRecord) Pill(stringResource(Res.string.reward_new_record))
             else reward.bestPercent?.let {
-                Text(stringResource(Res.string.reward_best, it), style = MaterialTheme.typography.labelLarge, color = colors.onSurface)
+                // Short of the record (2026-12-18): say by how much, so the next pass has a clear target.
+                val text = reward.shortOfRecord?.let { short -> stringResource(Res.string.reward_short_of_record, short, it) }
+                    ?: stringResource(Res.string.reward_best, it)
+                Text(text, style = MaterialTheme.typography.labelLarge, color = colors.onSurface)
             }
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {

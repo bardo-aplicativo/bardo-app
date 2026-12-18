@@ -54,6 +54,7 @@ class RewardUseCase(private val store: PracticeStatsStore) {
             stars = play?.let(XpRules::starsFor),
             newRecord = oldBest != null && play != null && play.percent > oldBest,
             bestPercent = best,
+            shortOfRecord = if (oldBest != null && play != null && play.percent < oldBest) oldBest - play.percent else null,
             todayXp = todayBefore + xp,
             dailyGoalReached = todayBefore < XpRules.DAILY_GOAL && todayBefore + xp >= XpRules.DAILY_GOAL,
             challengeDone = challengeDone,

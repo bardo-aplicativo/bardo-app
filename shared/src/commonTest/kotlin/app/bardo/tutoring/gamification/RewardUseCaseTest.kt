@@ -55,6 +55,7 @@ class RewardUseCaseTest {
         assertEquals(1, first.stars)
         assertFalse(first.newRecord) // the first time is not a record
         assertEquals(60, first.bestPercent)
+        assertEquals(null, first.shortOfRecord) // nothing to beat yet
         val better = use.reward(pass(9), day)
         assertEquals(2, better.stars)
         assertTrue(better.newRecord)
@@ -63,6 +64,8 @@ class RewardUseCaseTest {
         assertEquals(0, worse.stars)
         assertFalse(worse.newRecord)
         assertEquals(90, worse.bestPercent)
+        assertEquals(50, worse.shortOfRecord) // 40% against the record of 90%
+        assertEquals(null, use.reward(pass(9), day).shortOfRecord) // a tie is not short
         assertEquals(3, use.reward(pass(10), day).stars)
     }
 
