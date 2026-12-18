@@ -13,3 +13,12 @@ internal fun isShortWindow(): Boolean {
 }
 
 private val SHORT_WINDOW = 480.dp
+
+/** Whether the window is narrow (under 400 dp wide), as a small phone standing up: chips get smaller. */
+@Composable
+internal fun isNarrowWindow(): Boolean {
+    val width = LocalWindowInfo.current.containerSize.width
+    return with(LocalDensity.current) { width.toDp() } < NARROW_WINDOW
+}
+
+private val NARROW_WINDOW = 400.dp

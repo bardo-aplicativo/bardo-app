@@ -56,6 +56,7 @@ import androidx.compose.foundation.Image
 import app.bardo.ui.components.pressScale
 import androidx.compose.runtime.remember
 import app.bardo.ui.components.focusRing
+import app.bardo.ui.components.isNarrowWindow
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.background
@@ -68,6 +69,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
@@ -344,6 +346,8 @@ private fun SectionJumps(
         Section.EAR_QUIZ to stringResource(Res.string.ear_quiz_section),
     ).filter { hasEarQuiz || it.first != Section.EAR_QUIZ }
     val goTo = stringResource(Res.string.play_along_jump_to)
+    // On a small phone the chips get smaller and never break inside (2026-12-18): they took 5 rows at 320 dp.
+    val narrow = isNarrowWindow()
     // How many songs of each section have a star (2026-12-18, ISO 9241-110: the student sees where to go).
     val sectionSongs = mapOf(
         Section.PATH to PlayAlongCatalog.pathSongs.map { PlayAlongSong.Chords(it) },
@@ -351,11 +355,7 @@ private fun SectionJumps(
         Section.VARIATIONS to PlayAlongCatalog.variations.map { PlayAlongSong.Chords(it) },
         Section.TRACKS to PlayAlongCatalog.chordTracks.map { PlayAlongSong.Chords(it) },
     )
-    FlowRow(
-        Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
+    val chips: @Composable () -> Unit = {
         labels.forEach { (section, label) ->
             val focus = remember { MutableInteractionSource() }
             val list = sectionSongs[section]
@@ -366,7 +366,9 @@ private fun SectionJumps(
             val spoken = if (list == null) label else "$label, " + stringResource(Res.string.play_along_jump_count_spoken, starred ?: 0, list.size)
             Text(
                 shown,
-                style = MaterialTheme.typography.labelLarge,
+                style = if (narrow) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelLarge,
+                maxLines = 1,
+                softWrap = false,
                 color = if (full) colors.onSecondary else colors.inverseOnSurface,
                 modifier = Modifier
                     .focusRing(focus, RoundedCornerShape(20.dp), if (full) colors.onSecondary else colors.secondary)
@@ -381,9 +383,22 @@ private fun SectionJumps(
                             onLanded(section)
                         }
                     }
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                    .padding(horizontal = if (narrow) 12.dp else 16.dp, vertical = if (narrow) 10.dp else 12.dp),
             )
         }
+    }
+    if (narrow) {
+        // One line that slides sideways on a small phone, instead of five rows of chips.
+        Row(
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) { chips() }
+    } else {
+        FlowRow(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) { chips() }
     }
 }
 
