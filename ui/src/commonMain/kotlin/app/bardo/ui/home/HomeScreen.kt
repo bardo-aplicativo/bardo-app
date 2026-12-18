@@ -15,6 +15,8 @@ import app.bardo.domain.Chord
 import app.bardo.ui.chords.ChordBox
 import org.jetbrains.compose.resources.DrawableResource
 
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.horizontalScroll
@@ -113,11 +115,15 @@ fun HomeScreen(
         if (maxWidth > maxHeight) {
             // Lying down (Figma "home", node 824:2591): the bar becomes a column on the left and the
             // modules follow one another sideways; a swipe to the left shows the next ones.
+            // On a tall window (a tablet lying down, a computer) the modules go down instead, the
+            // cards wrapping in rows (2026-12-18): a mouse can't swipe sideways.
+            val grid = maxHeight >= GRID_MIN_HEIGHT
             Row(Modifier.fillMaxSize()) {
                 HomeRail(menuOpen = state.menuOpen, onMenuClick = onMenuClick)
                 HomeBody(
                     state, onMenuDismiss, onMenuItem, onSignOut, onDeleteAccount, onLesson, onChords, onPlayAlong, onTuner, onLockedModule, onSong,
                     lyingDown = true,
+                    grid = grid,
                     modifier = Modifier.fillMaxHeight().weight(1f),
                 )
             }
@@ -150,12 +156,13 @@ private fun HomeBody(
     onSong: (String) -> Unit,
     lyingDown: Boolean,
     modifier: Modifier = Modifier,
+    grid: Boolean = false,
 ) {
     Box(modifier) {
         val userName = state.userName ?: stringResource(Res.string.default_user_name)
         val nextUp = nextUp(state)
         if (lyingDown) {
-            HomeContentLyingDown(userName, state.parts, state.practice, { withProgress(it, state) }, onLesson, onChords, onPlayAlong, onTuner, onLockedModule, onSong, nextUp)
+            HomeContentLyingDown(userName, state.parts, state.practice, { withProgress(it, state) }, onLesson, onChords, onPlayAlong, onTuner, onLockedModule, onSong, nextUp, grid)
         } else {
             HomeContent(
                 userName = userName,
@@ -423,6 +430,7 @@ private fun HomeContentLyingDown(
     onLockedModule: () -> Unit,
     onSong: (String) -> Unit,
     nextUp: NextUp? = null,
+    grid: Boolean = false,
 ) {
     Column(
         modifier = Modifier
@@ -457,6 +465,10 @@ private fun HomeContentLyingDown(
             NextUpButton(it, onSong, Modifier.padding(start = 40.dp).widthIn(max = 420.dp))
         }
         Spacer(Modifier.height(33.dp))
+        if (grid) {
+            ModulesInRows(parts, cards, onLesson, onChords, onPlayAlong, onTuner, onLockedModule)
+            return@Column
+        }
         Row(
             modifier = Modifier.horizontalScroll(rememberScrollState()).padding(start = 40.dp, end = 24.dp),
             horizontalArrangement = Arrangement.spacedBy(20.dp),
@@ -475,6 +487,52 @@ private fun HomeContentLyingDown(
                                 cardAction(card, locked, onLesson, onChords, onPlayAlong, onTuner, onLockedModule),
                                 greyed = locked,
                                 modifier = Modifier.width(380.dp),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Below this window height, lying down keeps the Figma's sideways modules (a phone lying down). */
+private val GRID_MIN_HEIGHT = 600.dp
+
+/**
+ * The modules one under the other, each one's cards in rows that wrap (2026-12-18, for a tablet lying
+ * down or a computer): as many cards per row as fit, 300 to 380 dp wide.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ModulesInRows(
+    parts: PartsProgress,
+    cards: (HomeLessonCard) -> HomeLessonCard,
+    onLesson: (LessonId) -> Unit,
+    onChords: (ChordFamily) -> Unit,
+    onPlayAlong: () -> Unit,
+    onTuner: () -> Unit,
+    onLockedModule: () -> Unit,
+) {
+    BoxWithConstraints(Modifier.fillMaxWidth().padding(start = 40.dp, end = 24.dp)) {
+        val gap = 20.dp
+        val columns = ((maxWidth + gap) / (300.dp + gap)).toInt().coerceAtLeast(1)
+        val width = minOf(380.dp, (maxWidth - gap * (columns - 1)) / columns)
+        Column(verticalArrangement = Arrangement.spacedBy(25.dp)) {
+            HomeCatalog.modules.forEachIndexed { index, module ->
+                // Módulos 2 and 3 stay grey and closed until the three stars of "Partes do violão".
+                val locked = module.needsModuleOne && !parts.moduleOneDone
+                if (index > 0) DashedDivider()
+                Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
+                    ModuleTitle(module, locked)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(gap), verticalArrangement = Arrangement.spacedBy(gap)) {
+                        module.lessons.forEach { listed ->
+                            val card = cards(listed)
+                            LessonCard(
+                                card,
+                                cardAction(card, locked, onLesson, onChords, onPlayAlong, onTuner, onLockedModule),
+                                greyed = locked,
+                                modifier = Modifier.width(width),
                             )
                         }
                     }
