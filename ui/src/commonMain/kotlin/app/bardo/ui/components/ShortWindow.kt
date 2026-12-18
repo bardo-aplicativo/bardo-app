@@ -31,3 +31,12 @@ internal fun isTallWindow(): Boolean {
 }
 
 private val TALL_WINDOW = 800.dp
+
+/** Whether the window is wide (700 dp wide or more), as a tablet or a computer: drawings can grow taller to keep their shape. */
+@Composable
+internal fun isWideWindow(): Boolean {
+    val width = LocalWindowInfo.current.containerSize.width
+    return with(LocalDensity.current) { width.toDp() } >= WIDE_WINDOW
+}
+
+private val WIDE_WINDOW = 700.dp
