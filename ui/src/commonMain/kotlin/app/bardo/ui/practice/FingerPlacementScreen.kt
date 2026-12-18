@@ -27,6 +27,12 @@ import app.bardo.tutoring.lesson.StepPlayback
 import app.bardo.tutoring.practice.PracticeStringState
 import app.bardo.ui.components.AdaptivePanes
 import app.bardo.ui.components.BardoPrimaryButton
+import app.bardo.domain.GuitarString
+import app.bardo.ui.audio.GuitarSamples
+import app.bardo.ui.audio.ReferenceTrack
+import app.bardo.ui.audio.rememberSoundPlayer
+import app.bardo.ui.playalong.ListenChordChip
+import androidx.compose.runtime.LaunchedEffect
 
 /**
  * Stage 3 of the guided lesson: the app shows, slowly, where each finger goes and then each string
@@ -40,6 +46,18 @@ import app.bardo.ui.components.BardoPrimaryButton
 fun FingerPlacementScreen(strings: List<PracticeStringState>, onDone: () -> Unit, onExit: () -> Unit) {
     val steps = remember(strings) { ChordDemo.steps(strings) }
     val playback = rememberStepPlayback(steps.size, ChordDemo.STEP_MILLIS)
+    // Since 2026-12-18 the demo sounds: each string is plucked as it shakes (no microphone in this step).
+    val player = rememberSoundPlayer()
+    LaunchedEffect(Unit) { GuitarSamples.load() }
+    val shown = playback.value
+    LaunchedEffect(shown.index, shown.playing) {
+        val pluck = steps.getOrNull(shown.index) as? ChordDemo.Step.PlayString ?: return@LaunchedEffect
+        if (!shown.playing) return@LaunchedEffect
+        val string = strings.getOrNull(pluck.index) ?: return@LaunchedEffect
+        val guitarString = GuitarString.entries.firstOrNull { it.number == string.stringNumber } ?: return@LaunchedEffect
+        player.play(ReferenceTrack.note(guitarString, string.fret))
+    }
+    val chord = LocalChordLesson.current.chord
     FingerPlacementContent(
         strings = strings,
         playback = playback.value,
@@ -48,6 +66,10 @@ fun FingerPlacementScreen(strings: List<PracticeStringState>, onDone: () -> Unit
         onRestart = { playback.value = playback.value.restart() },
         onDone = onDone,
         onExit = onExit,
+        listen = {
+            val colors = MaterialTheme.colorScheme
+            ListenChordChip(chord, player, label = stringResource(Res.string.guided_fingers_listen), container = colors.tertiaryContainer, ink = colors.onTertiaryContainer)
+        },
     )
 }
 
@@ -61,6 +83,7 @@ fun FingerPlacementContent(
     onRestart: () -> Unit,
     onDone: () -> Unit,
     onExit: () -> Unit,
+    listen: (@Composable () -> Unit)? = null,
 ) {
     val colors = MaterialTheme.colorScheme
     val steps = remember(strings) { ChordDemo.steps(strings) }
@@ -121,6 +144,8 @@ fun FingerPlacementContent(
                     onPause = onPause,
                     onRestart = onRestart,
                 )
+                // The whole chord, strummed, to hear what the student is about to play.
+                listen?.invoke()
                 BardoPrimaryButton(text = stringResource(Res.string.guided_fingers_ready), onClick = onDone)
             },
         )

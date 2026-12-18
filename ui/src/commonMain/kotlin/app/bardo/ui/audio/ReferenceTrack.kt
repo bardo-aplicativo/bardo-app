@@ -1,6 +1,7 @@
 package app.bardo.ui.audio
 
 import app.bardo.domain.Chord
+import app.bardo.domain.GuitarString
 import app.bardo.domain.StringTarget
 import app.bardo.tutoring.rhythm.ChordTrack
 import app.bardo.tutoring.rhythm.MelodyTrack
@@ -43,6 +44,10 @@ object ReferenceTrack {
         }
         return PluckSynth.render(events, strums.last() + TAIL_SECONDS + 0.5)
     }
+
+    /** One string plucked once: the finger-placement demo plays each string as it shakes (2026-12-18). */
+    fun note(string: GuitarString, fret: Int): FloatArray =
+        PluckSynth.render(listOf(PluckEvent(0.05, string.frequencyAt(fret), 0.7f)), TAIL_SECONDS + 0.3)
 
     fun of(melody: MelodyTrack): FloatArray {
         val countIn = (0 until melody.countInBeats).map { i -> PluckEvent(i * melody.beatSeconds, null, if (i % melody.beatsPerBar == 0) 1f else 0.6f) }

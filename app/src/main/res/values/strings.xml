@@ -343,6 +343,7 @@
     <string name="song_path_cheer_left">Faltam %1$d músicas para concluir “%2$s”. Uma de cada vez!</string>
     <string name="song_path_cheer_all_done">Você terminou a trilha toda! Que tal bater os seus recordes?</string>
     <string name="song_path_listen_chords">Ouvir:</string>
+    <string name="guided_fingers_listen">Ouvir o acorde</string>
     <string name="chord_list_listen">Ouvir</string>
     <string name="song_path_listen_chord">Ouvir o %1$s</string>
     <string name="song_path_new_chords">Acordes novos: %1$s</string>
