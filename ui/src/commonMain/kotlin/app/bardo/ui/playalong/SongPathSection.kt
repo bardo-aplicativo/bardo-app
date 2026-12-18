@@ -35,6 +35,7 @@ import app.bardo.ui.chords.ChordBox
 import app.bardo.ui.chords.StartHereSign
 import app.bardo.ui.practice.chordName
 import app.bardo.ui.practice.TomHead
+import app.bardo.ui.practice.TomSpeech
 import app.bardo.ui.practice.TomMood
 import app.bardo.ui.components.WindingPath
 import app.bardo.ui.components.BardoPrimaryButton
@@ -221,7 +222,6 @@ private fun UnitProgressBar(starred: Int, total: Int, ink: androidx.compose.ui.g
 /** The Tom with a speech bubble: a line that cheers the student on from where they are on the path. */
 @Composable
 private fun TomCheer(cheer: SongPath.Cheer, modifier: Modifier) {
-    val colors = MaterialTheme.colorScheme
     val line = when (cheer) {
         is SongPath.Cheer.Start -> stringResource(
             Res.string.song_path_cheer_start, stringResource(songTitleRes(cheer.song.id)),
@@ -231,21 +231,5 @@ private fun TomCheer(cheer: SongPath.Cheer, modifier: Modifier) {
         else stringResource(Res.string.song_path_cheer_left, cheer.left, songUnitTitle(cheer.unit))
         SongPath.Cheer.AllDone -> stringResource(Res.string.song_path_cheer_all_done)
     }
-    val mood = if (cheer is SongPath.Cheer.AllDone) TomMood.HAPPY else TomMood.CALM
-    val label = stringResource(Res.string.song_path_cheer_label, line)
-    Row(
-        modifier.widthIn(max = 560.dp).fillMaxWidth().semantics(mergeDescendants = true) { contentDescription = label },
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        TomHead(mood, Modifier.size(64.dp).clearAndSetSemantics { })
-        Text(
-            line,
-            style = MaterialTheme.typography.bodyLarge,
-            color = colors.onSurface,
-            modifier = Modifier.weight(1f).clearAndSetSemantics { }
-                .background(colors.surface, RoundedCornerShape(topStart = 4.dp, topEnd = 18.dp, bottomEnd = 18.dp, bottomStart = 18.dp))
-                .padding(horizontal = 14.dp, vertical = 10.dp),
-        )
-    }
+    TomSpeech(line, if (cheer is SongPath.Cheer.AllDone) TomMood.HAPPY else TomMood.CALM, modifier)
 }

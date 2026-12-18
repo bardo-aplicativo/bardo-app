@@ -343,6 +343,11 @@
     <string name="song_path_continue">Continuar: %1$s</string>
     <string name="song_path_review">Revisar: %1$s</string>
     <string name="song_path_review_hint">Essa música tem só 1 estrela: toque de novo para ganhar mais.</string>
+    <string name="chord_list_cheer_start">Vamos começar pelo %1$s? Monte o desenho e toque corda por corda!</string>
+    <string name="chord_list_cheer_next">Boa! Agora experimente o %1$s.</string>
+    <string name="chord_list_cheer_one_left">Você já tocou todos! Falta só 1 acorde para chegar a “Domina”.</string>
+    <string name="chord_list_cheer_left">Você já tocou todos! Faltam %1$d acordes para chegar a “Domina”. Continue praticando!</string>
+    <string name="chord_list_cheer_all">Você domina todos estes acordes! Que tal usá-los no Tocar junto?</string>
     <string name="song_path_cheer_label">O Tom diz: %1$s</string>
     <string name="song_path_coming_soon">Em breve</string>
     <string name="song_path_barre_text">Fá maior (F) e Si menor (Bm), com a pestana. Esta unidade abre quando o Bardo aprender a conferir a pestana.</string>

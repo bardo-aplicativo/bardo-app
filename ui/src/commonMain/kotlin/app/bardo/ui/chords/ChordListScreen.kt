@@ -72,6 +72,8 @@ import app.bardo.ui.components.MasteryBandLabel
 import app.bardo.ui.components.labelRes
 import app.bardo.ui.platform.PlatformBackHandler
 import app.bardo.ui.practice.chordName
+import app.bardo.ui.practice.TomMood
+import app.bardo.ui.practice.TomSpeech
 import app.bardo.ui.resources.*
 
 /** The title of each chord card of the Home. */
@@ -133,6 +135,7 @@ fun ChordListScreen(
             // A lesson path, as in game-like learning apps (asked by the team on 2026-12-17): the cards one
             // under the other, swinging from side to side, with "Comece aqui" on the first one never practised.
             val start = ChordLessonCatalog.nextToStart(items.map { it.level != null })
+            if (items.isNotEmpty()) ChordListCheer(items, Modifier.align(Alignment.CenterHorizontally))
             // A phone lying down: lower, wider cards and a shorter gap, so a chord does not take the whole screen.
             val short = isShortWindow()
             BoxWithConstraints(Modifier.fillMaxWidth().widthIn(max = PATH_MAX_WIDTH).align(Alignment.CenterHorizontally)) {
@@ -241,4 +244,18 @@ internal fun BandSteps(level: MasteryLevel?) {
             )
         }
     }
+}
+
+/** The Tom on top of the path (2026-12-18), cheering by the bands of the chords ([ChordLessonCatalog.cheer]). */
+@Composable
+private fun ChordListCheer(items: List<ChordListItem>, modifier: Modifier) {
+    val cheer = ChordLessonCatalog.cheer(items.map { it.level })
+    val line = when (cheer) {
+        is ChordLessonCatalog.Cheer.Start -> stringResource(Res.string.chord_list_cheer_start, chordName(items[cheer.index].lesson.chord))
+        is ChordLessonCatalog.Cheer.TryNext -> stringResource(Res.string.chord_list_cheer_next, chordName(items[cheer.index].lesson.chord))
+        is ChordLessonCatalog.Cheer.KeepPractising -> if (cheer.left == 1) stringResource(Res.string.chord_list_cheer_one_left)
+        else stringResource(Res.string.chord_list_cheer_left, cheer.left)
+        ChordLessonCatalog.Cheer.AllMastered -> stringResource(Res.string.chord_list_cheer_all)
+    }
+    TomSpeech(line, if (cheer is ChordLessonCatalog.Cheer.AllMastered) TomMood.HAPPY else TomMood.CALM, modifier)
 }

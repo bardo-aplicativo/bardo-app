@@ -1,6 +1,7 @@
 package app.bardo.tutoring.lesson
 
 import app.bardo.domain.ChordCatalog
+import app.bardo.tutoring.MasteryLevel
 
 /**
  * The guided chord lessons, by card of the Home and in the order they are shown (decided on 2026-12-15).
@@ -40,4 +41,35 @@ object ChordLessonCatalog {
     fun nextToStart(practised: List<Boolean>): Int? = practised.indexOfFirst { !it }.takeIf { it >= 0 }
 
     fun byChordId(chordId: String): ChordLesson? = all.firstOrNull { it.chord.id == chordId }
+
+    /** What the Tom says on top of a chord list (2026-12-18), from the bands of its chords, in catalog order. */
+    sealed interface Cheer {
+        /** No chord practised yet: start with the first one. */
+        data class Start(val index: Int) : Cheer
+
+        /** Some chords practised: try the first one never practised. */
+        data class TryNext(val index: Int) : Cheer
+
+        /** Every chord practised, [left] of them not yet in "Domina". */
+        data class KeepPractising(val left: Int) : Cheer
+
+        /** Every chord in "Domina". */
+        data object AllMastered : Cheer
+    }
+
+    /**
+     * The Tom's line for a list whose chords have these bands ([levels], null for never practised). Only says
+     * how many chords are in "Domina", never the number behind the band (CLAUDE.md, section 5), and changes
+     * nothing in what opens: every chord lesson stays open.
+     */
+    fun cheer(levels: List<MasteryLevel?>): Cheer {
+        require(levels.isNotEmpty()) { "a chord list has at least one chord" }
+        val next = nextToStart(levels.map { it != null })
+        return when {
+            next != null && levels.all { it == null } -> Cheer.Start(next)
+            next != null -> Cheer.TryNext(next)
+            levels.all { it == MasteryLevel.MASTERED } -> Cheer.AllMastered
+            else -> Cheer.KeepPractising(levels.count { it != MasteryLevel.MASTERED })
+        }
+    }
 }
