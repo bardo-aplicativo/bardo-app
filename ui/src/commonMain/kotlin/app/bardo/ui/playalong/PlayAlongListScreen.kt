@@ -72,6 +72,7 @@ import app.bardo.ui.resources.*
 /** "Mi menor e Lá menor": the chords of a track, in the order they come; "Mi menor · Valsa em 3" for a variation. */
 @Composable
 fun trackTitle(track: ChordTrack): String {
+    pathSongTitle(track)?.let { return it }
     variationWords(track)?.let { return stringResource(Res.string.variation_title, chordName(track.bars.first()), it.name) }
     val names = track.chords.map { chordName(it) }
     return if (names.size == 1) names[0] else names.dropLast(1).joinToString(", ") + stringResource(Res.string.practice_and) + names.last()
@@ -113,6 +114,8 @@ fun PlayAlongListScreen(
             Text(stringResource(Res.string.play_along_intro), style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
             // Scaffolding (2026-12-17): one song at a time, so each new thing comes alone.
             Text(stringResource(Res.string.play_along_unlock_rule), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+            // Songs as lessons, unit after unit, going down (2026-12-18).
+            SongPathSection(bests, onSong = onChordTrack, onLocked = onLocked)
             SectionTitle(stringResource(Res.string.play_along_melody_section))
             CardGrid(PlayAlongCatalog.melodies.size) { width ->
                 PlayAlongCatalog.melodies.forEach { melody ->
@@ -200,7 +203,7 @@ fun PlayAlongListScreen(
 }
 
 @Composable
-private fun SectionTitle(text: String) {
+internal fun SectionTitle(text: String) {
     Text(
         text,
         style = MaterialTheme.typography.titleLarge,
@@ -237,7 +240,7 @@ fun melodyTitle(melody: MelodyTrack): String = stringResource(
 
 /** Whether the song [id] is still closed, and the message that says what opens it; null when open. */
 @Composable
-private fun lockOf(bests: Map<String, Int>, id: String): String? {
+internal fun lockOf(bests: Map<String, Int>, id: String): String? {
     if (PlayAlongUnlocks.isOpen(bests, id)) return null
     val before = PlayAlongUnlocks.opensAfter(id) ?: return null
     return stringResource(Res.string.play_along_locked, songTitle(before))
@@ -252,7 +255,7 @@ fun songTitle(song: PlayAlongSong): String = when (song) {
 
 /** A padlock in the corner of a card's picture. */
 @Composable
-private fun BoxScope.LockBadge() {
+internal fun BoxScope.LockBadge() {
     val colors = MaterialTheme.colorScheme
     Box(
         Modifier.align(Alignment.TopEnd).padding(10.dp).size(40.dp).background(colors.tertiaryContainer, RoundedCornerShape(20.dp)),
@@ -285,7 +288,7 @@ private fun LockedFooter(text: String) {
 }
 
 @Composable
-private fun SongCard(
+internal fun SongCard(
     title: String,
     subtitle: String,
     best: Int?,

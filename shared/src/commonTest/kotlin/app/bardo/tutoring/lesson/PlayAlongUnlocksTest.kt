@@ -14,10 +14,10 @@ class PlayAlongUnlocksTest {
     private val firstTrackKey = PlayAlongCatalog.trackSongId(PlayAlongCatalog.chordTracks.first())
 
     @Test
-    fun atTheStartOnlyTheFirstSongAndTheFirstVariationOfEachChordAreOpen() {
+    fun atTheStartOnlyTheFirstSongOfEachChainIsOpen() {
         val open = songs.filter { PlayAlongUnlocks.isOpen(emptyMap(), it.id) }.map { it.id }
         val firstVariations = ChordLessonCatalog.all.map { ChordVariations.forChord(it.chord).first().track.id }
-        assertEquals(listOf(PlayAlongCatalog.TWINKLE.id) + firstVariations, open)
+        assertEquals(listOf(PlayAlongCatalog.TWINKLE.id, SongPath.songs.first().id) + firstVariations, open)
         assertFalse(PlayAlongUnlocks.earQuizOpen(emptyMap()))
     }
 
@@ -50,5 +50,18 @@ class PlayAlongUnlocksTest {
         assertTrue(PlayAlongUnlocks.earQuizOpen(mapOf(firstTrackKey to 100)))
         assertEquals(songs[0], PlayAlongUnlocks.opensAfter(songs[1].id))
         assertNull(PlayAlongUnlocks.opensAfter(songs[0].id))
+    }
+
+    @Test
+    fun theSongsOfThePathOpenOneAfterTheOtherAcrossUnits() {
+        val path = SongPath.songs
+        val lastMinor = SongPath.of(SongPath.Unit.MINOR).last()
+        val firstMajor = SongPath.of(SongPath.Unit.MAJOR).first()
+        assertEquals(lastMinor.id, PlayAlongUnlocks.opensAfter(firstMajor.id)?.id)
+        val bests = mapOf(PlayAlongCatalog.trackSongId(path[0].track) to XpRules.ONE_STAR_PERCENT)
+        assertTrue(PlayAlongUnlocks.isOpen(bests, path[1].id))
+        assertFalse(PlayAlongUnlocks.isOpen(bests, path[2].id))
+        // The melodies do not wait for the path, and the path does not wait for them.
+        assertFalse(PlayAlongUnlocks.isOpen(bests, songs[1].id))
     }
 }

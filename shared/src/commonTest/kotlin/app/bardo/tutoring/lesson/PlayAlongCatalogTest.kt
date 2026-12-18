@@ -56,16 +56,18 @@ class PlayAlongCatalogTest {
         )
         kotlin.test.assertEquals(1, PlayAlongCatalog.songsWithAStar(bests))
         kotlin.test.assertEquals(0, PlayAlongCatalog.songsWithAStar(emptyMap()))
-        kotlin.test.assertEquals(PlayAlongCatalog.melodies.size + PlayAlongCatalog.chordTracks.size, PlayAlongCatalog.songCount)
+        kotlin.test.assertEquals(PlayAlongCatalog.melodies.size + SongPath.songs.size + PlayAlongCatalog.chordTracks.size, PlayAlongCatalog.songCount)
     }
 
     @Test
     fun theNextSongFollowsTheListAndTheLastHasNone() {
-        val songs = PlayAlongCatalog.songs
+        // The songs of the path play on along the path (SongPathTest); the rest along the list.
+        val songs = PlayAlongCatalog.songs.filter { SongPath.byId(it.id) == null }
         songs.zipWithNext().forEach { (a, b) -> assertEquals(b, PlayAlongCatalog.songAfter(a.id)) }
         assertEquals(null, PlayAlongCatalog.songAfter(songs.last().id))
         assertEquals(null, PlayAlongCatalog.songAfter("no-such-song"))
-        assertEquals(songs.map { it.id }.size, songs.map { it.id }.toSet().size)
+        val all = PlayAlongCatalog.songs
+        assertEquals(all.map { it.id }.size, all.map { it.id }.toSet().size)
     }
 
     @Test

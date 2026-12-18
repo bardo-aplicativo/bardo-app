@@ -32,7 +32,11 @@ object PlayAlongCatalog {
     /** The variations of Mi menor, the first chord: the ones asked for first (2026-12-18). */
     val eMinorVariations: List<ChordTrack> get() = ChordVariations.forChord(ChordCatalog.E_MINOR).map { it.track }
 
-    fun chordTrack(id: String): ChordTrack? = chordTracks.firstOrNull { it.id == id } ?: ChordVariations.byTrackId(id)?.track
+    /** The songs of the path, unit by unit ([SongPath], since 2026-12-18). */
+    val pathSongs: List<ChordTrack> get() = SongPath.songs.map { it.track }
+
+    fun chordTrack(id: String): ChordTrack? =
+        chordTracks.firstOrNull { it.id == id } ?: ChordVariations.byTrackId(id)?.track ?: SongPath.byId(id)?.track
 
     /** Whether [track] is one of the variations of a lesson, named by itself and not by its chords. */
     fun isVariation(track: ChordTrack): Boolean = ChordVariations.byTrackId(track.id) != null
@@ -42,7 +46,11 @@ object PlayAlongCatalog {
      * the Mi menor variations do not share one record ("variation-em_long").
      */
     fun trackSongId(track: ChordTrack): String =
-        if (isVariation(track)) "variation-${track.id}" else PracticeEvent.chordSongId(track.chords.map { it.symbol })
+        when {
+            isVariation(track) -> "variation-${track.id}"
+            SongPath.byId(track.id) != null -> "path-${track.id}"
+            else -> PracticeEvent.chordSongId(track.chords.map { it.symbol })
+        }
 
     // The notes of the melodies, in the first position (frets 0 to 3), on the 5th, 4th and 3rd strings.
     private val C3 = StringTarget.Play(GuitarString.FIFTH, 3, 3)
@@ -87,8 +95,8 @@ object PlayAlongCatalog {
     fun melodyBest(bests: Map<String, Int>, melodyId: String): Int? =
         bests.filterKeys { it.startsWith("melody-$melodyId-") }.values.maxOrNull()
 
-    /** Every song of the play-along list, melodies and chord tracks (the total on the Home card). */
-    val songCount: Int get() = melodies.size + chordTracks.size
+    /** Every song of the play-along list, melodies, songs of the path and chord tracks (the total on the Home card). */
+    val songCount: Int get() = melodies.size + pathSongs.size + chordTracks.size
 
     /**
      * How many songs have at least one star in [bests] ([XpRules.ONE_STAR_PERCENT], any speed): the
@@ -96,18 +104,20 @@ object PlayAlongCatalog {
      */
     fun songsWithAStar(bests: Map<String, Int>): Int =
         melodies.count { (melodyBest(bests, it.id) ?: 0) >= XpRules.ONE_STAR_PERCENT } +
-            chordTracks.count { (bests[trackSongId(it)] ?: 0) >= XpRules.ONE_STAR_PERCENT }
+            (pathSongs + chordTracks).count { (bests[trackSongId(it)] ?: 0) >= XpRules.ONE_STAR_PERCENT }
 
-    /** Every song, in the order of the list: the melodies, the variations of each chord, then the chord tracks. */
+    /** Every song: the melodies, the songs of the path, the variations of each chord, then the chord tracks. */
     val songs: List<PlayAlongSong>
-        get() = melodies.map { PlayAlongSong.Melody(it) } + (variations + chordTracks).map { PlayAlongSong.Chords(it) }
+        get() = melodies.map { PlayAlongSong.Melody(it) } + (pathSongs + variations + chordTracks).map { PlayAlongSong.Chords(it) }
 
     /**
      * The song after [id] in the list, for "Próxima música" at the end of a pass (since 2026-12-17:
      * the student plays on without going back to the list); null after the last one.
      */
     fun songAfter(id: String): PlayAlongSong? {
-        val all = songs
+        // On the path, the next song of the path (and nothing after the last one).
+        if (SongPath.byId(id) != null) return SongPath.after(id)?.let { PlayAlongSong.Chords(it.track) }
+        val all = songs.filter { SongPath.byId(it.id) == null }
         val i = all.indexOfFirst { it.id == id }
         return if (i < 0) null else all.getOrNull(i + 1)
     }

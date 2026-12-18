@@ -9,7 +9,7 @@ import app.bardo.tutoring.gamification.XpRules
  * ([XpRules.ONE_STAR_PERCENT], any speed); the first is always open. "Qual acorde tocou?" opens with the
  * first star in a chord track. Only the play-along list: the chord lessons stay open (CLAUDE.md, section
  * 11), and nothing here touches the BKT. Since 2026-12-18 the variations of each chord open in a chain of
- * their own, from the first one.
+ * their own, from the first one, and so do the songs of the path ([SongPath], 2026-12-18), across its units.
  */
 object PlayAlongUnlocks {
     /** The record of [song] in [bests]: the best of any speed for a melody. */
@@ -27,9 +27,11 @@ object PlayAlongUnlocks {
     private val chains: List<List<PlayAlongSong>>
         get() {
             val variationIds = PlayAlongCatalog.variations.map { it.id }.toSet()
-            val rest = PlayAlongCatalog.songs.filter { it.id !in variationIds }
+            val pathIds = SongPath.songs.map { it.id }.toSet()
+            val rest = PlayAlongCatalog.songs.filter { it.id !in variationIds && it.id !in pathIds }
+            val path = SongPath.songs.map { PlayAlongSong.Chords(it.track) }
             val perChord = ChordLessonCatalog.all.map { lesson -> ChordVariations.forChord(lesson.chord).map { PlayAlongSong.Chords(it.track) } }
-            return listOf(rest) + perChord
+            return listOf(path, rest) + perChord
         }
 
     /** Whether the song [id] can be played; a song not in the list is open. */

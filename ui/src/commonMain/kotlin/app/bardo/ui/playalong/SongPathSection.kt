@@ -1,0 +1,161 @@
+package app.bardo.ui.playalong
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import app.bardo.tutoring.gamification.XpRules
+import app.bardo.tutoring.lesson.PlayAlongCatalog
+import app.bardo.tutoring.lesson.PlayAlongUnlocks
+import app.bardo.tutoring.lesson.SongPath
+import app.bardo.tutoring.rhythm.ChordTrack
+import app.bardo.ui.chords.ChordBox
+import app.bardo.ui.chords.StartHereSign
+import app.bardo.ui.components.WindingPath
+import app.bardo.ui.components.greyedOut
+import app.bardo.ui.resources.*
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
+
+/** The name of a song of the path ("Ciranda da lua"); null for a track that is not on the path. */
+@Composable
+fun pathSongTitle(track: ChordTrack): String? = SongPath.byId(track.id)?.let { stringResource(songTitleRes(it.id)) }
+
+/** "Sequência: Em, Am, Em, Am, Em": the chords of a song as they change, for the hint before playing. */
+@Composable
+fun pathSongHint(track: ChordTrack): String? {
+    if (SongPath.byId(track.id) == null) return null
+    val changes = track.bars.fold(emptyList<String>()) { acc, chord -> if (acc.lastOrNull() == chord.symbol) acc else acc + chord.symbol }
+    return stringResource(Res.string.song_path_progression, changes.joinToString(" → "))
+}
+
+private fun songTitleRes(id: String): StringResource = when (id) {
+    "song_lua" -> Res.string.song_lua
+    "song_barquinho" -> Res.string.song_barquinho
+    "song_serenata" -> Res.string.song_serenata
+    "song_sol" -> Res.string.song_sol
+    "song_quadrilha" -> Res.string.song_quadrilha
+    "song_riacho" -> Res.string.song_riacho
+    "song_quatro" -> Res.string.song_quatro
+    "song_estrada" -> Res.string.song_estrada
+    "song_ninar" -> Res.string.song_ninar
+    "song_valsinha" -> Res.string.song_valsinha
+    "song_vaqueiro" -> Res.string.song_vaqueiro
+    "song_choro" -> Res.string.song_choro
+    else -> Res.string.song_blues
+}
+
+private val SongPath.Unit.titleRes: StringResource
+    get() = when (this) {
+        SongPath.Unit.MINOR -> Res.string.song_unit_minor
+        SongPath.Unit.MAJOR -> Res.string.song_unit_major
+        SongPath.Unit.SEVENTH -> Res.string.song_unit_seventh
+        SongPath.Unit.BARRE -> Res.string.song_unit_barre
+    }
+
+/**
+ * Songs as lessons (asked by the team on 2026-12-18), on a path going down, unit after unit, as in
+ * game-like learning apps: a banner for each unit, then its songs winding from side to side, each
+ * opening with one star on the one before ([PlayAlongUnlocks]). "Comece aqui" marks the first open song
+ * never played. The barre unit is shown closed, "Em breve" (CLAUDE.md, section 11).
+ */
+@Composable
+fun ColumnScope.SongPathSection(bests: Map<String, Int>, onSong: (ChordTrack) -> Unit, onLocked: (String) -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    SectionTitle(stringResource(Res.string.song_path_section))
+    Text(stringResource(Res.string.song_path_intro), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+    val played = { song: SongPath.Song -> bests[PlayAlongCatalog.trackSongId(song.track)] != null }
+    val start = SongPath.nextToStart(played)?.takeIf { PlayAlongUnlocks.isOpen(bests, it.id) }
+    SongPath.units.forEachIndexed { index, unit ->
+        val songs = SongPath.of(unit)
+        val starred = songs.count { (bests[PlayAlongCatalog.trackSongId(it.track)] ?: 0) >= XpRules.ONE_STAR_PERCENT }
+        UnitBanner(index + 1, unit, starred, songs.size, Modifier.align(Alignment.CenterHorizontally))
+        if (songs.isEmpty()) return@forEachIndexed
+        BoxWithConstraints(Modifier.widthIn(max = 760.dp).fillMaxWidth().align(Alignment.CenterHorizontally).padding(vertical = 4.dp)) {
+            val cardWidth = minOf(220.dp, maxWidth * 0.66f)
+            WindingPath(
+                count = songs.size,
+                done = { (bests[PlayAlongCatalog.trackSongId(songs[it].track)] ?: 0) >= XpRules.ONE_STAR_PERCENT },
+                doneColor = colors.secondary,
+                todoColor = colors.onTertiary.copy(alpha = 0.3f),
+                modifier = Modifier.fillMaxWidth(),
+            ) { i ->
+                val song = songs[i]
+                val track = song.track
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    if (song == start) StartHereSign()
+                    SongCard(
+                        stringResource(songTitleRes(song.id)), track.chords.joinToString(" · ") { it.symbol },
+                        bests[PlayAlongCatalog.trackSongId(track)],
+                        onClick = { onSong(track) },
+                        // Opaque behind a closed (faded) card, so the trail does not show through it.
+                        modifier = Modifier.width(cardWidth).background(colors.tertiary, RoundedCornerShape(CARD_CORNER)),
+                        locked = lockOf(bests, track.id), onLocked = onLocked,
+                    ) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                track.chords.take(4).forEach { ChordBox(it, Modifier.size(width = 44.dp, height = 50.dp)) }
+                            }
+                            BeatPattern(track)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** The banner on top of a unit: "Unidade 1", its name and how many of its songs have a star; closed for one still to come. */
+@Composable
+private fun UnitBanner(number: Int, unit: SongPath.Unit, starred: Int, total: Int, modifier: Modifier) {
+    val colors = MaterialTheme.colorScheme
+    val soon = SongPath.comingSoon(unit)
+    val label = stringResource(Res.string.song_path_unit, number)
+    val title = stringResource(unit.titleRes)
+    val detail = if (soon) stringResource(Res.string.song_path_coming_soon) + ". " + stringResource(Res.string.song_path_barre_text)
+    else stringResource(Res.string.song_path_unit_progress, starred, total)
+    Row(
+        modifier.padding(top = 12.dp).widthIn(max = 560.dp).fillMaxWidth()
+            .then(if (soon) Modifier.greyedOut() else Modifier)
+            .background(if (soon) colors.tertiaryContainer else colors.secondary, RoundedCornerShape(20.dp))
+            .padding(horizontal = 18.dp, vertical = 14.dp)
+            .semantics(mergeDescendants = true) { heading(); contentDescription = "$label. $title. $detail" },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        val ink = if (soon) colors.onTertiaryContainer else colors.onSecondary
+        Column(Modifier.weight(1f).clearAndSetSemantics { }) {
+            Text(label.uppercase(), style = MaterialTheme.typography.labelLarge, color = ink.copy(alpha = 0.8f))
+            Text(title, style = MaterialTheme.typography.titleLarge, color = ink)
+            Text(detail, style = MaterialTheme.typography.bodyMedium, color = ink)
+        }
+        if (soon) {
+            Icon(painterResource(Res.drawable.ic_lock), contentDescription = null, tint = ink, modifier = Modifier.size(28.dp))
+        } else {
+            Text("$starred/$total", style = MaterialTheme.typography.titleLarge, color = ink, modifier = Modifier.clearAndSetSemantics { })
+        }
+    }
+}
+
+private val CARD_CORNER = 32.dp

@@ -33,7 +33,7 @@ fun ChordTrackRoute(
     CompositionLocalProvider(LocalChordLesson provides first) {
         TimedStrumRoute(
             onDone = onExit, onExit = onExit, trackTitle = trackTitle(track), vm = vm, next = next, track = track,
-            hint = variationWords(track)?.hint,
+            hint = pathSongHint(track) ?: variationWords(track)?.hint,
         )
     }
 }
