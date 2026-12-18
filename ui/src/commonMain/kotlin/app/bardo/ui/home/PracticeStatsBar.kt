@@ -66,7 +66,8 @@ fun PracticeStatsBar(summary: RewardUseCase.Summary, modifier: Modifier = Modifi
             " " + if (summary.challengeDone) stringResource(Res.string.home_challenge_done)
             else stringResource(Res.string.home_challenge, pathSongTitle(song.track).orEmpty(), XpRules.DAILY_CHALLENGE)
         } ?: "") +
-        (if (summary.week.isNotEmpty()) " " + stringResource(Res.string.home_week_description, summary.week.count { it }) else "")
+        (if (summary.week.isNotEmpty()) " " + stringResource(Res.string.home_week_description, summary.week.count { it }) else "") +
+        (if (summary.weekXp.any { it > 0 }) " " + stringResource(Res.string.home_week_xp_description, summary.weekXp.sum()) else "")
     val weekLetters = stringResource(Res.string.home_week_letters).split(',')
     var chosen by remember { mutableStateOf<Achievement?>(null) }
     Column(
@@ -101,7 +102,7 @@ fun PracticeStatsBar(summary: RewardUseCase.Summary, modifier: Modifier = Modifi
             }
         }
         DailyGoal(summary.todayXp, summary.dailyGoalProgress)
-        if (summary.week.size == XpRules.WEEK_DAYS && weekLetters.size == 7) WeekStrip(summary.week, weekLetters)
+        if (summary.week.size == XpRules.WEEK_DAYS && weekLetters.size == 7) WeekStrip(summary.week, summary.weekXp, weekLetters)
         summary.challengeSongId?.let { id -> SongPath.byId(id)?.let { DailyChallengeLine(pathSongTitle(it.track).orEmpty(), summary.challengeDone, onChallenge) } }
         // The bar gets its own line, so it keeps its width on a narrow phone.
         LinearProgressIndicator(
@@ -217,10 +218,11 @@ private fun DailyGoal(todayXp: Int, progress: Float) {
 /**
  * The last 7 days, today last (2026-12-18, like the week of practice in apps that teach by playing):
  * a filled circle with a check on each day with practice, an empty one otherwise; today has a
- * thicker ring. The check is there besides the colour (WCAG 1.4.1).
+ * thicker ring. The check is there besides the colour (WCAG 1.4.1). Under each day, the points won
+ * that day (2026-12-18), so the student sees which days counted most.
  */
 @Composable
-private fun WeekStrip(week: List<Boolean>, letters: List<String>) {
+private fun WeekStrip(week: List<Boolean>, weekXp: List<Int>, letters: List<String>) {
     val colors = MaterialTheme.colorScheme
     val todayNumber = RewardUseCase.today().dayOfWeek.isoDayNumber // 1 = Monday
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -244,6 +246,13 @@ private fun WeekStrip(week: List<Boolean>, letters: List<String>) {
                 ) {
                     if (practised) Text("✓", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = colors.onSecondary)
                 }
+                val xp = weekXp.getOrNull(i) ?: 0
+                Text(
+                    if (xp > 0) xp.toString() else "",
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = if (isToday) FontWeight.Bold else FontWeight.Normal,
+                    color = colors.onSurface,
+                )
             }
         }
     }

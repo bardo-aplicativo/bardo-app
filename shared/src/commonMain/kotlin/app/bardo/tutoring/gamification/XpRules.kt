@@ -95,6 +95,10 @@ object XpRules {
     fun lastWeek(days: Set<String>, today: LocalDate): List<Boolean> =
         (WEEK_DAYS - 1 downTo 0).map { back -> today.minus(DatePeriod(days = back)).toString() in days }
 
+    /** The points of each of the last [WEEK_DAYS] days, in the same order as [lastWeek] (0 = none kept). */
+    fun lastWeekXp(dayXp: Map<String, Int>, today: LocalDate): List<Int> =
+        (WEEK_DAYS - 1 downTo 0).map { back -> dayXp[today.minus(DatePeriod(days = back)).toString()] ?: 0 }
+
     /**
      * How far the student is from an achievement that counts up (days in a row, level), as
      * (now, needed); null for the achievements won in a single pass. Shown on the locked badges

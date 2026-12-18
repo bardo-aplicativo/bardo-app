@@ -95,6 +95,14 @@ class RewardUseCaseTest {
     }
 
     @Test
+    fun theWeekStripKnowsThePointsOfEachDay() {
+        val dayXp = mapOf("2026-12-10" to 120, "2026-12-16" to 45, "2026-12-01" to 300)
+        assertEquals(listOf(120, 0, 0, 0, 0, 0, 45), XpRules.lastWeekXp(dayXp, day))
+        val store = InMemoryPracticeStatsStore(PracticeStats(dayXp = dayXp))
+        assertEquals(listOf(120, 0, 0, 0, 0, 0, 45), RewardUseCase(store).summary(day).weekXp)
+    }
+
+    @Test
     fun theFirstPassOfADayAfterYesterdayExtendsTheStreakOnce() {
         val store = InMemoryPracticeStatsStore(PracticeStats(days = setOf("2026-12-15")))
         val useCase = RewardUseCase(store)

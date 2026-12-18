@@ -81,6 +81,7 @@ class RewardUseCase(private val store: PracticeStatsStore) {
             challengeSongId = SongPath.dailyChallenge(stats.bests, today)?.id,
             challengeDone = today.toString() in stats.challengeDays,
             week = XpRules.lastWeek(stats.days, today),
+            weekXp = XpRules.lastWeekXp(stats.dayXp, today),
         )
     }
 
@@ -97,6 +98,8 @@ class RewardUseCase(private val store: PracticeStatsStore) {
         val challengeDone: Boolean = false,
         /** The last 7 days, oldest first and today last: whether each had practice ([XpRules.lastWeek]). */
         val week: List<Boolean> = emptyList(),
+        /** The points of each of those days, same order ([XpRules.lastWeekXp]). */
+        val weekXp: List<Int> = emptyList(),
     ) {
         /** How far today's points are towards [XpRules.DAILY_GOAL], from 0 to 1. */
         val dailyGoalProgress: Float get() = (todayXp.toFloat() / XpRules.DAILY_GOAL).coerceAtMost(1f)
