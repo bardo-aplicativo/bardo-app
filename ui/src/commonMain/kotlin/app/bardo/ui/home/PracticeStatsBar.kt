@@ -244,7 +244,8 @@ private fun DailyGoal(todayXp: Int, progress: Float) {
 private fun WeekStrip(week: List<Boolean>, weekXp: List<Int>, letters: List<String>) {
     val colors = MaterialTheme.colorScheme
     val todayNumber = RewardUseCase.today().dayOfWeek.isoDayNumber // 1 = Monday
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+    // On a wide card (tablet or computer) the days stay close together, not spread across it (2026-12-18).
+    Row(Modifier.fillMaxWidth().widthIn(max = WEEK_MAX_WIDTH), horizontalArrangement = Arrangement.SpaceBetween) {
         week.forEachIndexed { i, practised ->
             val isToday = i == week.lastIndex
             val dayNumber = ((todayNumber - 1 - (week.lastIndex - i)) % 7 + 7) % 7
@@ -279,3 +280,6 @@ private fun WeekStrip(week: List<Boolean>, weekXp: List<Int>, letters: List<Stri
 
 /** From this card width on, the achievement badges wrap instead of sliding (2026-12-18). */
 private val WRAP_BADGES_WIDTH = 560.dp
+
+/** The widest the week strip gets: about seven 56 dp columns. */
+private val WEEK_MAX_WIDTH = 400.dp

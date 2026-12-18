@@ -419,8 +419,13 @@ private fun SectionJumps(
 private fun CardGrid(count: Int, content: @Composable (Dp) -> Unit) {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val gap = 16.dp
-        val columns = ((maxWidth + gap) / (160.dp + gap)).toInt().coerceIn(1, maxOf(1, count))
-        val width = minOf(230.dp, (maxWidth - gap * (columns - 1)) / columns)
+        var columns = ((maxWidth + gap) / (160.dp + gap)).toInt().coerceIn(1, maxOf(1, count))
+        fun widthFor(c: Int) = (maxWidth - gap * (c - 1)) / c
+        // On a tablet in portrait (2026-12-18): beyond two per row, fewer and wider cards rather than
+        // names broken in two ("Duas batidas"), and no card left alone on the last row.
+        while (columns > 2 && widthFor(columns) < 200.dp) columns--
+        if (columns > 2 && count % columns == 1) columns--
+        val width = minOf(230.dp, widthFor(columns))
         FlowRow(
             Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(gap, Alignment.CenterHorizontally),
