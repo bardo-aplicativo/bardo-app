@@ -13,6 +13,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import app.bardo.ui.playalong.ListenChordChip
 import app.bardo.ui.chords.ChordBox
+import app.bardo.ui.chords.titleRes
+import app.bardo.tutoring.lesson.ChordLessonCatalog
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
@@ -56,8 +58,18 @@ fun LessonObjectiveScreen(onStart: () -> Unit, onExit: () -> Unit) {
                 )
             },
             end = {
+                // Since 2026-12-18 (ISO 9241-110, self-descriptiveness): where this lesson sits on its card.
+                val lesson = LocalChordLesson.current
+                ChordLessonCatalog.placeOnCard(lesson)?.let { (number, total) ->
+                    Text(
+                        stringResource(Res.string.guided_objective_place, number, total, stringResource(lesson.family.titleRes)),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = colors.onTertiaryContainer,
+                        modifier = Modifier.background(colors.tertiaryContainer, RoundedCornerShape(50)).padding(horizontal = 12.dp, vertical = 6.dp),
+                    )
+                }
                 Text(stringResource(Res.string.guided_objective_title), style = MaterialTheme.typography.titleLarge, color = colors.inverseOnSurface)
-                val chord = LocalChordLesson.current.chord
+                val chord = lesson.chord
                 val fingers = chord.playOrder.mapNotNull { it.finger }.sorted()
                 listOf(
                     stringResource(Res.string.guided_objective_item_see, chordName(chord), chord.symbol),

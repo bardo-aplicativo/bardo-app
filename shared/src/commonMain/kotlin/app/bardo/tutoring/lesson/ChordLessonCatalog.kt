@@ -46,6 +46,16 @@ object ChordLessonCatalog {
      * The lesson after [chordId] on the same card (2026-12-18, "Próxima aula" at the end of a lesson), or null
      * for the last one of its card or an unknown chord. Only the catalog order: every chord lesson stays open.
      */
+    /**
+     * Where [lesson] sits on its card, as (number from 1, lessons on the card): "Aula 2 de 3" on the Objective
+     * stage (2026-12-18). Null for a lesson that is not in the catalog.
+     */
+    fun placeOnCard(lesson: ChordLesson): Pair<Int, Int>? {
+        val card = of(lesson.family)
+        val index = card.indexOf(lesson)
+        return if (index < 0) null else (index + 1) to card.size
+    }
+
     fun lessonAfter(chordId: String): ChordLesson? {
         val lesson = byChordId(chordId) ?: return null
         val card = of(lesson.family)
