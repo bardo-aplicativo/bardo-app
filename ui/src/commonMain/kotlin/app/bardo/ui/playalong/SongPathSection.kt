@@ -36,6 +36,7 @@ import app.bardo.ui.chords.StartHereSign
 import app.bardo.ui.practice.TomHead
 import app.bardo.ui.practice.TomMood
 import app.bardo.ui.components.WindingPath
+import app.bardo.ui.components.BardoPrimaryButton
 import app.bardo.ui.components.isShortWindow
 import app.bardo.ui.components.greyedOut
 import app.bardo.ui.resources.*
@@ -97,6 +98,17 @@ fun ColumnScope.SongPathSection(bests: Map<String, Int>, onSong: (ChordTrack) ->
     // A phone lying down: lower cards and a smaller swing, so the path does not take a screen per song.
     val short = isShortWindow()
     TomCheer(SongPath.cheer(bests), Modifier.align(Alignment.CenterHorizontally))
+    // One big button that opens the song to play next, as the "continue" button of game-like learning apps
+    // (2026-12-18): the first song still without a star, always open (SongPath.nextToEarn).
+    SongPath.nextToEarn(bests)?.let { next ->
+        val played = bests[PlayAlongCatalog.trackSongId(next.track)] != null || next != SongPath.songs.first()
+        val title = stringResource(songTitleRes(next.id))
+        BardoPrimaryButton(
+            text = stringResource(if (played) Res.string.song_path_continue else Res.string.song_path_begin, title),
+            onClick = { onSong(next.track) },
+            modifier = Modifier.align(Alignment.CenterHorizontally).widthIn(max = 420.dp).fillMaxWidth(),
+        )
+    }
     val played = { song: SongPath.Song -> bests[PlayAlongCatalog.trackSongId(song.track)] != null }
     val start = SongPath.nextToStart(played)?.takeIf { PlayAlongUnlocks.isOpen(bests, it.id) }
     SongPath.units.forEachIndexed { index, unit ->

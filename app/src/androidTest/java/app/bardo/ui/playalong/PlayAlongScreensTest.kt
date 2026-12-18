@@ -1,6 +1,8 @@
 package app.bardo.ui.playalong
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -65,8 +67,9 @@ class PlayAlongScreensTest {
     fun thePathOpensItsFirstSongAndShowsTheBarreUnitComingSoon() {
         val opened = mutableListOf<ChordTrack>()
         rule.setContent { BardoTheme { PlayAlongListScreen(onChordTrack = { opened += it }, onExit = {}) } }
-        rule.onAllNodesWithContentDescription(text(R.string.song_lua), substring = true)[0].performScrollTo().performClick()
-        assertEquals(listOf(SongPath.songs.first().track), opened)
+        rule.onNodeWithText(text(R.string.song_path_begin, text(R.string.song_lua))).performScrollTo().performClick()
+        rule.onAllNodes(hasContentDescription(text(R.string.song_lua), substring = true) and hasClickAction())[0].performScrollTo().performClick()
+        assertEquals(List(2) { SongPath.songs.first().track }, opened)
         rule.onNodeWithContentDescription(text(R.string.song_unit_barre), substring = true).performScrollTo().assertIsDisplayed()
     }
 
