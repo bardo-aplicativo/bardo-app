@@ -2,6 +2,14 @@ package app.bardo.ui.playalong
 
 import app.bardo.ui.practice.RecordStars
 import androidx.compose.foundation.border
+import androidx.compose.foundation.ScrollState
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInParent
+import app.bardo.ui.platform.reduceMotion
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -96,9 +104,13 @@ fun PlayAlongListScreen(
 ) {
     PlatformBackHandler(enabled = true, onBack = onExit)
     val colors = MaterialTheme.colorScheme
+    val scroll = rememberScrollState()
+    // Where each section starts, for the shortcuts on top (2026-12-18: the list grew long).
+    val anchors = remember { mutableStateMapOf<Section, Int>() }
+    fun anchor(section: Section) = Modifier.onGloballyPositioned { anchors[section] = it.positionInParent().y.toInt() }
     Surface(Modifier.fillMaxSize(), color = colors.tertiary, contentColor = colors.onTertiary) {
         Column(
-            Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState())
+            Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(scroll)
                 .wrapContentWidth(Alignment.CenterHorizontally).widthIn(max = 1100.dp).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
@@ -114,9 +126,10 @@ fun PlayAlongListScreen(
             Text(stringResource(Res.string.play_along_intro), style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
             // Scaffolding (2026-12-17): one song at a time, so each new thing comes alone.
             Text(stringResource(Res.string.play_along_unlock_rule), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+            SectionJumps(scroll, anchors, hasEarQuiz = onEarQuiz != null)
             // Songs as lessons, unit after unit, going down (2026-12-18).
-            SongPathSection(bests, onSong = onChordTrack, onLocked = onLocked)
-            SectionTitle(stringResource(Res.string.play_along_melody_section))
+            SongPathSection(bests, onSong = onChordTrack, onLocked = onLocked, titleModifier = anchor(Section.PATH))
+            SectionTitle(stringResource(Res.string.play_along_melody_section), anchor(Section.MELODIES))
             CardGrid(PlayAlongCatalog.melodies.size) { width ->
                 PlayAlongCatalog.melodies.forEach { melody ->
                     val title = melodyTitle(melody)
@@ -130,7 +143,7 @@ fun PlayAlongListScreen(
             }
             // Four ways to play each chord (2026-12-18): pick the chord, then its variations open one
             // after the other from the first.
-            SectionTitle(stringResource(Res.string.play_along_variations_section))
+            SectionTitle(stringResource(Res.string.play_along_variations_section), anchor(Section.VARIATIONS))
             Text(stringResource(Res.string.play_along_variations_pick), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
             var chosen by rememberSaveable { mutableStateOf(ChordLessonCatalog.E_MINOR.chord.id) }
             ChordPicker(chosen, onPick = { chosen = it })
@@ -154,7 +167,7 @@ fun PlayAlongListScreen(
                     }
                 }
             }
-            SectionTitle(stringResource(Res.string.play_along_chords_section))
+            SectionTitle(stringResource(Res.string.play_along_chords_section), anchor(Section.TRACKS))
             CardGrid(PlayAlongCatalog.chordTracks.size) { width ->
                 PlayAlongCatalog.chordTracks.forEach { track ->
                     val chords = track.chords
@@ -171,7 +184,7 @@ fun PlayAlongListScreen(
             }
             if (onEarQuiz != null) {
                 // A lesson variation without the microphone (2026-12-17), after the chord tracks that open it: hear a chord and pick its chart.
-                SectionTitle(stringResource(Res.string.ear_quiz_section))
+                SectionTitle(stringResource(Res.string.ear_quiz_section), anchor(Section.EAR_QUIZ))
                 CardGrid(1) { width ->
                     val title = stringResource(Res.string.ear_quiz_title)
                     val subtitle = stringResource(Res.string.ear_quiz_card_subtitle)
@@ -203,14 +216,59 @@ fun PlayAlongListScreen(
 }
 
 @Composable
-internal fun SectionTitle(text: String) {
+internal fun SectionTitle(text: String, modifier: Modifier = Modifier) {
     Text(
         text,
         style = MaterialTheme.typography.titleLarge,
         color = MaterialTheme.colorScheme.inverseOnSurface,
         textAlign = TextAlign.Center,
-        modifier = Modifier.fillMaxWidth().padding(top = 8.dp).semantics { heading() },
+        modifier = modifier.fillMaxWidth().padding(top = 8.dp).semantics { heading() },
     )
+}
+
+/** The sections of the list, in order, for the shortcuts on top. */
+internal enum class Section { PATH, MELODIES, VARIATIONS, TRACKS, EAR_QUIZ }
+
+/**
+ * Shortcuts to each section (2026-12-18, ISO 9241-110: the student finds the way without scrolling the
+ * whole list): a row of chips that wraps; a tap scrolls to the section, at once when the student asked
+ * for less motion (WCAG 2.3.3).
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun SectionJumps(scroll: ScrollState, anchors: Map<Section, Int>, hasEarQuiz: Boolean) {
+    val colors = MaterialTheme.colorScheme
+    val scope = rememberCoroutineScope()
+    val still = reduceMotion()
+    val labels = listOf(
+        Section.PATH to stringResource(Res.string.song_path_section),
+        Section.MELODIES to stringResource(Res.string.play_along_jump_melodies),
+        Section.VARIATIONS to stringResource(Res.string.play_along_jump_variations),
+        Section.TRACKS to stringResource(Res.string.play_along_chords_section),
+        Section.EAR_QUIZ to stringResource(Res.string.ear_quiz_section),
+    ).filter { hasEarQuiz || it.first != Section.EAR_QUIZ }
+    val goTo = stringResource(Res.string.play_along_jump_to)
+    FlowRow(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        labels.forEach { (section, label) ->
+            Text(
+                label,
+                style = MaterialTheme.typography.labelLarge,
+                color = colors.inverseOnSurface,
+                modifier = Modifier
+                    .border(1.dp, colors.inverseOnSurface.copy(alpha = 0.5f), RoundedCornerShape(20.dp))
+                    .clip(RoundedCornerShape(20.dp))
+                    .clickable(role = Role.Button, onClickLabel = "$goTo $label") {
+                        val y = anchors[section] ?: return@clickable
+                        scope.launch { if (still) scroll.scrollTo(y) else scroll.animateScrollTo(y) }
+                    }
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+            )
+        }
+    }
 }
 
 /** The cards of a section, centred, as many per row as fit (at least 160 dp each, at most 230 dp). */

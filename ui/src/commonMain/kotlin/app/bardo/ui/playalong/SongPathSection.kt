@@ -87,9 +87,9 @@ private val SongPath.Unit.titleRes: StringResource
  * never played. The barre unit is shown closed, "Em breve" (CLAUDE.md, section 11).
  */
 @Composable
-fun ColumnScope.SongPathSection(bests: Map<String, Int>, onSong: (ChordTrack) -> Unit, onLocked: (String) -> Unit) {
+fun ColumnScope.SongPathSection(bests: Map<String, Int>, onSong: (ChordTrack) -> Unit, onLocked: (String) -> Unit, titleModifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
-    SectionTitle(stringResource(Res.string.song_path_section))
+    SectionTitle(stringResource(Res.string.song_path_section), titleModifier)
     Text(stringResource(Res.string.song_path_intro), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
     val played = { song: SongPath.Song -> bests[PlayAlongCatalog.trackSongId(song.track)] != null }
     val start = SongPath.nextToStart(played)?.takeIf { PlayAlongUnlocks.isOpen(bests, it.id) }
