@@ -234,10 +234,13 @@ fun MelodyScreen(
         BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
             // A phone standing up: a smaller Tom, so the instructions next to it keep their width.
             val narrow = maxWidth < NARROW_SCREEN
+            // A phone lying down: a low lane and the details under the buttons, so "Começar" shows without scrolling (2026-12-18).
+            val short = maxHeight < 480.dp
             val tomSize = if (narrow) 52.dp else 80.dp
             // Before the pass the lane stays low, so "Começar" shows without scrolling (2026-12-18).
             val laneHeight = when {
                 state.phase == TimedStrumState.Phase.FINISHED -> 110.dp
+                short && state.phase == TimedStrumState.Phase.READY -> 110.dp
                 narrow && state.phase == TimedStrumState.Phase.READY -> 170.dp
                 state.phase == TimedStrumState.Phase.READY -> (maxHeight * 0.3f).coerceIn(170.dp, 280.dp)
                 else -> (maxHeight * 0.5f).coerceIn(170.dp, 300.dp)
@@ -337,7 +340,10 @@ fun MelodyScreen(
                     else -> Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         TomHead(TomMood.CALM, Modifier.size(tomSize))
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Text(stringResource(Res.string.melody_body, track.beatsPerMinute), style = MaterialTheme.typography.bodyLarge)
+                            val intro: @Composable () -> Unit = {
+                                Text(stringResource(Res.string.melody_body, track.beatsPerMinute), style = MaterialTheme.typography.bodyLarge)
+                            }
+                            if (!short) intro()
                             speed?.let { SpeedChooser(it, onSpeed, suggested) }
                             // On a phone standing up the buttons come before the legend and the notes, so
                             // "Começar" shows without scrolling (2026-12-18, responsiveness).
@@ -348,21 +354,41 @@ fun MelodyScreen(
                                 }
                                 Text(stringResource(Res.string.melody_not_in_bkt), style = MaterialTheme.typography.bodyMedium, color = colors.inverseOnSurface)
                             }
-                            if (!narrow) details()
-                            ListenButton(remember(track) { { ReferenceTrack.of(track) } })
+                            if (!(narrow || short)) details()
+                            val listen: @Composable () -> Unit = { ListenButton(remember(track) { { ReferenceTrack.of(track) } }) }
                             val micError = state.micError
-                            when {
-                                micError != null -> MicrophoneErrorMessage(micError, onAllowMic, onStart)
-                                !hasMic -> {
-                                    Text(stringResource(if (micDenied) micDeniedMessage else Res.string.melody_mic_needed), style = MaterialTheme.typography.bodyLarge)
-                                    val ringFocus4 = rememberButtonFocus(MaterialTheme.colorScheme.onSecondary)
-                                    Button(interactionSource = ringFocus4.source, modifier = ringFocus4.modifier, onClick = onAllowMic, colors = yellow()) { Text(stringResource(Res.string.practice_mic_allow)) }
-                                }
-                                else -> Button(onClick = onStart, colors = yellow(), contentPadding = PaddingValues(horizontal = 36.dp, vertical = 14.dp)) {
-                                    Text(stringResource(Res.string.timed_strum_start), style = MaterialTheme.typography.titleMedium)
+                            val main: @Composable () -> Unit = {
+                                when {
+                                    micError != null -> {}
+                                    !hasMic -> {
+                                        val ringFocus4 = rememberButtonFocus(MaterialTheme.colorScheme.onSecondary)
+                                        Button(interactionSource = ringFocus4.source, modifier = ringFocus4.modifier, onClick = onAllowMic, colors = yellow()) { Text(stringResource(Res.string.practice_mic_allow)) }
+                                    }
+                                    else -> Button(onClick = onStart, colors = yellow(), contentPadding = PaddingValues(horizontal = 36.dp, vertical = 14.dp)) {
+                                        Text(stringResource(Res.string.timed_strum_start), style = MaterialTheme.typography.titleMedium)
+                                    }
                                 }
                             }
-                            if (narrow) details()
+                            val micText: @Composable () -> Unit = {
+                                if (micError == null && !hasMic) {
+                                    Text(stringResource(if (micDenied) micDeniedMessage else Res.string.melody_mic_needed), style = MaterialTheme.typography.bodyLarge)
+                                }
+                            }
+                            if (micError != null) {
+                                listen()
+                                MicrophoneErrorMessage(micError, onAllowMic, onStart)
+                            } else if (short) {
+                                // A phone lying down: "Ouvir a música" and the main button side by side,
+                                // the explanations after them (2026-12-18).
+                                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) { listen(); main() }
+                                micText()
+                            } else {
+                                listen()
+                                micText()
+                                main()
+                            }
+                            if (short) intro()
+                            if (narrow || short) details()
                         }
                     }
                 }

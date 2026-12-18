@@ -192,10 +192,13 @@ fun TimedStrumScreen(
         BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
             // A phone standing up: a smaller Tom, so the instructions next to it keep their width.
             val narrow = maxWidth < NARROW_SCREEN
+            // A phone lying down: a low lane and the details under the buttons, so "Começar" shows without scrolling (2026-12-18).
+            val short = maxHeight < 480.dp
             val tomSize = if (narrow) 52.dp else 80.dp
             // Before the pass the lane stays low, so "Começar" shows without scrolling (2026-12-18).
             val laneHeight = when {
                 state.phase == TimedStrumState.Phase.FINISHED -> 110.dp
+                short && state.phase == TimedStrumState.Phase.READY -> 110.dp
                 narrow && state.phase == TimedStrumState.Phase.READY -> 150.dp
                 state.phase == TimedStrumState.Phase.READY -> (maxHeight * 0.3f).coerceIn(150.dp, 280.dp)
                 else -> (maxHeight * 0.45f).coerceIn(150.dp, 280.dp)
@@ -240,11 +243,14 @@ fun TimedStrumScreen(
                     else -> Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         TomHead(TomMood.CALM, Modifier.size(tomSize))
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Text(
-                                if (changesChords) stringResource(Res.string.timed_track_body, beatsPerMinute)
-                                else stringResource(Res.string.timed_strum_body, chordName(LocalChordLesson.current.chord), beatsPerMinute),
-                                style = MaterialTheme.typography.bodyLarge,
-                            )
+                            val intro: @Composable () -> Unit = {
+                                Text(
+                                    if (changesChords) stringResource(Res.string.timed_track_body, beatsPerMinute)
+                                    else stringResource(Res.string.timed_strum_body, chordName(LocalChordLesson.current.chord), beatsPerMinute),
+                                    style = MaterialTheme.typography.bodyLarge,
+                                )
+                            }
+                            if (!short) intro()
                             // What this variation asks for (2026-12-18), before the legend.
                             hint?.let { Text(it, style = MaterialTheme.typography.titleMedium) }
                             // On a phone standing up the buttons come before the legend and the notes, so
@@ -256,20 +262,38 @@ fun TimedStrumScreen(
                                 }
                                 Text(stringResource(Res.string.timed_strum_evaluated), style = MaterialTheme.typography.bodyMedium, color = colors.inverseOnSurface)
                             }
-                            if (!narrow) details()
-                            reference?.let { ListenButton(it) }
+                            if (!(narrow || short)) details()
+                            val listen: @Composable () -> Unit = { reference?.let { ListenButton(it) } }
                             val micError = state.micError // a local copy: the state comes from the shared module
-                            when {
-                                micError != null -> MicrophoneErrorMessage(micError, onAllowMic, onStart)
-                                !hasMic -> {
-                                    Text(stringResource(if (micDenied) micDeniedMessage else Res.string.timed_strum_mic_needed), style = MaterialTheme.typography.bodyLarge)
-                                    Button(onClick = onAllowMic, colors = yellow()) { Text(stringResource(Res.string.practice_mic_allow)) }
-                                }
-                                else -> Button(onClick = onStart, colors = yellow(), contentPadding = PaddingValues(horizontal = 36.dp, vertical = 14.dp)) {
-                                    Text(stringResource(Res.string.timed_strum_start), style = MaterialTheme.typography.titleMedium)
+                            val main: @Composable () -> Unit = {
+                                when {
+                                    micError != null -> {}
+                                    !hasMic -> Button(onClick = onAllowMic, colors = yellow()) { Text(stringResource(Res.string.practice_mic_allow)) }
+                                    else -> Button(onClick = onStart, colors = yellow(), contentPadding = PaddingValues(horizontal = 36.dp, vertical = 14.dp)) {
+                                        Text(stringResource(Res.string.timed_strum_start), style = MaterialTheme.typography.titleMedium)
+                                    }
                                 }
                             }
-                            if (narrow) details()
+                            val micText: @Composable () -> Unit = {
+                                if (micError == null && !hasMic) {
+                                    Text(stringResource(if (micDenied) micDeniedMessage else Res.string.timed_strum_mic_needed), style = MaterialTheme.typography.bodyLarge)
+                                }
+                            }
+                            if (micError != null) {
+                                listen()
+                                MicrophoneErrorMessage(micError, onAllowMic, onStart)
+                            } else if (short) {
+                                // A phone lying down: "Ouvir a música" and the main button side by side,
+                                // the explanations after them (2026-12-18).
+                                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) { listen(); main() }
+                                micText()
+                            } else {
+                                listen()
+                                micText()
+                                main()
+                            }
+                            if (short) intro()
+                            if (narrow || short) details()
                         }
                     }
                 }
