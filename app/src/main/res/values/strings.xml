@@ -261,7 +261,7 @@
     <string name="beat_pattern_rest">conta</string>
     <string name="play_along_unlock_rule">As músicas abrem uma de cada vez: ganhe 1 estrela numa música para abrir a próxima.</string>
     <string name="play_along_locked">Ganhe 1 estrela em “%1$s” para abrir esta música.</string>
-    <string name="play_along_locked_footer">Abre com 1 estrela na anterior</string>
+    <string name="play_along_locked_footer">Abre com 1 ★ na anterior</string>
     <string name="play_along_new">Novo!</string>
     <string name="play_along_new_label">Música nova, ainda não tocada</string>
     <string name="ear_quiz_locked">Ganhe 1 estrela numa música de acordes para abrir o treino de ouvido.</string>
