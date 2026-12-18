@@ -1,5 +1,6 @@
 package app.bardo.ui.playalong
 
+import app.bardo.ui.practice.TomSpeech
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.shape.CircleShape
 import app.bardo.ui.practice.RecordStars
@@ -155,6 +156,18 @@ fun PlayAlongListScreen(
             LaunchedEffect(bests) { if (!picked) chosen = ChordVariations.chordToPlay(bests).id }
             ChordPicker(chosen, onPick = { chosen = it; picked = true }, bests = bests)
             val chosenLesson = ChordLessonCatalog.byChordId(chosen) ?: ChordLessonCatalog.E_MINOR
+            // The Tom says how many variations of the chosen chord still lack a star (2026-12-18).
+            val left = ChordVariations.forChord(chosenLesson.chord).size - ChordVariations.starred(chosenLesson.chord, bests)
+            val chosenName = chordName(chosenLesson.chord)
+            TomSpeech(
+                when (left) {
+                    0 -> stringResource(Res.string.play_along_variations_cheer_all, chosenName)
+                    1 -> stringResource(Res.string.play_along_variations_cheer_one, chosenName)
+                    else -> stringResource(Res.string.play_along_variations_cheer_left, left, chosenName)
+                },
+                if (left == 0) TomMood.HAPPY else TomMood.CALM,
+                Modifier.align(Alignment.CenterHorizontally),
+            )
             val variations = ChordVariations.forChord(chosenLesson.chord)
             CardGrid(variations.size) { width ->
                 variations.forEach { variation ->

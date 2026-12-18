@@ -235,6 +235,9 @@
     <string name="play_along_variations_section">Variações de cada acorde</string>
     <string name="play_along_variations_pick">Escolha o acorde para ver as 4 variações:</string>
     <string name="play_along_variations_progress">%1$d de %2$d variações com estrela</string>
+    <string name="play_along_variations_cheer_left">Faltam %1$d variações do %2$s para ganhar estrela. Bora?</string>
+    <string name="play_along_variations_cheer_one">Só falta 1 variação do %1$s! Você consegue.</string>
+    <string name="play_along_variations_cheer_all">Todas as variações do %1$s têm estrela! Que tal outro acorde?</string>
     <string name="play_along_variations_chord">Variações de %1$s</string>
     <string name="variation_seventh">Com e sem sétima</string>
     <string name="variation_neighbour">Acorde vizinho</string>
