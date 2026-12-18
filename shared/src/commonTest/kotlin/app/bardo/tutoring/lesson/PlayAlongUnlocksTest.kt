@@ -14,9 +14,10 @@ class PlayAlongUnlocksTest {
     private val firstTrackKey = PlayAlongCatalog.trackSongId(PlayAlongCatalog.chordTracks.first())
 
     @Test
-    fun atTheStartOnlyTheFirstSongAndTheFirstVariationAreOpen() {
+    fun atTheStartOnlyTheFirstSongAndTheFirstVariationOfEachChordAreOpen() {
         val open = songs.filter { PlayAlongUnlocks.isOpen(emptyMap(), it.id) }.map { it.id }
-        assertEquals(listOf(PlayAlongCatalog.TWINKLE.id, variations.first().id), open)
+        val firstVariations = ChordLessonCatalog.all.map { ChordVariations.forChord(it.chord).first().track.id }
+        assertEquals(listOf(PlayAlongCatalog.TWINKLE.id) + firstVariations, open)
         assertFalse(PlayAlongUnlocks.earQuizOpen(emptyMap()))
     }
 
@@ -33,8 +34,9 @@ class PlayAlongUnlocksTest {
         assertTrue(PlayAlongUnlocks.isOpen(first, variations[1].id))
         assertFalse(PlayAlongUnlocks.isOpen(first, variations[2].id))
         assertEquals(variations[2].id, PlayAlongUnlocks.opensAfter(variations[3].id)?.id)
-        // The single-chord variations are all Mi menor, but each keeps its own record.
-        assertEquals(variations.size, variations.map { PlayAlongCatalog.trackSongId(it) }.toSet().size)
+        // The single-chord variations of one chord share their chords, but each keeps its own record.
+        val all = PlayAlongCatalog.variations
+        assertEquals(all.size, all.map { PlayAlongCatalog.trackSongId(it) }.toSet().size)
     }
 
     @Test

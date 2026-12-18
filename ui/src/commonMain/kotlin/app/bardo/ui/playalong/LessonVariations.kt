@@ -14,13 +14,20 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.bardo.tutoring.rhythm.ChordTrack
+import app.bardo.domain.ChordCatalog
+import app.bardo.tutoring.lesson.ChordVariations
+import app.bardo.tutoring.lesson.ChordVariations.Kind
+import app.bardo.ui.practice.chordName
 import app.bardo.ui.resources.Res
 import app.bardo.ui.resources.beat_pattern_description
 import app.bardo.ui.resources.beat_pattern_rest
 import app.bardo.ui.resources.beat_pattern_strum
 import app.bardo.ui.resources.variation_em_e
 import app.bardo.ui.resources.variation_em_e_hint
-import app.bardo.ui.resources.variation_em_e_subtitle
+import app.bardo.ui.resources.variation_neighbour
+import app.bardo.ui.resources.variation_pair_hint
+import app.bardo.ui.resources.variation_pair_subtitle
+import app.bardo.ui.resources.variation_seventh
 import app.bardo.ui.resources.variation_em_half
 import app.bardo.ui.resources.variation_em_half_hint
 import app.bardo.ui.resources.variation_em_half_subtitle
@@ -30,19 +37,29 @@ import app.bardo.ui.resources.variation_em_long_subtitle
 import app.bardo.ui.resources.variation_em_waltz
 import app.bardo.ui.resources.variation_em_waltz_hint
 import app.bardo.ui.resources.variation_em_waltz_subtitle
-import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 /** The words of a lesson variation (2026-12-18): its name, a line for its card and what it asks for. */
-class VariationText(val name: StringResource, val subtitle: StringResource, val hint: StringResource)
+class VariationWords(val name: String, val subtitle: String, val hint: String)
 
-/** The words of the variation [trackId], or null for a track that is not a variation. */
-fun variationText(trackId: String): VariationText? = when (trackId) {
-    "em_long" -> VariationText(Res.string.variation_em_long, Res.string.variation_em_long_subtitle, Res.string.variation_em_long_hint)
-    "em_half" -> VariationText(Res.string.variation_em_half, Res.string.variation_em_half_subtitle, Res.string.variation_em_half_hint)
-    "em_waltz" -> VariationText(Res.string.variation_em_waltz, Res.string.variation_em_waltz_subtitle, Res.string.variation_em_waltz_hint)
-    "em_e" -> VariationText(Res.string.variation_em_e, Res.string.variation_em_e_subtitle, Res.string.variation_em_e_hint)
-    else -> null
+/** The words of [track] when it is a variation of a chord lesson ([ChordVariations]), or null. */
+@Composable
+fun variationWords(track: ChordTrack): VariationWords? {
+    val v = ChordVariations.byTrackId(track.id) ?: return null
+    val partner = v.partner
+    val pairSubtitle = partner?.let { stringResource(Res.string.variation_pair_subtitle, chordName(v.chord), chordName(it)) }
+    return when (v.kind) {
+        Kind.LONG -> VariationWords(stringResource(Res.string.variation_em_long), stringResource(Res.string.variation_em_long_subtitle), stringResource(Res.string.variation_em_long_hint))
+        Kind.HALF -> VariationWords(stringResource(Res.string.variation_em_half), stringResource(Res.string.variation_em_half_subtitle), stringResource(Res.string.variation_em_half_hint))
+        Kind.WALTZ -> VariationWords(stringResource(Res.string.variation_em_waltz), stringResource(Res.string.variation_em_waltz_subtitle), stringResource(Res.string.variation_em_waltz_hint))
+        Kind.MINOR_MAJOR -> VariationWords(
+            stringResource(Res.string.variation_em_e), pairSubtitle.orEmpty(),
+            // Mi menor to Mi maior has its own words: one finger, said exactly.
+            stringResource(if (v.chord.id == ChordCatalog.E_MINOR.id) Res.string.variation_em_e_hint else Res.string.variation_pair_hint),
+        )
+        Kind.SEVENTH -> VariationWords(stringResource(Res.string.variation_seventh), pairSubtitle.orEmpty(), stringResource(Res.string.variation_pair_hint))
+        Kind.NEIGHBOUR -> VariationWords(stringResource(Res.string.variation_neighbour), pairSubtitle.orEmpty(), stringResource(Res.string.variation_pair_hint))
+    }
 }
 
 /**

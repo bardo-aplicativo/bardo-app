@@ -1,6 +1,15 @@
 package app.bardo.ui.playalong
 
 import app.bardo.ui.practice.RecordStars
+import androidx.compose.foundation.border
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import app.bardo.tutoring.lesson.ChordLessonCatalog
+import app.bardo.tutoring.lesson.ChordVariations
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.material3.Icon
@@ -63,7 +72,7 @@ import app.bardo.ui.resources.*
 /** "Mi menor e Lá menor": the chords of a track, in the order they come; "Mi menor · Valsa em 3" for a variation. */
 @Composable
 fun trackTitle(track: ChordTrack): String {
-    variationText(track.id)?.let { return stringResource(Res.string.variation_title, chordName(track.bars.first()), stringResource(it.name)) }
+    variationWords(track)?.let { return stringResource(Res.string.variation_title, chordName(track.bars.first()), it.name) }
     val names = track.chords.map { chordName(it) }
     return if (names.size == 1) names[0] else names.dropLast(1).joinToString(", ") + stringResource(Res.string.practice_and) + names.last()
 }
@@ -116,14 +125,21 @@ fun PlayAlongListScreen(
                     ) { MelodyTab(melody, Modifier.padding(horizontal = 18.dp, vertical = 16.dp).fillMaxSize()) }
                 }
             }
-            // Four ways to play Mi menor (2026-12-18), opening one after the other from the first.
+            // Four ways to play each chord (2026-12-18): pick the chord, then its variations open one
+            // after the other from the first.
             SectionTitle(stringResource(Res.string.play_along_variations_section))
-            CardGrid(PlayAlongCatalog.eMinorVariations.size) { width ->
-                PlayAlongCatalog.eMinorVariations.forEach { track ->
-                    val text = variationText(track.id) ?: return@forEach
+            Text(stringResource(Res.string.play_along_variations_pick), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+            var chosen by rememberSaveable { mutableStateOf(ChordLessonCatalog.E_MINOR.chord.id) }
+            ChordPicker(chosen, onPick = { chosen = it })
+            val chosenLesson = ChordLessonCatalog.byChordId(chosen) ?: ChordLessonCatalog.E_MINOR
+            val variations = ChordVariations.forChord(chosenLesson.chord)
+            CardGrid(variations.size) { width ->
+                variations.forEach { variation ->
+                    val track = variation.track
+                    val words = variationWords(track) ?: return@forEach
                     val lock = lockOf(bests, track.id)
                     SongCard(
-                        stringResource(text.name), stringResource(text.subtitle), bests[PlayAlongCatalog.trackSongId(track)],
+                        words.name, words.subtitle, bests[PlayAlongCatalog.trackSongId(track)],
                         onClick = { onChordTrack(track) }, modifier = Modifier.width(width), locked = lock, onLocked = onLocked,
                     ) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -306,6 +322,40 @@ private fun SongCard(
             locked != null -> LockedFooter(stringResource(Res.string.play_along_locked_footer))
             best != null -> RecordStars(best, ink = colors.onTertiaryContainer, emptyStar = colors.onTertiaryContainer.copy(alpha = 0.45f))
             else -> Text(stringResource(Res.string.chord_list_not_started), style = MaterialTheme.typography.labelMedium, color = colors.onTertiaryContainer)
+        }
+    }
+}
+
+/**
+ * The chords that have variations, as a row of chips that wraps: the chosen one filled. Each chip says
+ * the chord's full name to TalkBack ("Lá menor").
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ChordPicker(chosen: String, onPick: (String) -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    FlowRow(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        ChordLessonCatalog.all.forEach { lesson ->
+            val chord = lesson.chord
+            val selected = chord.id == chosen
+            val label = stringResource(Res.string.play_along_variations_chord, chordName(chord))
+            Text(
+                chord.symbol,
+                style = MaterialTheme.typography.titleMedium,
+                color = if (selected) colors.onSecondary else colors.inverseOnSurface,
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .widthIn(min = 56.dp)
+                    .background(if (selected) colors.secondary else colors.tertiaryContainer, RoundedCornerShape(20.dp))
+                    .border(1.dp, if (selected) colors.secondary else colors.inverseOnSurface.copy(alpha = 0.5f), RoundedCornerShape(20.dp))
+                    .clickable(role = Role.Tab, onClickLabel = label) { onPick(chord.id) }
+                    .semantics { contentDescription = label; this.selected = selected }
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
+            )
         }
     }
 }

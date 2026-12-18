@@ -232,7 +232,13 @@
     <string name="timed_strum_stop">Parar sem contar</string>
     <string name="timed_strum_count_in">Prepare-se… %1$d</string>
     <string name="play_along_next_song">Próxima música: %1$s</string>
-    <string name="play_along_variations_section">Variações do Mi menor</string>
+    <string name="play_along_variations_section">Variações de cada acorde</string>
+    <string name="play_along_variations_pick">Escolha o acorde para ver as 4 variações:</string>
+    <string name="play_along_variations_chord">Variações de %1$s</string>
+    <string name="variation_seventh">Com e sem sétima</string>
+    <string name="variation_neighbour">Acorde vizinho</string>
+    <string name="variation_pair_subtitle">%1$s e %2$s</string>
+    <string name="variation_pair_hint">Compare os dois desenhos: deixe parados os dedos que não mudam e troque só os outros.</string>
     <string name="variation_title">%1$s · %2$s</string>
     <string name="variation_em_long">Batida longa</string>
     <string name="variation_em_long_subtitle">Uma batida por compasso</string>
@@ -244,7 +250,6 @@
     <string name="variation_em_waltz_subtitle">Contando 1, 2, 3</string>
     <string name="variation_em_waltz_hint">Compasso de valsa: conte 1, 2, 3 e toque em cada tempo. O 1 é o mais forte.</string>
     <string name="variation_em_e">Menor e maior</string>
-    <string name="variation_em_e_subtitle">Mi menor e Mi maior</string>
     <string name="variation_em_e_hint">Para o Mi maior, ponha o dedo 1 na casa 1 da 3ª corda. Os dedos 2 e 3 ficam onde estão.</string>
     <string name="beat_pattern_description">Ritmo: %1$s</string>
     <string name="beat_pattern_strum">toca</string>

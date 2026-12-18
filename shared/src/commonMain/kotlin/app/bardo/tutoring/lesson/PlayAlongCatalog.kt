@@ -26,24 +26,16 @@ object PlayAlongCatalog {
 
     val chordTracks: List<ChordTrack> = listOf(E_MINOR_A_MINOR, C_G_SEVEN, G_C_D, A_D_E)
 
-    /**
-     * Four variations of the Mi menor play-along (asked by the team on 2026-12-18: "a aula do side
-     * scroll pode ter infinitas possibilidades"), from the easiest: one long strum per bar, two strums
-     * per bar (beats 1 and 3), a waltz in 3 and Mi menor against Mi maior (one finger apart). Same tempo
-     * and same rule as every chord track: one attempt per chord, 80% of its strums right and in time
-     * (CLAUDE.md, section 5). **Provisional:** change only here.
-     */
-    val E_MINOR_LONG = ChordTrack("em_long", List(8) { ChordCatalog.E_MINOR }, strumBeats = listOf(0))
-    val E_MINOR_HALF = ChordTrack("em_half", List(6) { ChordCatalog.E_MINOR }, strumBeats = listOf(0, 2))
-    val E_MINOR_WALTZ = ChordTrack("em_waltz", List(6) { ChordCatalog.E_MINOR }, beatsPerBar = 3)
-    val E_MINOR_E_MAJOR = ChordTrack("em_e", with(ChordCatalog) { listOf(E_MINOR, E_MINOR, E_MAJOR, E_MAJOR, E_MINOR, E_MINOR, E_MAJOR, E_MINOR) })
+    /** The four variations of each chord lesson ([ChordVariations], since 2026-12-18), lesson by lesson. */
+    val variations: List<ChordTrack> get() = ChordVariations.all.map { it.track }
 
-    val eMinorVariations: List<ChordTrack> = listOf(E_MINOR_LONG, E_MINOR_HALF, E_MINOR_WALTZ, E_MINOR_E_MAJOR)
+    /** The variations of Mi menor, the first chord: the ones asked for first (2026-12-18). */
+    val eMinorVariations: List<ChordTrack> get() = ChordVariations.forChord(ChordCatalog.E_MINOR).map { it.track }
 
-    fun chordTrack(id: String): ChordTrack? = (chordTracks + eMinorVariations).firstOrNull { it.id == id }
+    fun chordTrack(id: String): ChordTrack? = chordTracks.firstOrNull { it.id == id } ?: ChordVariations.byTrackId(id)?.track
 
     /** Whether [track] is one of the variations of a lesson, named by itself and not by its chords. */
-    fun isVariation(track: ChordTrack): Boolean = eMinorVariations.any { it.id == track.id }
+    fun isVariation(track: ChordTrack): Boolean = ChordVariations.byTrackId(track.id) != null
 
     /**
      * The record key of a chord track: its chords ("chords-Em-Am"), or, for a variation, its own id, so
@@ -96,7 +88,7 @@ object PlayAlongCatalog {
         bests.filterKeys { it.startsWith("melody-$melodyId-") }.values.maxOrNull()
 
     /** Every song of the play-along list, melodies and chord tracks (the total on the Home card). */
-    val songCount: Int get() = melodies.size + eMinorVariations.size + chordTracks.size
+    val songCount: Int get() = melodies.size + chordTracks.size
 
     /**
      * How many songs have at least one star in [bests] ([XpRules.ONE_STAR_PERCENT], any speed): the
@@ -104,11 +96,11 @@ object PlayAlongCatalog {
      */
     fun songsWithAStar(bests: Map<String, Int>): Int =
         melodies.count { (melodyBest(bests, it.id) ?: 0) >= XpRules.ONE_STAR_PERCENT } +
-            (eMinorVariations + chordTracks).count { (bests[trackSongId(it)] ?: 0) >= XpRules.ONE_STAR_PERCENT }
+            chordTracks.count { (bests[trackSongId(it)] ?: 0) >= XpRules.ONE_STAR_PERCENT }
 
-    /** Every song, in the order of the list: the melodies, the Mi menor variations, then the chord tracks. */
+    /** Every song, in the order of the list: the melodies, the variations of each chord, then the chord tracks. */
     val songs: List<PlayAlongSong>
-        get() = melodies.map { PlayAlongSong.Melody(it) } + (eMinorVariations + chordTracks).map { PlayAlongSong.Chords(it) }
+        get() = melodies.map { PlayAlongSong.Melody(it) } + (variations + chordTracks).map { PlayAlongSong.Chords(it) }
 
     /**
      * The song after [id] in the list, for "Próxima música" at the end of a pass (since 2026-12-17:

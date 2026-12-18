@@ -8,8 +8,8 @@ import app.bardo.tutoring.gamification.XpRules
  * opens when the one before it in the list ([PlayAlongCatalog.songs]) has at least one star
  * ([XpRules.ONE_STAR_PERCENT], any speed); the first is always open. "Qual acorde tocou?" opens with the
  * first star in a chord track. Only the play-along list: the chord lessons stay open (CLAUDE.md, section
- * 11), and nothing here touches the BKT. Since 2026-12-18 the Mi menor variations open in a chain of their
- * own, from the first one.
+ * 11), and nothing here touches the BKT. Since 2026-12-18 the variations of each chord open in a chain of
+ * their own, from the first one.
  */
 object PlayAlongUnlocks {
     /** The record of [song] in [bests]: the best of any speed for a melody. */
@@ -21,14 +21,15 @@ object PlayAlongUnlocks {
     private fun hasStar(bests: Map<String, Int>, song: PlayAlongSong) = (best(bests, song) ?: 0) >= XpRules.ONE_STAR_PERCENT
 
     /**
-     * The chains of songs that open one after the other. The Mi menor variations (2026-12-18) are a
-     * chain of their own, the first always open: the student already met Mi menor in lesson 3.
+     * The chains of songs that open one after the other. The variations of each chord (2026-12-18) are
+     * a chain of their own, the first always open: the student met the chord in its lesson.
      */
     private val chains: List<List<PlayAlongSong>>
         get() {
-            val variations = PlayAlongCatalog.eMinorVariations.map { it.id }.toSet()
-            val (own, rest) = PlayAlongCatalog.songs.partition { it.id in variations }
-            return listOf(rest, own)
+            val variationIds = PlayAlongCatalog.variations.map { it.id }.toSet()
+            val rest = PlayAlongCatalog.songs.filter { it.id !in variationIds }
+            val perChord = ChordLessonCatalog.all.map { lesson -> ChordVariations.forChord(lesson.chord).map { PlayAlongSong.Chords(it.track) } }
+            return listOf(rest) + perChord
         }
 
     /** Whether the song [id] can be played; a song not in the list is open. */

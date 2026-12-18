@@ -56,7 +56,7 @@ class PlayAlongCatalogTest {
         )
         kotlin.test.assertEquals(1, PlayAlongCatalog.songsWithAStar(bests))
         kotlin.test.assertEquals(0, PlayAlongCatalog.songsWithAStar(emptyMap()))
-        kotlin.test.assertEquals(PlayAlongCatalog.melodies.size + PlayAlongCatalog.eMinorVariations.size + PlayAlongCatalog.chordTracks.size, PlayAlongCatalog.songCount)
+        kotlin.test.assertEquals(PlayAlongCatalog.melodies.size + PlayAlongCatalog.chordTracks.size, PlayAlongCatalog.songCount)
     }
 
     @Test
@@ -70,16 +70,30 @@ class PlayAlongCatalogTest {
 
     @Test
     fun theMiMenorVariationsAskForStrumsOnlyOnTheirBeats() {
-        val long = PlayAlongCatalog.E_MINOR_LONG
+        val (long, half, waltz, pair) = PlayAlongCatalog.eMinorVariations
+        assertEquals(listOf("em_long", "em_half", "em_waltz", "em_e"), listOf(long, half, waltz, pair).map { it.id }) // records kept
         assertEquals(8, long.beatChords.size) // one strum in each of the 8 bars
         assertEquals(listOf(4.0, 8.0, 12.0), long.strumBeatSeconds.take(3)) // beat 1 of each bar, after the bar to get ready
-        val half = PlayAlongCatalog.E_MINOR_HALF
         assertEquals(listOf(4.0, 6.0, 8.0, 10.0), half.strumBeatSeconds.take(4)) // beats 1 and 3
-        val waltz = PlayAlongCatalog.E_MINOR_WALTZ
         assertEquals(listOf(3.0, 4.0, 5.0, 6.0), waltz.strumBeatSeconds.take(4)) // a bar of 3 to get ready, then every beat
         assertEquals(18, waltz.beatChords.size)
-        assertEquals(listOf("Em", "E"), PlayAlongCatalog.E_MINOR_E_MAJOR.chords.map { it.symbol })
-        PlayAlongCatalog.eMinorVariations.forEach { assertEquals("Em", it.bars.first().symbol, it.id) }
+        assertEquals(listOf("Em", "E"), pair.chords.map { it.symbol })
+    }
+
+    @Test
+    fun everyChordLessonHasFourVariationsStartingWithItsChord() {
+        ChordLessonCatalog.all.forEach { lesson ->
+            val variations = ChordVariations.forChord(lesson.chord)
+            assertEquals(4, variations.size, lesson.chord.id)
+            variations.forEach { assertEquals(lesson.chord.id, it.track.bars.first().id, it.track.id) }
+            // The partner has a lesson too, so its attempt has somewhere to go.
+            val partner = variations.last().partner
+            assertTrue(partner != null && ChordLessonCatalog.byChordId(partner.id) != null, lesson.chord.id)
+        }
+        val ids = ChordVariations.all.map { it.track.id }
+        assertEquals(ids.size, ids.toSet().size)
+        assertEquals(ChordLessonCatalog.all.size * 4, ids.size)
+        ids.forEach { assertEquals(it, PlayAlongCatalog.chordTrack(it)?.id) }
     }
 
     @Test
