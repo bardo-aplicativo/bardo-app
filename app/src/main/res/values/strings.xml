@@ -286,6 +286,7 @@
     <string name="timed_track_practise">Treine mais o %1$s: foi o acorde que mais escapou nesta música.</string>
     <string name="timed_track_practise_tag">Treinar mais</string>
     <string name="timed_track_practise_open">Abrir a aula do %1$s</string>
+    <string name="melody_practise_string">Treine mais a %1$dª corda: foi a que mais escapou nesta melodia.</string>
     <string name="timed_strum_lane_description">Braço do violão com o acorde %1$s vindo até a linha amarela</string>
     <string name="guided_summary_title">O que você aprendeu</string>
     <string name="guided_summary_item_fingers">Montar o %1$s: %2$s.</string>

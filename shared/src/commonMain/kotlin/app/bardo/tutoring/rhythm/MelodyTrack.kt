@@ -1,5 +1,6 @@
 package app.bardo.tutoring.rhythm
 
+import app.bardo.domain.GuitarString
 import app.bardo.domain.NoteMapper
 import app.bardo.domain.StringTarget
 import app.bardo.tutoring.lesson.PlayAlong
@@ -54,4 +55,18 @@ data class MelodyTrack(
 
     /** The shortest note, in seconds: a pluck counts for the nearest note if it is less than half of this away. */
     val shortestNoteSeconds: Double get() = notes.minOf { it.beats } * beatSeconds
+
+    /**
+     * The string to practise after a pass (2026-12-18): of the strings the melody plays, the one with the
+     * lowest share of notes right and in time, the lowest string number on a tie. Null with one string, or
+     * when every string came out whole. [results] has one result per note, in order. Outside the BKT.
+     */
+    fun stringToPractise(results: List<BeatResult>): GuitarString? {
+        val byString = notes.indices.filter { it < results.size }.groupBy { notes[it].target.string }
+        if (byString.size < 2) return null
+        return byString
+            .filter { (_, idx) -> idx.any { results[it] != BeatResult.RIGHT } }
+            .entries.sortedBy { it.key.number }
+            .minByOrNull { (_, idx) -> idx.count { results[it] == BeatResult.RIGHT }.toDouble() / idx.size }?.key
+    }
 }

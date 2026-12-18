@@ -249,6 +249,15 @@ fun MelodyScreen(
                             )
                             PassStatTiles(state.notes, reward?.xp)
                             ResultBreakdown(state.notes)
+                            // The string that came out worst, to practise (2026-12-18; MelodyTrack.stringToPractise).
+                            track.stringToPractise(state.notes)?.let { string ->
+                                Text(
+                                    stringResource(Res.string.melody_practise_string, string.number),
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = colors.onSecondary,
+                                    modifier = Modifier.background(colors.secondary, RoundedCornerShape(12.dp)).padding(horizontal = 12.dp, vertical = 6.dp),
+                                )
+                            }
                             reward?.let { RewardCard(it) }
                             PassEndButtons(onTryAgain, onExit, next)
                         }
