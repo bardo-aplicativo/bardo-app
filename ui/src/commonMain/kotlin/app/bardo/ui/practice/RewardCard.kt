@@ -120,6 +120,22 @@ fun RewardCard(reward: Reward, modifier: Modifier = Modifier) {
             style = MaterialTheme.typography.labelMedium,
             color = colors.onSurfaceVariant,
         )
+        // Today's goal after the pass (2026-12-18), until it is reached: a nudge to play once more.
+        if (reward.todayXp < XpRules.DAILY_GOAL) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    stringResource(Res.string.home_daily_goal, reward.todayXp, XpRules.DAILY_GOAL),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = colors.onSurface,
+                )
+                LinearProgressIndicator(
+                    progress = { reward.todayXp.toFloat() / XpRules.DAILY_GOAL },
+                    modifier = Modifier.weight(1f).height(6.dp).clip(RoundedCornerShape(50)),
+                    color = colors.tertiary,
+                    trackColor = colors.surfaceVariant,
+                )
+            }
+        }
         if (reward.newAchievements.isNotEmpty()) {
             Text(stringResource(Res.string.reward_new_achievements), style = MaterialTheme.typography.titleSmall, color = colors.onSurface)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
