@@ -1,6 +1,7 @@
 package app.bardo.tutoring.lesson
 
 import app.bardo.domain.Chord
+import app.bardo.tutoring.gamification.XpRules
 import kotlin.random.Random
 
 /**
@@ -37,6 +38,22 @@ object EarQuiz {
             val others = chords.filter { it.id != answer.id }.shuffled(random).take(OPTIONS - 1)
             Round(answer, (others + answer).shuffled(random))
         }
+    }
+
+    /**
+     * The chords to guess, from the records in [bests] (2026-12-18): first the chords of every chord song
+     * (path songs, variations and chord tracks) with at least 1 star, in lesson order, so the quiz asks
+     * for sounds the student already played; then the next lesson chords, until there are enough for
+     * [ROUNDS] rounds of [OPTIONS] charts. Never changes the BKT.
+     */
+    fun familiarPool(bests: Map<String, Int>): List<Chord> {
+        val starred = (PlayAlongCatalog.pathSongs + PlayAlongCatalog.variations + PlayAlongCatalog.chordTracks)
+            .filter { (bests[PlayAlongCatalog.trackSongId(it)] ?: 0) >= XpRules.ONE_STAR_PERCENT }
+            .flatMap { it.chords }.map { it.id }.toSet()
+        val lessons = ChordLessonCatalog.all.map { it.chord }
+        val familiar = lessons.filter { it.id in starred }
+        val needed = maxOf(ROUNDS, OPTIONS)
+        return familiar + lessons.filter { it.id !in starred }.take((needed - familiar.size).coerceAtLeast(0))
     }
 
     fun passed(right: Int, rounds: Int = ROUNDS): Boolean = right >= MIN_RIGHT * rounds / ROUNDS

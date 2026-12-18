@@ -1,5 +1,6 @@
 package app.bardo.ui.playalong
 
+import app.bardo.ui.practice.defaultBests
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
@@ -88,7 +89,8 @@ fun EarQuizScreen(onExit: () -> Unit) {
     PlatformBackHandler(enabled = true, onBack = onExit)
     val colors = MaterialTheme.colorScheme
     var game by remember { mutableIntStateOf(0) }
-    val rounds = remember(game) { EarQuiz.rounds() }
+    // Chords the student already played first (2026-12-18, EarQuiz.familiarPool).
+    val rounds = remember(game) { EarQuiz.rounds(EarQuiz.familiarPool(defaultBests())) }
     val results = remember(game) { mutableStateListOf<BeatResult>() }
     val mixes = remember(game) { mutableStateListOf<EarQuiz.Mix>() }
     var index by remember(game) { mutableIntStateOf(0) }
