@@ -232,8 +232,10 @@ private fun UnitBanner(number: Int, unit: SongPath.Unit, starred: Int, total: In
         }
         if (soon) {
             Icon(painterResource(Res.drawable.ic_lock), contentDescription = null, tint = ink, modifier = Modifier.size(28.dp))
-        } else {
-            Text("$starred/$total", style = MaterialTheme.typography.titleLarge, color = ink, modifier = Modifier.clearAndSetSemantics { })
+        } else if (done) {
+            // The count already sits under the title ("1 de 3 músicas com estrela"): the right column only
+            // marks a finished unit, so the title and the new chords get the whole width (2026-12-18).
+            Text("✓", style = MaterialTheme.typography.titleLarge, color = ink, modifier = Modifier.clearAndSetSemantics { })
         }
     }
     // Hear each new chord before playing it (2026-12-18): one button per chord, the same guitar sound as the track.
