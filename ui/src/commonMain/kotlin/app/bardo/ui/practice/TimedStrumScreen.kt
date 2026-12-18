@@ -62,6 +62,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
+import app.bardo.domain.Chord
 import app.bardo.domain.ChordCatalog
 import app.bardo.learner.StrumAttempt
 import app.bardo.tutoring.gamification.Reward
@@ -222,6 +223,7 @@ fun TimedStrumScreen(
                             state.beats,
                             headline(state, now, countInSeconds.size, 60_000L / beatsPerMinute),
                             if (changesChords) nextChord(state.beatChords, strumBeatSeconds, now)?.let { stringResource(Res.string.timed_track_next, it) } else null,
+                            nextChart = if (changesChords) nextChordChart(state.beatChords, strumBeatSeconds, now) else null,
                         ) {
                             OutlinedButton(onClick = onStop) { Text(stringResource(Res.string.timed_strum_stop), color = colors.onTertiary) }
                         }
@@ -286,11 +288,19 @@ private fun headline(state: TimedStrumState, now: Double?, countInBeats: Int, be
  */
 @Composable
 private fun nextChord(beatChords: List<String>, strumBeatSeconds: List<Double>, now: Double?): String? {
-    val coming = strumBeatSeconds.indexOfFirst { it > (now ?: 0.0) - 0.1 }.takeIf { it >= 0 } ?: return null
-    val current = beatChords.getOrNull(coming - 1) ?: beatChords[coming] // the chord in the hand now
-    val symbol = beatChords.drop(coming).firstOrNull { it != current } ?: return null
+    val symbol = nextChordSymbol(beatChords, strumBeatSeconds, now) ?: return null
     val chord = ChordCatalog.all.firstOrNull { it.symbol == symbol } ?: return symbol
     return chordName(chord)
+}
+
+/** The chart of that next chord (2026-12-18), so the hand can see the shape it is going to make. */
+private fun nextChordChart(beatChords: List<String>, strumBeatSeconds: List<Double>, now: Double?): Chord? =
+    nextChordSymbol(beatChords, strumBeatSeconds, now)?.let { symbol -> ChordCatalog.all.firstOrNull { it.symbol == symbol } }
+
+private fun nextChordSymbol(beatChords: List<String>, strumBeatSeconds: List<Double>, now: Double?): String? {
+    val coming = strumBeatSeconds.indexOfFirst { it > (now ?: 0.0) - 0.1 }.takeIf { it >= 0 } ?: return null
+    val current = beatChords.getOrNull(coming - 1) ?: beatChords[coming] // the chord in the hand now
+    return beatChords.drop(coming).firstOrNull { it != current }
 }
 
 /** The end of the pass: the title, the band of the chord, how many beats were right and the buttons. */

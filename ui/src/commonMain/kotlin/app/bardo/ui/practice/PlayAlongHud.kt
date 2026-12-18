@@ -47,6 +47,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import app.bardo.domain.Chord
+import app.bardo.ui.chords.ChordBox
 import app.bardo.tutoring.rhythm.BeatResult
 import app.bardo.ui.components.BackArrowButton
 import app.bardo.ui.resources.*
@@ -176,7 +178,7 @@ fun PlayAlongProgress(fraction: Float, description: String) {
 /** While playing: Tom reacting, what to do now, and what comes next. */
 @Composable
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
-fun PlayAlongFeedback(results: List<BeatResult>, headline: String, next: String?, trailing: @Composable () -> Unit) {
+fun PlayAlongFeedback(results: List<BeatResult>, headline: String, next: String?, nextChart: Chord? = null, trailing: @Composable () -> Unit) {
     val colors = MaterialTheme.colorScheme
     // A short buzz for each judged beat or note, so the hand feels the result without looking away
     // from the guitar; a stronger one for a wrong or missed one.
@@ -208,6 +210,12 @@ fun PlayAlongFeedback(results: List<BeatResult>, headline: String, next: String?
                         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                     )
                     next?.let { Text(it, style = MaterialTheme.typography.bodyLarge, color = colors.inverseOnSurface) }
+                }
+                // The shape of the next chord, small, beside its name (decoration: the text says it).
+                nextChart?.let { chord ->
+                    Box(Modifier.background(colors.surface, RoundedCornerShape(12.dp)).padding(horizontal = 6.dp, vertical = 4.dp)) {
+                        ChordBox(chord, Modifier.size(width = 50.dp, height = 56.dp))
+                    }
                 }
             }
         }
