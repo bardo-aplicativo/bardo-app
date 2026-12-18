@@ -1,6 +1,7 @@
 package app.bardo.ui.practice
 
 import app.bardo.ui.platform.micDeniedMessage
+import app.bardo.ui.components.rememberButtonFocus
 
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Button
@@ -21,11 +22,13 @@ fun MicrophoneErrorMessage(error: MicrophoneError, onAllowMic: () -> Unit, onRet
     when (error) {
         MicrophoneError.PERMISSION_DENIED -> {
             Text(stringResource(micDeniedMessage), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.error)
-            Button(onClick = onAllowMic, modifier = Modifier.fillMaxWidth()) { Text(stringResource(Res.string.practice_mic_allow)) }
+            val ringFocus1 = rememberButtonFocus(MaterialTheme.colorScheme.secondary)
+            Button(onClick = onAllowMic, interactionSource = ringFocus1.source, modifier = ringFocus1.modifier.then(Modifier.fillMaxWidth())) { Text(stringResource(Res.string.practice_mic_allow)) }
         }
         MicrophoneError.MIC_BUSY -> {
             Text(stringResource(Res.string.practice_mic_busy), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.error)
-            Button(onClick = onRetry, modifier = Modifier.fillMaxWidth()) { Text(stringResource(Res.string.practice_mic_retry)) }
+            val ringFocus2 = rememberButtonFocus(MaterialTheme.colorScheme.secondary)
+            Button(onClick = onRetry, interactionSource = ringFocus2.source, modifier = ringFocus2.modifier.then(Modifier.fillMaxWidth())) { Text(stringResource(Res.string.practice_mic_retry)) }
         }
     }
 }

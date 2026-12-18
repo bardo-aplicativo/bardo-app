@@ -1,6 +1,7 @@
 package app.bardo.ui.practice
 
 import androidx.compose.foundation.layout.Arrangement
+import app.bardo.ui.components.rememberButtonFocus
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.padding
@@ -38,7 +39,10 @@ fun DemoControls(
     val colors = MaterialTheme.colorScheme
     // Wraps on a narrow phone instead of breaking "Repetir" letter by letter (2026-12-18).
     FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+        val ringFocus1 = rememberButtonFocus(MaterialTheme.colorScheme.onSecondary)
         Button(
+            interactionSource = ringFocus1.source,
+            modifier = ringFocus1.modifier,
             onClick = if (playing) onPause else onPlay,
             colors = ButtonDefaults.buttonColors(containerColor = colors.secondary, contentColor = colors.onSecondary),
         ) {
@@ -56,7 +60,8 @@ fun DemoControls(
                 modifier = Modifier.padding(start = 8.dp),
             )
         }
-        OutlinedButton(onClick = onRestart) {
+        val ringFocus2 = rememberButtonFocus(MaterialTheme.colorScheme.secondary)
+        OutlinedButton(interactionSource = ringFocus2.source, modifier = ringFocus2.modifier, onClick = onRestart) {
             Icon(painterResource(Res.drawable.ic_replay), contentDescription = null, tint = colors.onTertiary, modifier = Modifier.size(16.dp))
             Text(stringResource(Res.string.guided_restart), color = colors.onTertiary, maxLines = 1, softWrap = false, modifier = Modifier.padding(start = 8.dp))
         }

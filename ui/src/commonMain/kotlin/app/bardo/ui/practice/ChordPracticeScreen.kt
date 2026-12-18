@@ -1,6 +1,7 @@
 package app.bardo.ui.practice
 
 import app.bardo.tutoring.rhythm.BeatResult
+import app.bardo.ui.components.rememberButtonFocus
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.Canvas
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -215,9 +216,11 @@ private fun NeedHelpOverlay(onNeedHelp: () -> Unit, onKeepTrying: () -> Unit, on
                     modifier = Modifier.fillMaxWidth(),
                 )
                 BardoPrimaryButton(text = stringResource(Res.string.practice_help_need_help), onClick = onNeedHelp)
+                // Dark ring on the light help card (WCAG 2.4.7).
+                val ringFocus1 = rememberButtonFocus(MaterialTheme.colorScheme.onSurface)
                 Button(
                     onClick = onKeepTrying,
-                    modifier = Modifier.fillMaxWidth().height(56.dp),
+                    interactionSource = ringFocus1.source, modifier = ringFocus1.modifier.then(Modifier.fillMaxWidth().height(56.dp)),
                     shape = RoundedCornerShape(32.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = colors.surfaceVariant, contentColor = colors.onSurfaceVariant),
                 ) { Text(stringResource(Res.string.practice_help_keep_trying)) }
@@ -310,12 +313,14 @@ private fun PracticeNeck(
                     micError != null -> MicrophoneErrorMessage(micError, onAllowMic, onRetryMic)
                     !hasMic -> {
                         Text(stringResource(if (micDenied) micDeniedMessage else Res.string.practice_mic_needed), style = MaterialTheme.typography.bodyLarge)
-                        Button(onClick = onAllowMic, colors = yellowButton()) { Text(stringResource(Res.string.practice_mic_allow)) }
+                        val ringFocus2 = rememberButtonFocus(MaterialTheme.colorScheme.onSecondary)
+                        Button(interactionSource = ringFocus2.source, modifier = ringFocus2.modifier, onClick = onAllowMic, colors = yellowButton()) { Text(stringResource(Res.string.practice_mic_allow)) }
                     }
                     else -> {
                         state.current?.let { CurrentStringBar(state, it, onNext, onRepeat, onSkip, paused) }
                         if (onPause != null && state.current != null && state.phase != Phase.SHOWING_RESULT) {
-                            OutlinedButton(onClick = if (paused) onResume else onPause, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+                            val ringFocus3 = rememberButtonFocus(MaterialTheme.colorScheme.secondary)
+                            OutlinedButton(onClick = if (paused) onResume else onPause, interactionSource = ringFocus3.source, modifier = ringFocus3.modifier.then(Modifier.align(Alignment.CenterHorizontally))) {
                                 Icon(
                                     painterResource(if (paused) Res.drawable.ic_play else Res.drawable.ic_pause),
                                     contentDescription = null,
@@ -354,8 +359,10 @@ private fun CurrentStringBar(
         val narrow = maxWidth < WIDE_HEADER
         val buttons: @Composable () -> Unit = {
             if (state.phase == Phase.SHOWING_RESULT) {
-                Button(onClick = onNext, colors = yellowButton()) { Text(stringResource(Res.string.practice_next), textAlign = TextAlign.Center) }
-                OutlinedButton(onClick = onRepeat) { Text(stringResource(Res.string.practice_repeat), color = colors.onTertiary, textAlign = TextAlign.Center) }
+                val ringFocus4 = rememberButtonFocus(MaterialTheme.colorScheme.onSecondary)
+                Button(interactionSource = ringFocus4.source, modifier = ringFocus4.modifier, onClick = onNext, colors = yellowButton()) { Text(stringResource(Res.string.practice_next), textAlign = TextAlign.Center) }
+                val ringFocus5 = rememberButtonFocus(MaterialTheme.colorScheme.secondary)
+                OutlinedButton(interactionSource = ringFocus5.source, modifier = ringFocus5.modifier, onClick = onRepeat) { Text(stringResource(Res.string.practice_repeat), color = colors.onTertiary, textAlign = TextAlign.Center) }
             } else {
                 TextButton(onClick = onSkip) { Text(stringResource(Res.string.practice_skip), color = colors.onTertiary) }
             }

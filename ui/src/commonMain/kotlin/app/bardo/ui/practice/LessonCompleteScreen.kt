@@ -1,6 +1,7 @@
 package app.bardo.ui.practice
 
 import androidx.compose.animation.core.Animatable
+import app.bardo.ui.components.rememberButtonFocus
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -121,20 +122,32 @@ fun LessonCompleteScreen(
                 reward?.let { RewardCard(it, Modifier.align(Alignment.CenterHorizontally)) }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally)) {
                     if (onContinue == null) {
+                        val ringFocus1 = rememberButtonFocus(MaterialTheme.colorScheme.secondary)
                         Button(
+                            interactionSource = ringFocus1.source,
+                            modifier = ringFocus1.modifier,
                             onClick = onBackToTrail,
                             colors = ButtonDefaults.buttonColors(containerColor = colors.tertiaryContainer, contentColor = colors.inverseOnSurface),
                         ) { Text(stringResource(Res.string.lesson_complete_back_to_trail)) }
+                        val ringFocus2 = rememberButtonFocus(MaterialTheme.colorScheme.onSecondary)
                         Button(
+                            interactionSource = ringFocus2.source,
+                            modifier = ringFocus2.modifier,
                             onClick = onPlayAgain,
                             colors = ButtonDefaults.buttonColors(containerColor = colors.secondary, contentColor = colors.onSecondary),
                         ) { Text(stringResource(Res.string.practice_try_again)) }
                     } else {
+                        val ringFocus3 = rememberButtonFocus(MaterialTheme.colorScheme.secondary)
                         Button(
+                            interactionSource = ringFocus3.source,
+                            modifier = ringFocus3.modifier,
                             onClick = onPlayAgain,
                             colors = ButtonDefaults.buttonColors(containerColor = colors.tertiaryContainer, contentColor = colors.inverseOnSurface),
                         ) { Text(stringResource(Res.string.practice_try_again)) }
+                        val ringFocus4 = rememberButtonFocus(MaterialTheme.colorScheme.onSecondary)
                         Button(
+                            interactionSource = ringFocus4.source,
+                            modifier = ringFocus4.modifier,
                             onClick = onContinue,
                             colors = ButtonDefaults.buttonColors(containerColor = colors.secondary, contentColor = colors.onSecondary),
                         ) { Text(stringResource(Res.string.guided_continue)) }

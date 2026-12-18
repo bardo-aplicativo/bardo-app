@@ -1,6 +1,7 @@
 package app.bardo.ui.practice
 
 import app.bardo.ui.platform.micDeniedMessage
+import app.bardo.ui.components.rememberButtonFocus
 
 import app.bardo.ui.platform.rememberMicrophoneAccess
 
@@ -103,7 +104,8 @@ fun TuningCheckScreen(
         val micAsk: @Composable () -> Unit = {
             if (!hasMic) {
                 Text(stringResource(if (micDenied) micDeniedMessage else Res.string.practice_mic_needed), style = MaterialTheme.typography.bodyLarge)
-                Button(onClick = onAllowMic, modifier = Modifier.fillMaxWidth()) { Text(stringResource(Res.string.practice_mic_allow)) }
+                val ringFocus1 = rememberButtonFocus(MaterialTheme.colorScheme.secondary)
+                Button(onClick = onAllowMic, interactionSource = ringFocus1.source, modifier = ringFocus1.modifier.then(Modifier.fillMaxWidth())) { Text(stringResource(Res.string.practice_mic_allow)) }
             }
         }
         AdaptivePanes(
@@ -137,11 +139,13 @@ fun TuningCheckScreen(
                 when (state.phase) {
                     Phase.NEEDS_TUNING -> {
                         Text(stringResource(Res.string.tuning_check_needs_tuning), style = MaterialTheme.typography.bodyLarge)
-                        Button(onClick = onCheckAgain, modifier = Modifier.fillMaxWidth()) { Text(stringResource(Res.string.tuning_check_again)) }
+                        val ringFocus2 = rememberButtonFocus(MaterialTheme.colorScheme.secondary)
+                        Button(onClick = onCheckAgain, interactionSource = ringFocus2.source, modifier = ringFocus2.modifier.then(Modifier.fillMaxWidth())) { Text(stringResource(Res.string.tuning_check_again)) }
                     }
                     Phase.PASSED -> {
                         Text(stringResource(Res.string.tuning_check_passed), style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.primary)
-                        Button(onClick = onContinue, modifier = Modifier.fillMaxWidth()) { Text(stringResource(Res.string.tuning_check_continue)) }
+                        val ringFocus3 = rememberButtonFocus(MaterialTheme.colorScheme.secondary)
+                        Button(onClick = onContinue, interactionSource = ringFocus3.source, modifier = ringFocus3.modifier.then(Modifier.fillMaxWidth())) { Text(stringResource(Res.string.tuning_check_continue)) }
                     }
                     else -> Unit
                 }

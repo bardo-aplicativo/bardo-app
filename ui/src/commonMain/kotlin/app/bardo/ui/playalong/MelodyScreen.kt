@@ -1,6 +1,7 @@
 package app.bardo.ui.playalong
 
 import app.bardo.tutoring.rhythm.MelodySpeed
+import app.bardo.ui.components.rememberButtonFocus
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.heightIn
@@ -303,7 +304,8 @@ fun MelodyScreen(
                             stringResource(Res.string.melody_progress, state.notes.count { it == BeatResult.RIGHT }, state.notes.size),
                         )
                         PlayAlongFeedback(state.notes, headline(state, now, countInSeconds.size, track.beatSeconds), nextNote(track, names, noteSeconds, now)) {
-                            OutlinedButton(onClick = onStop) {
+                            val ringFocus1 = rememberButtonFocus(MaterialTheme.colorScheme.secondary)
+                            OutlinedButton(interactionSource = ringFocus1.source, modifier = ringFocus1.modifier, onClick = onStop) {
                                 Icon(painterResource(Res.drawable.ic_pause), contentDescription = null, Modifier.size(18.dp), tint = colors.onTertiary)
                                 Spacer(Modifier.width(8.dp))
                                 Text(stringResource(Res.string.guided_pause), color = colors.onTertiary)
@@ -321,12 +323,14 @@ fun MelodyScreen(
                             Text(stringResource(Res.string.melody_progress, state.notes.count { it == BeatResult.RIGHT }, state.notes.size), style = MaterialTheme.typography.titleMedium)
                             Text(stringResource(Res.string.melody_paused_body), style = MaterialTheme.typography.bodyLarge)
                             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                Button(onClick = onResume, colors = yellow(), contentPadding = PaddingValues(horizontal = 28.dp, vertical = 14.dp)) {
+                                val ringFocus2 = rememberButtonFocus(MaterialTheme.colorScheme.onSecondary)
+                                Button(interactionSource = ringFocus2.source, modifier = ringFocus2.modifier, onClick = onResume, colors = yellow(), contentPadding = PaddingValues(horizontal = 28.dp, vertical = 14.dp)) {
                                     Icon(painterResource(Res.drawable.ic_play), contentDescription = null, Modifier.size(20.dp))
                                     Spacer(Modifier.width(8.dp))
                                     Text(stringResource(Res.string.guided_resume), style = MaterialTheme.typography.titleMedium)
                                 }
-                                OutlinedButton(onClick = onTryAgain) { Text(stringResource(Res.string.melody_restart), color = colors.onTertiary) }
+                                val ringFocus3 = rememberButtonFocus(MaterialTheme.colorScheme.secondary)
+                                OutlinedButton(interactionSource = ringFocus3.source, modifier = ringFocus3.modifier, onClick = onTryAgain) { Text(stringResource(Res.string.melody_restart), color = colors.onTertiary) }
                             }
                         }
                     }
@@ -351,7 +355,8 @@ fun MelodyScreen(
                                 micError != null -> MicrophoneErrorMessage(micError, onAllowMic, onStart)
                                 !hasMic -> {
                                     Text(stringResource(if (micDenied) micDeniedMessage else Res.string.melody_mic_needed), style = MaterialTheme.typography.bodyLarge)
-                                    Button(onClick = onAllowMic, colors = yellow()) { Text(stringResource(Res.string.practice_mic_allow)) }
+                                    val ringFocus4 = rememberButtonFocus(MaterialTheme.colorScheme.onSecondary)
+                                    Button(interactionSource = ringFocus4.source, modifier = ringFocus4.modifier, onClick = onAllowMic, colors = yellow()) { Text(stringResource(Res.string.practice_mic_allow)) }
                                 }
                                 else -> Button(onClick = onStart, colors = yellow(), contentPadding = PaddingValues(horizontal = 36.dp, vertical = 14.dp)) {
                                     Text(stringResource(Res.string.timed_strum_start), style = MaterialTheme.typography.titleMedium)
