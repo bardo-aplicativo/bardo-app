@@ -13,6 +13,7 @@ import androidx.compose.animation.core.spring
 import androidx.compose.ui.graphics.graphicsLayer
 import app.bardo.ui.platform.reduceMotion
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -37,6 +38,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -68,6 +70,13 @@ fun streakOf(results: List<BeatResult>): Int =
 
 /** The top of the play-along screens: back, the name of the track and the score ("12 de 30"). */
 @OptIn(ExperimentalLayoutApi::class)
+/**
+ * The record of the song on screen (its best part of beats right and in time, 0 to 100), read when the
+ * song opens; null for a song never played or outside "Tocar junto". Shown during the pass as a goal to
+ * beat (2026-12-18); the reward card says "Novo recorde!" at the end.
+ */
+val LocalSongRecord = compositionLocalOf<Int?> { null }
+
 @Composable
 fun PlayAlongTopBar(title: String, results: List<BeatResult>, onExit: () -> Unit) {
     val colors = MaterialTheme.colorScheme
@@ -94,6 +103,20 @@ fun PlayAlongTopBar(title: String, results: List<BeatResult>, onExit: () -> Unit
                 modifier = Modifier.padding(end = 8.dp)
                     .graphicsLayer { scaleX = pop.value; scaleY = pop.value }
                     .background(if (milestone) FretboardColors.toPlay else colors.secondary, RoundedCornerShape(50))
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
+            )
+        }
+        // The record to beat, while the pass is on (the end of the pass shows the new one).
+        val record = LocalSongRecord.current
+        if (record != null && results.any { it == BeatResult.PENDING }) {
+            Text(
+                stringResource(Res.string.play_along_record_to_beat, record),
+                style = MaterialTheme.typography.labelLarge,
+                color = colors.inverseOnSurface,
+                maxLines = 1,
+                softWrap = false,
+                modifier = Modifier.padding(end = 8.dp)
+                    .border(1.5.dp, colors.inverseOnSurface, RoundedCornerShape(50))
                     .padding(horizontal = 12.dp, vertical = 6.dp),
             )
         }

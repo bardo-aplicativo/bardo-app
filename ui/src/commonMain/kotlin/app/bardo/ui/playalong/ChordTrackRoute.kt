@@ -1,8 +1,11 @@
 package app.bardo.ui.playalong
 
 import androidx.compose.runtime.remember
+import app.bardo.tutoring.rhythm.TimedStrumState
+import androidx.compose.runtime.collectAsState
 import app.bardo.tutoring.lesson.PlayAlongUnlocks
 import app.bardo.ui.practice.defaultBests
+import app.bardo.ui.practice.LocalSongRecord
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -35,7 +38,13 @@ fun ChordTrackRoute(
 ) {
     LockToLandscape()
     val first = ChordLessonCatalog.byChordId(track.bars.first().id) ?: ChordLessonCatalog.E_MINOR
-    CompositionLocalProvider(LocalChordLesson provides first, LocalUnitMilestone provides unitMilestone(track), LocalOpenChordLesson provides onChordLesson) {
+    // Read again at each new pass (READY), so "Tentar de novo" shows the record the last pass may have set.
+    val phase = vm.state.collectAsState().value.phase
+    val record = remember(track.id, phase == TimedStrumState.Phase.READY) { defaultBests()[PlayAlongCatalog.trackSongId(track)] }
+    CompositionLocalProvider(
+        LocalChordLesson provides first, LocalUnitMilestone provides unitMilestone(track), LocalOpenChordLesson provides onChordLesson,
+        LocalSongRecord provides record,
+    ) {
         TimedStrumRoute(
             onDone = onExit, onExit = onExit, trackTitle = trackTitle(track), vm = vm, next = next, track = track,
             hint = pathSongHint(track) ?: variationWords(track)?.hint,

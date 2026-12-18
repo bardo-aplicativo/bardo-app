@@ -269,6 +269,7 @@
     <string name="play_along_unlocked">Nova música desbloqueada: %1$s!</string>
     <string name="play_along_next_locked">Ganhe 1 estrela para abrir “%1$s”.</string>
     <string name="play_along_back_to_list">Voltar à lista</string>
+    <string name="play_along_record_to_beat">Recorde: %1$d%%</string>
     <string name="play_along_retry_key_hint">Teclado: a tecla R toca de novo.</string>
     <string name="play_along_space_hint">Teclado: a barra de espaço começa, pausa e continua.</string>
     <string name="play_along_track_too_loud">Não deu para te ouvir por cima da música. Toque mais forte ou abaixe o volume do celular.</string>
