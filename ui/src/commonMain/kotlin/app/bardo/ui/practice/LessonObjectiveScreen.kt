@@ -28,6 +28,7 @@ import app.bardo.ui.components.AdaptivePanes
 import app.bardo.ui.components.BackArrowButton
 import app.bardo.ui.components.BardoPrimaryButton
 import app.bardo.ui.components.isShortWindow
+import app.bardo.ui.components.isWideWindow
 
 /** Stage 1 of the guided lesson: what the student will do in this lesson. */
 @Composable
@@ -36,6 +37,8 @@ fun LessonObjectiveScreen(onStart: () -> Unit, onExit: () -> Unit) {
     // Since 2026-12-18: on a phone lying down (short window), smaller figures and "Começar a aula" under
     // "Ouvir o acorde", so the next step shows without scrolling.
     val short = isShortWindow()
+    // A computer or tablet (wide window, 700 dp or more, 2026-12-18): bigger Tom and chart, to fill the column.
+    val big = !short && isWideWindow()
     Surface(Modifier.fillMaxSize(), color = colors.tertiary, contentColor = colors.onTertiary) {
         AdaptivePanes(
             modifier = Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp),
@@ -49,11 +52,11 @@ fun LessonObjectiveScreen(onStart: () -> Unit, onExit: () -> Unit) {
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(20.dp),
                 ) {
-                    TomHead(TomMood.HAPPY, Modifier.size(if (short) 88.dp else 140.dp))
+                    TomHead(TomMood.HAPPY, Modifier.size(if (short) 88.dp else if (big) 180.dp else 140.dp))
                     Box(
                         Modifier.background(colors.surface, RoundedCornerShape(20.dp)).padding(horizontal = 16.dp, vertical = 12.dp),
                         contentAlignment = Alignment.Center,
-                    ) { ChordBox(chord, if (short) Modifier.size(width = 72.dp, height = 78.dp) else Modifier.size(width = 100.dp, height = 109.dp)) }
+                    ) { ChordBox(chord, if (short) Modifier.size(width = 72.dp, height = 78.dp) else if (big) Modifier.size(width = 136.dp, height = 148.dp) else Modifier.size(width = 100.dp, height = 109.dp)) }
                 }
                 val listen = @Composable { modifier: Modifier ->
                     ListenChordChip(

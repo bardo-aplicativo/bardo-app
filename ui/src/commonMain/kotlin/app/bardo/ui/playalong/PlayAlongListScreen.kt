@@ -322,7 +322,9 @@ internal fun SectionTitle(text: String, modifier: Modifier = Modifier) {
         style = MaterialTheme.typography.titleLarge,
         color = MaterialTheme.colorScheme.inverseOnSurface,
         textAlign = TextAlign.Center,
-        modifier = modifier.fillMaxWidth().padding(top = 8.dp).semantics { heading() },
+        // The focus ring after a shortcut wraps the title with room around it (2026-12-18: it clipped the text).
+        modifier = Modifier.padding(top = 4.dp).then(modifier).fillMaxWidth()
+            .padding(horizontal = 8.dp, vertical = 4.dp).semantics { heading() },
     )
 }
 
