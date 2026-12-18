@@ -486,8 +486,10 @@ private fun HomeContentLyingDown(
             // screen): the card and "Começar" open the sideways row, and the modules follow beside them.
             if (practice != null || nextUp != null) {
                 Column(Modifier.width(360.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                    practice?.let { PracticeStatsBar(it, onChallenge = challengeAction(it, onSong, onPlayAlong)) }
+                    // "Começar" first: the stats card is taller than a phone lying down, and the
+                    // next step should show without scrolling (since 2026-12-18).
                     nextUp?.let { NextUpButton(it, onSong) }
+                    practice?.let { PracticeStatsBar(it, onChallenge = challengeAction(it, onSong, onPlayAlong)) }
                 }
                 VerticalDashedDivider(Modifier.padding(top = 49.dp).height(257.dp))
             }
