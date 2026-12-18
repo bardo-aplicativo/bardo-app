@@ -18,6 +18,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.material3.ButtonDefaults
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.contentDescription
@@ -49,6 +51,7 @@ fun GuidedLessonBar(
     // Narrow (phone standing up): the buttons go under the stage name, so the name is not squeezed.
     BoxWithConstraints(modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
         val wide = maxWidth >= WIDE_BAR
+        val tiny = maxWidth < TINY_BAR
         Column(Modifier.fillMaxWidth()) {
             val name = @Composable { textModifier: Modifier ->
                 Text(
@@ -60,12 +63,15 @@ fun GuidedLessonBar(
                     modifier = textModifier,
                 )
             }
+            // One line each, with less side padding when narrow, so "Próxima etapa" never breaks in two (2026-12-18).
+            val padding = if (wide) ButtonDefaults.TextButtonContentPadding else PaddingValues(horizontal = 8.dp, vertical = 8.dp)
+            val buttonText = if (tiny) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelLarge
             val buttons = @Composable {
                 if (onPrevious != null) {
-                    TextButton(onClick = onPrevious) { Text(stringResource(Res.string.guided_previous), color = colors.onTertiary) }
+                    TextButton(onClick = onPrevious, contentPadding = padding) { Text(stringResource(Res.string.guided_previous), color = colors.onTertiary, style = buttonText, maxLines = 1, softWrap = false) }
                 }
                 if (onNext != null) {
-                    TextButton(onClick = onNext) { Text(stringResource(Res.string.guided_next), color = colors.secondary) }
+                    TextButton(onClick = onNext, contentPadding = padding) { Text(stringResource(Res.string.guided_next), color = colors.secondary, style = buttonText, maxLines = 1, softWrap = false) }
                 }
             }
             if (wide) {
@@ -75,7 +81,7 @@ fun GuidedLessonBar(
                 }
             } else {
                 name(Modifier.fillMaxWidth().padding(top = 8.dp))
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = if (onPrevious != null && onNext != null) Arrangement.SpaceBetween else Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
                     buttons()
                 }
             }
@@ -94,3 +100,6 @@ fun GuidedLessonBar(
         }
     }
 }
+
+/** Below this (a small phone standing up), the step buttons use a smaller text, to fit on one line. */
+private val TINY_BAR = 340.dp
