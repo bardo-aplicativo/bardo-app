@@ -14,7 +14,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -230,8 +229,15 @@ fun MelodyScreen(
         // On a computer or tablet the lesson keeps a readable width, centred.
         BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
             // A phone standing up: a smaller Tom, so the instructions next to it keep their width.
-            val tomSize = if (maxWidth < NARROW_SCREEN) 52.dp else 80.dp
-            val laneHeight = if (state.phase == TimedStrumState.Phase.FINISHED) 110.dp else (maxHeight * 0.5f).coerceIn(170.dp, 300.dp)
+            val narrow = maxWidth < NARROW_SCREEN
+            val tomSize = if (narrow) 52.dp else 80.dp
+            // Before the pass the lane stays low, so "Começar" shows without scrolling (2026-12-18).
+            val laneHeight = when {
+                state.phase == TimedStrumState.Phase.FINISHED -> 110.dp
+                narrow && state.phase == TimedStrumState.Phase.READY -> 170.dp
+                state.phase == TimedStrumState.Phase.READY -> (maxHeight * 0.3f).coerceIn(170.dp, 280.dp)
+                else -> (maxHeight * 0.5f).coerceIn(170.dp, 300.dp)
+            }
             Column(
                 Modifier.widthIn(max = MAX_CONTENT_WIDTH).fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -326,11 +332,16 @@ fun MelodyScreen(
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Text(stringResource(Res.string.melody_body, track.beatsPerMinute), style = MaterialTheme.typography.bodyLarge)
                             speed?.let { SpeedChooser(it, onSpeed, suggested) }
-                            PlayAlongLegend()
-                            if (hasKeyboard()) {
-                                Text(stringResource(Res.string.play_along_space_hint), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.inverseOnSurface)
+                            // On a phone standing up the buttons come before the legend and the notes, so
+                            // "Começar" shows without scrolling (2026-12-18, responsiveness).
+                            val details: @Composable () -> Unit = {
+                                PlayAlongLegend()
+                                if (hasKeyboard()) {
+                                    Text(stringResource(Res.string.play_along_space_hint), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.inverseOnSurface)
+                                }
+                                Text(stringResource(Res.string.melody_not_in_bkt), style = MaterialTheme.typography.bodyMedium, color = colors.inverseOnSurface)
                             }
-                            Text(stringResource(Res.string.melody_not_in_bkt), style = MaterialTheme.typography.bodyMedium, color = colors.inverseOnSurface)
+                            if (!narrow) details()
                             ListenButton(remember(track) { { ReferenceTrack.of(track) } })
                             val micError = state.micError
                             when {
@@ -343,6 +354,7 @@ fun MelodyScreen(
                                     Text(stringResource(Res.string.timed_strum_start), style = MaterialTheme.typography.titleMedium)
                                 }
                             }
+                            if (narrow) details()
                         }
                     }
                 }
@@ -394,8 +406,10 @@ private fun SpeedChooser(speed: MelodySpeed, onSpeed: (MelodySpeed) -> Unit, sug
     val colors = MaterialTheme.colorScheme
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(stringResource(Res.string.melody_speed), style = MaterialTheme.typography.titleSmall)
-        // Wraps on a narrow phone instead of squeezing "Rápido" into a column of letters (2026-12-18).
-        FlowRow(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        // Three equal segments on one line, even on a 320 dp phone, so "Começar" stays near the top (2026-12-18).
+        BoxWithConstraints(Modifier.widthIn(max = 420.dp).fillMaxWidth()) {
+        val labelStyle = if (maxWidth < 300.dp) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelLarge
+        Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             MelodySpeed.entries.forEach { option ->
                 val chosen = option == speed
                 val label = stringResource(
@@ -407,18 +421,21 @@ private fun SpeedChooser(speed: MelodySpeed, onSpeed: (MelodySpeed) -> Unit, sug
                 )
                 Text(
                     label,
-                    style = MaterialTheme.typography.labelLarge,
+                    style = labelStyle,
                     color = if (chosen) colors.onSecondary else colors.onTertiary,
                     maxLines = 1,
                     softWrap = false,
+                    textAlign = TextAlign.Center,
                     modifier = Modifier
+                        .weight(1f)
                         .heightIn(min = 48.dp)
                         .background(if (chosen) colors.secondary else colors.tertiaryContainer, RoundedCornerShape(50))
                         .selectable(selected = chosen, role = Role.RadioButton, onClick = { onSpeed(option) })
                         .wrapContentHeight(Alignment.CenterVertically)
-                        .padding(horizontal = 16.dp),
+                        .padding(horizontal = 4.dp),
                 )
             }
+        }
         }
         // Why the screen opened on this speed (2026-12-18): the Tutoring's suggestion, said in words.
         suggested?.let {

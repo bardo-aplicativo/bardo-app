@@ -190,8 +190,15 @@ fun TimedStrumScreen(
         // On a computer or tablet the lesson keeps a readable width, centred.
         BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
             // A phone standing up: a smaller Tom, so the instructions next to it keep their width.
-            val tomSize = if (maxWidth < NARROW_SCREEN) 52.dp else 80.dp
-            val laneHeight = if (state.phase == TimedStrumState.Phase.FINISHED) 110.dp else (maxHeight * 0.45f).coerceIn(150.dp, 280.dp)
+            val narrow = maxWidth < NARROW_SCREEN
+            val tomSize = if (narrow) 52.dp else 80.dp
+            // Before the pass the lane stays low, so "Começar" shows without scrolling (2026-12-18).
+            val laneHeight = when {
+                state.phase == TimedStrumState.Phase.FINISHED -> 110.dp
+                narrow && state.phase == TimedStrumState.Phase.READY -> 150.dp
+                state.phase == TimedStrumState.Phase.READY -> (maxHeight * 0.3f).coerceIn(150.dp, 280.dp)
+                else -> (maxHeight * 0.45f).coerceIn(150.dp, 280.dp)
+            }
             Column(
                 Modifier.widthIn(max = MAX_CONTENT_WIDTH).fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -239,11 +246,16 @@ fun TimedStrumScreen(
                             )
                             // What this variation asks for (2026-12-18), before the legend.
                             hint?.let { Text(it, style = MaterialTheme.typography.titleMedium) }
-                            PlayAlongLegend()
-                            if (hasKeyboard()) {
-                                Text(stringResource(Res.string.play_along_space_hint), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.inverseOnSurface)
+                            // On a phone standing up the buttons come before the legend and the notes, so
+                            // "Começar" shows without scrolling (2026-12-18, responsiveness).
+                            val details: @Composable () -> Unit = {
+                                PlayAlongLegend()
+                                if (hasKeyboard()) {
+                                    Text(stringResource(Res.string.play_along_space_hint), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.inverseOnSurface)
+                                }
+                                Text(stringResource(Res.string.timed_strum_evaluated), style = MaterialTheme.typography.bodyMedium, color = colors.inverseOnSurface)
                             }
-                            Text(stringResource(Res.string.timed_strum_evaluated), style = MaterialTheme.typography.bodyMedium, color = colors.inverseOnSurface)
+                            if (!narrow) details()
                             reference?.let { ListenButton(it) }
                             val micError = state.micError // a local copy: the state comes from the shared module
                             when {
@@ -256,6 +268,7 @@ fun TimedStrumScreen(
                                     Text(stringResource(Res.string.timed_strum_start), style = MaterialTheme.typography.titleMedium)
                                 }
                             }
+                            if (narrow) details()
                         }
                     }
                 }
