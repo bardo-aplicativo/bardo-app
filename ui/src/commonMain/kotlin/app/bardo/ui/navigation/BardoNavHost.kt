@@ -471,7 +471,16 @@ fun BardoNavHost(navController: NavHostController = rememberNavController()) {
             ) { entry ->
                 val lesson = entry.savedStateHandle.get<String>(D.CHORD_LESSON_ARG_ID)?.let(ChordLessonCatalog::byChordId)
                 if (lesson != null) {
-                    GuidedChordLessonRoute(lesson, onExit = { navController.popBackStack() })
+                    GuidedChordLessonRoute(
+                        lesson,
+                        onExit = { navController.popBackStack() },
+                        // The next lesson takes this one's place, so Back still returns to the chord list.
+                        onNextLesson = { next ->
+                            navController.navigate(D.chordLesson(next.chord.id)) {
+                                popUpTo(D.CHORD_LESSON) { inclusive = true }
+                            }
+                        },
+                    )
                 } else {
                     LaunchedEffect(Unit) { navController.popBackStack() }
                 }

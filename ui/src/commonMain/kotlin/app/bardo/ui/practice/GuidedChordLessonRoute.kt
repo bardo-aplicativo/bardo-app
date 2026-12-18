@@ -56,16 +56,17 @@ import app.bardo.ui.components.LockToLandscape
 fun GuidedChordLessonRoute(
     lesson: ChordLesson = ChordLessonCatalog.E_MINOR,
     onExit: () -> Unit = {},
+    onNextLesson: ((ChordLesson) -> Unit)? = null,
     practiceVm: ChordPracticeViewModel = viewModel(key = "practice-${lesson.chord.id}", factory = ChordPracticeViewModel.factory(lesson.chord)),
     timedVm: TimedStrumViewModel = viewModel(key = "timed-${lesson.chord.id}", factory = TimedStrumViewModel.factory(lesson.chord)),
 ) {
     CompositionLocalProvider(LocalChordLesson provides lesson) {
-        GuidedChordLesson(onExit, practiceVm, timedVm)
+        GuidedChordLesson(onExit, practiceVm, timedVm, onNextLesson)
     }
 }
 
 @Composable
-private fun GuidedChordLesson(onExit: () -> Unit, practiceVm: ChordPracticeViewModel, timedVm: TimedStrumViewModel) {
+private fun GuidedChordLesson(onExit: () -> Unit, practiceVm: ChordPracticeViewModel, timedVm: TimedStrumViewModel, onNextLesson: ((ChordLesson) -> Unit)?) {
     LockToLandscape() // the lesson screens open lying down (decided on 2026-12-03)
     var stage by rememberSaveable { mutableStateOf(GuidedLessonStage.OBJECTIVE) }
     var askingToPractice by rememberSaveable { mutableStateOf(false) }
@@ -160,6 +161,8 @@ private fun GuidedChordLesson(onExit: () -> Unit, practiceVm: ChordPracticeViewM
                         },
                         onContinue = onExit,
                         onExit = onExit,
+                        nextLesson = onNextLesson?.let { ChordLessonCatalog.lessonAfter(LocalChordLesson.current.chord.id) },
+                        onNextLesson = { onNextLesson?.invoke(it) },
                     )
                 }
             }

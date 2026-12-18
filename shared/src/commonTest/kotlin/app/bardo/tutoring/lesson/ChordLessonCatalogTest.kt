@@ -16,4 +16,14 @@ class ChordLessonCatalogTest {
         assertNull(ChordLessonCatalog.nextToStart(listOf(true, true)))
         assertNull(ChordLessonCatalog.nextToStart(emptyList()))
     }
+
+    @Test
+    fun lessonAfterFollowsTheCardAndStopsAtItsEnd() {
+        assertEquals(ChordLessonCatalog.all[1], ChordLessonCatalog.lessonAfter(ChordLessonCatalog.all[0].chord.id))
+        // D minor is the last minor chord: the lesson does not jump to the major card.
+        assertNull(ChordLessonCatalog.lessonAfter(ChordLessonCatalog.all[2].chord.id))
+        assertEquals(ChordLessonCatalog.all[4], ChordLessonCatalog.lessonAfter(ChordLessonCatalog.all[3].chord.id))
+        assertNull(ChordLessonCatalog.lessonAfter(ChordLessonCatalog.all.last().chord.id))
+        assertNull(ChordLessonCatalog.lessonAfter("no_such_chord"))
+    }
 }

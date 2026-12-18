@@ -42,6 +42,16 @@ object ChordLessonCatalog {
 
     fun byChordId(chordId: String): ChordLesson? = all.firstOrNull { it.chord.id == chordId }
 
+    /**
+     * The lesson after [chordId] on the same card (2026-12-18, "Próxima aula" at the end of a lesson), or null
+     * for the last one of its card or an unknown chord. Only the catalog order: every chord lesson stays open.
+     */
+    fun lessonAfter(chordId: String): ChordLesson? {
+        val lesson = byChordId(chordId) ?: return null
+        val card = of(lesson.family)
+        return card.getOrNull(card.indexOf(lesson) + 1)
+    }
+
     /** What the Tom says on top of a chord list (2026-12-18), from the bands of its chords, in catalog order. */
     sealed interface Cheer {
         /** No chord practised yet: start with the first one. */

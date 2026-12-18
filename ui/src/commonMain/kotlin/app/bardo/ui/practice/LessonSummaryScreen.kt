@@ -25,6 +25,7 @@ import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.unit.dp
 import app.bardo.ui.resources.*
 import app.bardo.tutoring.MasteryLevel
+import app.bardo.tutoring.lesson.ChordLesson
 import app.bardo.tutoring.practice.PracticeStrings
 import androidx.compose.runtime.remember
 import app.bardo.ui.components.AdaptivePanes
@@ -44,6 +45,8 @@ fun LessonSummaryScreen(
     onRepeatLesson: () -> Unit,
     onContinue: () -> Unit,
     onExit: () -> Unit,
+    nextLesson: ChordLesson? = null,
+    onNextLesson: (ChordLesson) -> Unit = {},
 ) {
     val colors = MaterialTheme.colorScheme
     Surface(Modifier.fillMaxSize(), color = colors.tertiary, contentColor = colors.onTertiary) {
@@ -95,7 +98,19 @@ fun LessonSummaryScreen(
                     style = MaterialTheme.typography.titleMedium,
                     color = colors.secondary,
                 )
-                BardoPrimaryButton(text = stringResource(Res.string.guided_summary_continue), onClick = onContinue)
+                // Since 2026-12-18: "Próxima aula: <acorde>" opens the next lesson of the same card right away
+                // (ChordLessonCatalog.lessonAfter); "Continuar na trilha" then becomes the outlined choice.
+                if (nextLesson != null) {
+                    BardoPrimaryButton(
+                        text = stringResource(Res.string.guided_summary_next_lesson, chordName(nextLesson.chord)),
+                        onClick = { onNextLesson(nextLesson) },
+                    )
+                    OutlinedButton(onClick = onContinue, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+                        Text(stringResource(Res.string.guided_summary_continue), color = colors.onTertiary)
+                    }
+                } else {
+                    BardoPrimaryButton(text = stringResource(Res.string.guided_summary_continue), onClick = onContinue)
+                }
                 OutlinedButton(onClick = onRepeatLesson, modifier = Modifier.align(Alignment.CenterHorizontally)) {
                     Text(stringResource(Res.string.guided_summary_repeat), color = colors.onTertiary)
                 }
