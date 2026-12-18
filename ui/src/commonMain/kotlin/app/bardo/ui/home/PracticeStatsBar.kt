@@ -39,6 +39,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import app.bardo.ui.components.rememberFormattedString
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -71,7 +72,7 @@ fun PracticeStatsBar(summary: RewardUseCase.Summary, modifier: Modifier = Modifi
     ) + " " + stringResource(Res.string.home_daily_goal, summary.todayXp.coerceAtMost(XpRules.DAILY_GOAL), XpRules.DAILY_GOAL) +
         (summary.challengeSongId?.let { SongPath.byId(it) }?.let { song ->
             " " + if (summary.challengeDone) stringResource(Res.string.home_challenge_done)
-            else stringResource(Res.string.home_challenge, pathSongTitle(song.track).orEmpty(), XpRules.DAILY_CHALLENGE)
+            else rememberFormattedString(Res.string.home_challenge, pathSongTitle(song.track).orEmpty(), XpRules.DAILY_CHALLENGE)
         } ?: "") +
         (if (summary.week.isNotEmpty()) " " + stringResource(Res.string.home_week_description, summary.week.count { it }) else "") +
         (if (summary.weekXp.any { it > 0 }) " " + stringResource(Res.string.home_week_xp_description, summary.weekXp.sum()) else "")
@@ -191,7 +192,7 @@ private fun DailyChallengeLine(title: String, done: Boolean, onPlay: (() -> Unit
         )
         Text(
             if (done) stringResource(Res.string.home_challenge_done)
-            else stringResource(Res.string.home_challenge, title, XpRules.DAILY_CHALLENGE),
+            else rememberFormattedString(Res.string.home_challenge, title, XpRules.DAILY_CHALLENGE),
             style = MaterialTheme.typography.labelLarge,
             color = colors.onSurface,
             modifier = Modifier.weight(1f, fill = false),
