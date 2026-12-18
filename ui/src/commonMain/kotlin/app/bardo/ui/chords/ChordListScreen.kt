@@ -75,6 +75,8 @@ import app.bardo.ui.practice.chordName
 import app.bardo.ui.practice.TomMood
 import app.bardo.ui.practice.TomSpeech
 import app.bardo.ui.resources.*
+import app.bardo.ui.audio.rememberSoundPlayer
+import app.bardo.ui.playalong.ListenChordChip
 
 /** The title of each chord card of the Home. */
 val ChordFamily.titleRes: StringResource
@@ -138,6 +140,8 @@ fun ChordListScreen(
             if (items.isNotEmpty()) ChordListCheer(items, Modifier.align(Alignment.CenterHorizontally))
             // A phone lying down: lower, wider cards and a shorter gap, so a chord does not take the whole screen.
             val short = isShortWindow()
+            val player = rememberSoundPlayer()
+            val listen = stringResource(Res.string.chord_list_listen)
             BoxWithConstraints(Modifier.fillMaxWidth().widthIn(max = PATH_MAX_WIDTH).align(Alignment.CenterHorizontally)) {
                 val cardWidth = minOf(if (short) COMPACT_CARD_WIDTH else MAX_CARD_WIDTH, maxWidth * 0.66f)
                 WindingPath(
@@ -158,6 +162,15 @@ fun ChordListScreen(
                             onClick = { onChord(item.lesson) },
                             compact = short,
                             modifier = Modifier.width(cardWidth),
+                        )
+                        // Hear the chord before the lesson (2026-12-18), with the guitar of the play-along tracks.
+                        ListenChordChip(
+                            item.lesson.chord,
+                            player,
+                            label = listen,
+                            container = colors.tertiaryContainer,
+                            ink = colors.onTertiaryContainer,
+                            modifier = Modifier.padding(top = 8.dp),
                         )
                     }
                 }

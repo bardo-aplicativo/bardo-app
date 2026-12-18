@@ -243,25 +243,10 @@ private fun UnitBanner(number: Int, unit: SongPath.Unit, starred: Int, total: In
 @Composable
 private fun NewChordButtons(chords: List<Chord>) {
     val colors = MaterialTheme.colorScheme
-    val player = rememberSoundPlayer()
-    LaunchedEffect(Unit) { GuitarSamples.load() }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
         Text(stringResource(Res.string.song_path_listen_chords), style = MaterialTheme.typography.labelLarge, color = colors.onSecondary)
-        chords.forEach { chord ->
-            val spoken = stringResource(Res.string.song_path_listen_chord, chordName(chord))
-            Row(
-                Modifier.heightIn(min = 48.dp)
-                    .background(colors.tertiary, RoundedCornerShape(24.dp))
-                    .clickable(role = Role.Button, onClickLabel = spoken) { player.play(ReferenceTrack.chord(chord)) }
-                    .semantics { contentDescription = spoken }
-                    .padding(horizontal = 14.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                Icon(painterResource(Res.drawable.ic_play), contentDescription = null, tint = colors.onTertiary, modifier = Modifier.size(16.dp))
-                Text(chord.symbol, style = MaterialTheme.typography.titleMedium, color = colors.onTertiary, modifier = Modifier.clearAndSetSemantics { })
-            }
-        }
+        val player = rememberSoundPlayer()
+        chords.forEach { chord -> ListenChordChip(chord, player) }
     }
 }
 
