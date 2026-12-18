@@ -1,6 +1,7 @@
 package app.bardo.ui.playalong
 
 import androidx.compose.runtime.remember
+import org.jetbrains.compose.resources.stringResource
 import app.bardo.tutoring.lesson.PlayAlongUnlocks
 import app.bardo.ui.practice.defaultBests
 
@@ -31,7 +32,10 @@ fun ChordTrackRoute(
     LockToLandscape()
     val first = ChordLessonCatalog.byChordId(track.bars.first().id) ?: ChordLessonCatalog.E_MINOR
     CompositionLocalProvider(LocalChordLesson provides first) {
-        TimedStrumRoute(onDone = onExit, onExit = onExit, trackTitle = trackTitle(track), vm = vm, next = next, track = track)
+        TimedStrumRoute(
+            onDone = onExit, onExit = onExit, trackTitle = trackTitle(track), vm = vm, next = next, track = track,
+            hint = variationText(track.id)?.let { stringResource(it.hint) },
+        )
     }
 }
 

@@ -10,6 +10,9 @@ import app.bardo.tutoring.lesson.PlayAlong
  *
  * @property id names the track (for the list of play-along lessons and the tests).
  * @property bars the chord of each playing bar, in order.
+ * @property strumBeats which beats of each bar ask for a strum, counted from 0 (since 2026-12-18, the
+ *   variations of a lesson: `[0]` one strum per bar, `[0, 2]` on beats 1 and 3); every beat by default.
+ *   The beats left out are rests: nothing is asked or checked there.
  */
 data class ChordTrack(
     val id: String,
@@ -17,10 +20,14 @@ data class ChordTrack(
     val beatsPerMinute: Int = PlayAlong.BEATS_PER_MINUTE,
     val beatsPerBar: Int = PlayAlong.BEATS_PER_BAR,
     val countInBars: Int = PlayAlong.COUNT_IN_BARS,
+    val strumBeats: List<Int> = (0 until beatsPerBar).toList(),
 ) {
     init {
         require(bars.isNotEmpty()) { "a track has at least one bar" }
         require(beatsPerMinute > 0 && beatsPerBar > 0 && countInBars >= 0)
+        require(strumBeats.isNotEmpty() && strumBeats.all { it in 0 until beatsPerBar } && strumBeats == strumBeats.sorted().distinct()) {
+            "the strummed beats are distinct beats of the bar, in order"
+        }
     }
 
     val beatSeconds: Double get() = 60.0 / beatsPerMinute
@@ -29,10 +36,11 @@ data class ChordTrack(
     val countInBeats: Int get() = countInBars * beatsPerBar
 
     /** The chord of each beat that asks for a strum, in order. */
-    val beatChords: List<Chord> get() = bars.flatMap { chord -> List(beatsPerBar) { chord } }
+    val beatChords: List<Chord> get() = bars.flatMap { chord -> strumBeats.map { chord } }
 
     /** When each beat that asks for a strum comes, in seconds since the track started. */
-    val strumBeatSeconds: List<Double> get() = beatChords.indices.map { (countInBeats + it) * beatSeconds }
+    val strumBeatSeconds: List<Double>
+        get() = bars.indices.flatMap { bar -> strumBeats.map { beat -> (countInBeats + bar * beatsPerBar + beat) * beatSeconds } }
 
     /** When each beat to get ready comes, in seconds since the track started. */
     val countInSeconds: List<Double> get() = (0 until countInBeats).map { it * beatSeconds }

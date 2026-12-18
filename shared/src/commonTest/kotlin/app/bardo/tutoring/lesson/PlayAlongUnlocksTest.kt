@@ -1,6 +1,5 @@
 package app.bardo.tutoring.lesson
 
-import app.bardo.tutoring.gamification.PracticeEvent
 import app.bardo.tutoring.gamification.XpRules
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -11,13 +10,13 @@ import kotlin.test.assertTrue
 class PlayAlongUnlocksTest {
     private val songs = PlayAlongCatalog.songs
     private fun melodyKey(id: String) = "melody-$id-60"
-    private val firstTrack = songs.filterIsInstance<PlayAlongSong.Chords>().first()
-    private val firstTrackKey = PracticeEvent.chordSongId(firstTrack.track.chords.map { it.symbol })
+    private val variations = PlayAlongCatalog.eMinorVariations
+    private val firstTrackKey = PlayAlongCatalog.trackSongId(PlayAlongCatalog.chordTracks.first())
 
     @Test
-    fun atTheStartOnlyTheFirstSongIsOpen() {
-        assertTrue(PlayAlongUnlocks.isOpen(emptyMap(), songs[0].id))
-        songs.drop(1).forEach { assertFalse(PlayAlongUnlocks.isOpen(emptyMap(), it.id), it.id) }
+    fun atTheStartOnlyTheFirstSongAndTheFirstVariationAreOpen() {
+        val open = songs.filter { PlayAlongUnlocks.isOpen(emptyMap(), it.id) }.map { it.id }
+        assertEquals(listOf(PlayAlongCatalog.TWINKLE.id, variations.first().id), open)
         assertFalse(PlayAlongUnlocks.earQuizOpen(emptyMap()))
     }
 
@@ -25,7 +24,17 @@ class PlayAlongUnlocksTest {
     fun oneStarOnASongOpensTheNextOneOnly() {
         val bests = mapOf(melodyKey(songs[0].id) to XpRules.ONE_STAR_PERCENT)
         assertTrue(PlayAlongUnlocks.isOpen(bests, songs[1].id))
-        assertFalse(PlayAlongUnlocks.isOpen(bests, songs[2].id))
+        assertFalse(PlayAlongUnlocks.isOpen(bests, PlayAlongCatalog.chordTracks.first().id))
+    }
+
+    @Test
+    fun theVariationsOpenOneAfterTheOtherWithTheirOwnRecords() {
+        val first = mapOf(PlayAlongCatalog.trackSongId(variations[0]) to XpRules.ONE_STAR_PERCENT)
+        assertTrue(PlayAlongUnlocks.isOpen(first, variations[1].id))
+        assertFalse(PlayAlongUnlocks.isOpen(first, variations[2].id))
+        assertEquals(variations[2].id, PlayAlongUnlocks.opensAfter(variations[3].id)?.id)
+        // The single-chord variations are all Mi menor, but each keeps its own record.
+        assertEquals(variations.size, variations.map { PlayAlongCatalog.trackSongId(it) }.toSet().size)
     }
 
     @Test

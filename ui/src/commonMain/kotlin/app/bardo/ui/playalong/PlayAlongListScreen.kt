@@ -60,9 +60,10 @@ import app.bardo.ui.platform.PlatformBackHandler
 import app.bardo.ui.practice.chordName
 import app.bardo.ui.resources.*
 
-/** "Mi menor e Lá menor": the chords of a track, in the order they come. */
+/** "Mi menor e Lá menor": the chords of a track, in the order they come; "Mi menor · Valsa em 3" for a variation. */
 @Composable
 fun trackTitle(track: ChordTrack): String {
+    variationText(track.id)?.let { return stringResource(Res.string.variation_title, chordName(track.bars.first()), stringResource(it.name)) }
     val names = track.chords.map { chordName(it) }
     return if (names.size == 1) names[0] else names.dropLast(1).joinToString(", ") + stringResource(Res.string.practice_and) + names.last()
 }
@@ -115,13 +116,32 @@ fun PlayAlongListScreen(
                     ) { MelodyTab(melody, Modifier.padding(horizontal = 18.dp, vertical = 16.dp).fillMaxSize()) }
                 }
             }
+            // Four ways to play Mi menor (2026-12-18), opening one after the other from the first.
+            SectionTitle(stringResource(Res.string.play_along_variations_section))
+            CardGrid(PlayAlongCatalog.eMinorVariations.size) { width ->
+                PlayAlongCatalog.eMinorVariations.forEach { track ->
+                    val text = variationText(track.id) ?: return@forEach
+                    val lock = lockOf(bests, track.id)
+                    SongCard(
+                        stringResource(text.name), stringResource(text.subtitle), bests[PlayAlongCatalog.trackSongId(track)],
+                        onClick = { onChordTrack(track) }, modifier = Modifier.width(width), locked = lock, onLocked = onLocked,
+                    ) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                track.chords.forEach { ChordBox(it, Modifier.size(width = 52.dp, height = 58.dp)) }
+                            }
+                            BeatPattern(track)
+                        }
+                    }
+                }
+            }
             SectionTitle(stringResource(Res.string.play_along_chords_section))
             CardGrid(PlayAlongCatalog.chordTracks.size) { width ->
                 PlayAlongCatalog.chordTracks.forEach { track ->
                     val chords = track.chords
                     val lock = lockOf(bests, track.id)
                     SongCard(
-                        chords.joinToString(" · ") { it.symbol }, trackTitle(track), bests[PracticeEvent.chordSongId(chords.map { it.symbol })],
+                        chords.joinToString(" · ") { it.symbol }, trackTitle(track), bests[PlayAlongCatalog.trackSongId(track)],
                         onClick = { onChordTrack(track) }, modifier = Modifier.width(width), locked = lock, onLocked = onLocked,
                     ) {
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {

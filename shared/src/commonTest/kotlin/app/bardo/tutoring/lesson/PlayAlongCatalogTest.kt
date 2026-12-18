@@ -56,7 +56,7 @@ class PlayAlongCatalogTest {
         )
         kotlin.test.assertEquals(1, PlayAlongCatalog.songsWithAStar(bests))
         kotlin.test.assertEquals(0, PlayAlongCatalog.songsWithAStar(emptyMap()))
-        kotlin.test.assertEquals(PlayAlongCatalog.melodies.size + PlayAlongCatalog.chordTracks.size, PlayAlongCatalog.songCount)
+        kotlin.test.assertEquals(PlayAlongCatalog.melodies.size + PlayAlongCatalog.eMinorVariations.size + PlayAlongCatalog.chordTracks.size, PlayAlongCatalog.songCount)
     }
 
     @Test
@@ -66,5 +66,26 @@ class PlayAlongCatalogTest {
         assertEquals(null, PlayAlongCatalog.songAfter(songs.last().id))
         assertEquals(null, PlayAlongCatalog.songAfter("no-such-song"))
         assertEquals(songs.map { it.id }.size, songs.map { it.id }.toSet().size)
+    }
+
+    @Test
+    fun theMiMenorVariationsAskForStrumsOnlyOnTheirBeats() {
+        val long = PlayAlongCatalog.E_MINOR_LONG
+        assertEquals(8, long.beatChords.size) // one strum in each of the 8 bars
+        assertEquals(listOf(4.0, 8.0, 12.0), long.strumBeatSeconds.take(3)) // beat 1 of each bar, after the bar to get ready
+        val half = PlayAlongCatalog.E_MINOR_HALF
+        assertEquals(listOf(4.0, 6.0, 8.0, 10.0), half.strumBeatSeconds.take(4)) // beats 1 and 3
+        val waltz = PlayAlongCatalog.E_MINOR_WALTZ
+        assertEquals(listOf(3.0, 4.0, 5.0, 6.0), waltz.strumBeatSeconds.take(4)) // a bar of 3 to get ready, then every beat
+        assertEquals(18, waltz.beatChords.size)
+        assertEquals(listOf("Em", "E"), PlayAlongCatalog.E_MINOR_E_MAJOR.chords.map { it.symbol })
+        PlayAlongCatalog.eMinorVariations.forEach { assertEquals("Em", it.bars.first().symbol, it.id) }
+    }
+
+    @Test
+    fun aTrackPlaysEveryBeatUnlessItSaysOtherwise() {
+        val track = PlayAlongCatalog.E_MINOR_A_MINOR
+        assertEquals(track.bars.size * track.beatsPerBar, track.beatChords.size)
+        assertEquals((0 until track.beatChords.size).map { (track.countInBeats + it) * track.beatSeconds }, track.strumBeatSeconds)
     }
 }
