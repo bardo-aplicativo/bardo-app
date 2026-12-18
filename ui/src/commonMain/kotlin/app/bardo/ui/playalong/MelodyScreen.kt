@@ -280,31 +280,49 @@ fun MelodyScreen(
                             val buttons: @Composable () -> Unit = {
                                 PassEndButtons(onTryAgain, onExit, next, faster?.let { SpeedUp(fasterLabel.orEmpty()) { onSpeed(it) } })
                             }
-                            Text(
-                                stringResource(if (summary.correct) Res.string.lesson_complete_title else Res.string.lesson_complete_title_retry),
-                                style = MaterialTheme.typography.headlineMedium,
-                            )
-                            Text(stringResource(Res.string.melody_summary, summary.onTimeAndRight, summary.notes), style = MaterialTheme.typography.titleMedium)
-                            Text(
-                                if (summary.correct) stringResource(Res.string.melody_summary_correct)
-                                else stringResource(Res.string.melody_summary_wrong, StrumAttempt.MIN_PERCENT),
-                                style = MaterialTheme.typography.bodyLarge,
-                            )
-                            // A phone lying down: the next step right under the result, the details below (2026-12-18).
-                            if (short) buttons()
-                            PassStatTiles(state.notes, reward?.xp)
-                            ResultBreakdown(state.notes)
-                            // The string that came out worst, to practise (2026-12-18; MelodyTrack.stringToPractise).
-                            track.stringToPractise(state.notes)?.let { string ->
+                            val result: @Composable () -> Unit = {
                                 Text(
-                                    stringResource(Res.string.melody_practise_string, string.number),
-                                    style = MaterialTheme.typography.titleSmall,
-                                    color = colors.onSecondary,
-                                    modifier = Modifier.background(colors.secondary, RoundedCornerShape(12.dp)).padding(horizontal = 12.dp, vertical = 6.dp),
+                                    stringResource(if (summary.correct) Res.string.lesson_complete_title else Res.string.lesson_complete_title_retry),
+                                    style = MaterialTheme.typography.headlineMedium,
+                                )
+                                Text(stringResource(Res.string.melody_summary, summary.onTimeAndRight, summary.notes), style = MaterialTheme.typography.titleMedium)
+                                Text(
+                                    if (summary.correct) stringResource(Res.string.melody_summary_correct)
+                                    else stringResource(Res.string.melody_summary_wrong, StrumAttempt.MIN_PERCENT),
+                                    style = MaterialTheme.typography.bodyLarge,
                                 )
                             }
-                            reward?.let { RewardCard(it) }
-                            if (!short) buttons()
+                            val tiles: @Composable () -> Unit = {
+                                PassStatTiles(state.notes, reward?.xp)
+                                ResultBreakdown(state.notes)
+                                // The string that came out worst, to practise (2026-12-18; MelodyTrack.stringToPractise).
+                                track.stringToPractise(state.notes)?.let { string ->
+                                    Text(
+                                        stringResource(Res.string.melody_practise_string, string.number),
+                                        style = MaterialTheme.typography.titleSmall,
+                                        color = colors.onSecondary,
+                                        modifier = Modifier.background(colors.secondary, RoundedCornerShape(12.dp)).padding(horizontal = 12.dp, vertical = 6.dp),
+                                    )
+                                }
+                            }
+                            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                                if (maxWidth >= TWO_COLUMN_SUMMARY) {
+                                    // A computer or a tablet lying down (2026-12-18): result, next step and tiles on the left, the prize on the right.
+                                    Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+                                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) { result(); buttons(); tiles() }
+                                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) { reward?.let { RewardCard(it) } }
+                                    }
+                                } else {
+                                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                        result()
+                                        // A phone lying down: the next step right under the result, the details below (2026-12-18).
+                                        if (short) buttons()
+                                        tiles()
+                                        reward?.let { RewardCard(it) }
+                                        if (!short) buttons()
+                                    }
+                                }
+                            }
                         }
                     }
                     state.phase == TimedStrumState.Phase.PLAYING -> {
@@ -498,3 +516,6 @@ private fun SpeedChooser(speed: MelodySpeed, onSpeed: (MelodySpeed) -> Unit, sug
 }
 
 private val NARROW_SCREEN = 420.dp
+
+/** From this width the end of a melody pass splits in two columns. */
+private val TWO_COLUMN_SUMMARY = 760.dp

@@ -353,36 +353,62 @@ private fun TimedStrumSummary(summary: TimedStrumState.Summary, beats: List<Beat
 
 @Composable
 private fun TimedStrumSummaryBody(summary: TimedStrumState.Summary, beats: List<BeatResult>, chordSymbol: String, onTryAgain: () -> Unit, onDone: () -> Unit, reward: Reward?, next: NextSong?, buttonsFirst: Boolean) {
-    val colors = MaterialTheme.colorScheme
-    Text(
-        stringResource(if (summary.correct) Res.string.lesson_complete_title else Res.string.lesson_complete_title_retry),
-        style = MaterialTheme.typography.headlineMedium,
-    )
-    Text(stringResource(Res.string.timed_strum_summary, summary.onTimeAndRight, summary.beats), style = MaterialTheme.typography.titleMedium)
-    Text(
-        if (summary.correct) stringResource(Res.string.timed_strum_summary_correct)
-        else stringResource(Res.string.timed_strum_summary_wrong, StrumAttempt.MIN_PERCENT),
-        style = MaterialTheme.typography.bodyLarge,
-    )
-    // A phone lying down: the next step right under the result, the details below (2026-12-18).
-    if (buttonsFirst) PassEndButtons(onTryAgain, onDone, next)
-    PassStatTiles(beats, reward?.xp)
-    ResultBreakdown(beats)
-    reward?.let { RewardCard(it) }
-    if (summary.perChord.isEmpty()) {
-        summary.level?.let { MasteryGauge(it, chordSymbol) }
-    } else {
-        // A track that changes chords: each chord is its own attempt (decided on 2026-12-15).
-        // Since 2026-12-18: each chord as a row with its chart and a bar, and the one that came out worst marked to practise.
-        val focus = summary.toPractise
-        focus?.let { weak ->
-            val name = ChordCatalog.all.firstOrNull { it.symbol == weak.chordSymbol }?.let { chordName(it) } ?: weak.chordSymbol
-            Text(stringResource(Res.string.timed_track_practise, name), style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center)
-        }
-        summary.perChord.forEach { chord -> PerChordRow(chord, highlighted = chord == focus) }
+    val result: @Composable () -> Unit = {
+        Text(
+            stringResource(if (summary.correct) Res.string.lesson_complete_title else Res.string.lesson_complete_title_retry),
+            style = MaterialTheme.typography.headlineMedium,
+        )
+        Text(stringResource(Res.string.timed_strum_summary, summary.onTimeAndRight, summary.beats), style = MaterialTheme.typography.titleMedium)
+        Text(
+            if (summary.correct) stringResource(Res.string.timed_strum_summary_correct)
+            else stringResource(Res.string.timed_strum_summary_wrong, StrumAttempt.MIN_PERCENT),
+            style = MaterialTheme.typography.bodyLarge,
+        )
     }
-    if (!buttonsFirst) PassEndButtons(onTryAgain, onDone, next)
+    val details: @Composable () -> Unit = {
+        reward?.let { RewardCard(it) }
+        if (summary.perChord.isEmpty()) {
+            summary.level?.let { MasteryGauge(it, chordSymbol) }
+        } else {
+            // A track that changes chords: each chord is its own attempt (decided on 2026-12-15).
+            // Since 2026-12-18: each chord as a row with its chart and a bar, and the one that came out worst marked to practise.
+            val focus = summary.toPractise
+            focus?.let { weak ->
+                val name = ChordCatalog.all.firstOrNull { it.symbol == weak.chordSymbol }?.let { chordName(it) } ?: weak.chordSymbol
+                Text(stringResource(Res.string.timed_track_practise, name), style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center)
+            }
+            summary.perChord.forEach { chord -> PerChordRow(chord, highlighted = chord == focus) }
+        }
+    }
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        if (maxWidth >= TWO_COLUMN_SUMMARY) {
+            // A computer or a tablet lying down (2026-12-18): the result, the next step and the tiles on the left,
+            // the prize and each chord on the right, so nothing stretches across the window and the buttons show without scrolling.
+            Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    result()
+                    PassEndButtons(onTryAgain, onDone, next)
+                    PassStatTiles(beats, reward?.xp)
+                    ResultBreakdown(beats)
+                }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) { details() }
+            }
+        } else {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                result()
+                // A phone lying down: the next step right under the result, the details below (2026-12-18).
+                if (buttonsFirst) PassEndButtons(onTryAgain, onDone, next)
+                PassStatTiles(beats, reward?.xp)
+                ResultBreakdown(beats)
+                details()
+                if (!buttonsFirst) PassEndButtons(onTryAgain, onDone, next)
+            }
+        }
+    }
 }
+
+/** From this width the end of a pass splits in two columns. */
+private val TWO_COLUMN_SUMMARY = 760.dp
 
 /** One chord of a track at the end of the pass: its chart, how many beats were right, a bar and its band. */
 @OptIn(ExperimentalLayoutApi::class)
