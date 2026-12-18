@@ -456,13 +456,22 @@ private fun HomeContentLyingDown(
                 modifier = Modifier.weight(1f),
             )
         }
-        practice?.let {
+        if (grid && practice != null && nextUp != null) {
+            // A computer or tablet lying down: the big "Começar" sits beside the stats card, in the empty space on its right (2026-12-18).
             Spacer(Modifier.height(16.dp))
-            PracticeStatsBar(it, Modifier.padding(start = 40.dp, end = 24.dp), onChallenge = challengeAction(it, onSong, onPlayAlong))
-        }
-        nextUp?.let {
-            Spacer(Modifier.height(16.dp))
-            NextUpButton(it, onSong, Modifier.padding(start = 40.dp).widthIn(max = 420.dp))
+            Row(Modifier.padding(start = 40.dp, end = 24.dp), horizontalArrangement = Arrangement.spacedBy(24.dp), verticalAlignment = Alignment.CenterVertically) {
+                PracticeStatsBar(practice, Modifier.weight(1f, fill = false), onChallenge = challengeAction(practice, onSong, onPlayAlong))
+                NextUpButton(nextUp, onSong, Modifier.width(320.dp))
+            }
+        } else {
+            practice?.let {
+                Spacer(Modifier.height(16.dp))
+                PracticeStatsBar(it, Modifier.padding(start = 40.dp, end = 24.dp), onChallenge = challengeAction(it, onSong, onPlayAlong))
+            }
+            nextUp?.let {
+                Spacer(Modifier.height(16.dp))
+                NextUpButton(it, onSong, Modifier.padding(start = 40.dp).widthIn(max = 420.dp))
+            }
         }
         Spacer(Modifier.height(33.dp))
         if (grid) {
