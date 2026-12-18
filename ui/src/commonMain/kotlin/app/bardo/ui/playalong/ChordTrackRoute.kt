@@ -67,5 +67,7 @@ private fun unitMilestone(track: ChordTrack): UnitMilestone? {
     val unit = SongPath.byId(track.id)?.unit ?: return null
     val title = songUnitTitle(unit)
     val wasDone = remember(track.id) { SongPath.unitDone(unit, defaultBests()) }
-    return UnitMilestone(title, wasDone) { SongPath.unitDone(unit, defaultBests()) }
+    return UnitMilestone(title, wasDone, total = SongPath.of(unit).size, starred = { SongPath.starred(unit, defaultBests()) }) {
+        SongPath.unitDone(unit, defaultBests())
+    }
 }

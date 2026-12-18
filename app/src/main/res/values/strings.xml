@@ -340,6 +340,7 @@
     <string name="song_unit_seventh">Primeiros acordes com sétima</string>
     <string name="song_unit_barre">Primeiros acordes com pestana</string>
     <string name="song_path_unit_progress">%1$d de %2$d músicas com estrela</string>
+    <string name="song_path_unit_progress_named">%1$s: %2$d de %3$d músicas com estrela</string>
     <string name="song_path_unit_complete">Unidade concluída! Todas as músicas com estrela.</string>
     <string name="song_path_unit_done_title">Unidade concluída!</string>
     <string name="song_path_unit_done">Você terminou “%1$s”. A próxima unidade já está aberta.</string>

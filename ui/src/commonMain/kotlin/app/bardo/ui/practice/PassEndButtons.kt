@@ -32,6 +32,12 @@ import app.bardo.ui.resources.play_along_retry_key_hint
 import app.bardo.ui.platform.hasKeyboard
 import app.bardo.ui.resources.song_path_unit_done
 import app.bardo.ui.resources.song_path_unit_done_title
+import app.bardo.ui.resources.song_path_unit_progress_named
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.graphics.StrokeCap
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -65,9 +71,19 @@ internal fun PassEndButtons(onTryAgain: () -> Unit, onDone: () -> Unit, next: Ne
             delay(UNLOCK_READ_GAP_MS)
         }
     }
+    // Until the unit is done, how far it is (2026-12-18): read again with the stars of this pass.
+    val unitStarred by produceState(milestone?.starred?.invoke() ?: 0, milestone) {
+        if (milestone == null || milestone.wasDone) return@produceState
+        repeat(UNLOCK_READS) {
+            value = milestone.starred()
+            delay(UNLOCK_READ_GAP_MS)
+        }
+    }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         if (milestone != null && !milestone.wasDone && unitDone) {
             UnitDoneBanner(milestone.title)
+        } else if (milestone != null && !milestone.wasDone && milestone.total > 0) {
+            UnitProgressLine(milestone.title, unitStarred, milestone.total)
         }
         if (next != null && (!next.wasOpen || !nextOpen)) {
             val text = if (nextOpen) stringResource(Res.string.play_along_unlocked, next.title) else stringResource(Res.string.play_along_next_locked, next.title)
@@ -123,6 +139,30 @@ private fun UnitDoneBanner(unit: String) {
     ) {
         Text(stringResource(Res.string.song_path_unit_done_title), style = MaterialTheme.typography.titleLarge, color = colors.onSecondary)
         Text(stringResource(Res.string.song_path_unit_done, unit), style = MaterialTheme.typography.bodyMedium, color = colors.onSecondary)
+    }
+}
+
+/** "Primeiros acordes menores: 2 de 3 músicas com estrela", over a thin bar that fills. */
+@Composable
+private fun UnitProgressLine(unit: String, starred: Int, total: Int) {
+    val colors = MaterialTheme.colorScheme
+    Column(
+        Modifier.widthIn(max = 360.dp).semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Text(
+            stringResource(Res.string.song_path_unit_progress_named, unit, starred, total),
+            style = MaterialTheme.typography.bodyMedium,
+            color = colors.inverseOnSurface,
+        )
+        LinearProgressIndicator(
+            progress = { starred.toFloat() / total },
+            modifier = Modifier.fillMaxWidth().height(8.dp),
+            color = colors.secondary,
+            trackColor = colors.tertiaryContainer,
+            strokeCap = StrokeCap.Round,
+            drawStopIndicator = {},
+        )
     }
 }
 
