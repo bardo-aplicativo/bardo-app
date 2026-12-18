@@ -74,6 +74,8 @@ import app.bardo.ui.practice.PassStatTiles
 import app.bardo.tutoring.rhythm.MelodyState
 import app.bardo.tutoring.rhythm.MelodyTrack
 import app.bardo.tutoring.rhythm.TimedStrumState
+import app.bardo.tutoring.gamification.PracticeEvent
+import androidx.compose.runtime.CompositionLocalProvider
 import app.bardo.ui.components.BackArrowButton
 import app.bardo.ui.components.retryKey
 import app.bardo.ui.components.spaceBarAction
@@ -90,6 +92,7 @@ import app.bardo.ui.practice.PlayAlongFeedback
 import app.bardo.ui.practice.PlayAlongLegend
 import app.bardo.ui.practice.PlayAlongProgress
 import app.bardo.ui.practice.PlayAlongTopBar
+import app.bardo.ui.practice.LocalSongRecord
 import app.bardo.ui.practice.ResultBreakdown
 import app.bardo.ui.practice.RhythmLane
 import app.bardo.ui.practice.TomHead
@@ -149,7 +152,12 @@ private fun MelodyRoute(
     }
     val state by vm.state.collectAsState()
     val reward by vm.reward.collectAsState()
-    MelodyScreen(
+    // The record of this melody at this speed, to beat during the pass (2026-12-18); read again
+    // when a new pass gets ready, so a retry shows the record just made.
+    val record = remember(track.id, track.beatsPerMinute, state.phase == TimedStrumState.Phase.READY) {
+        defaultBests()[PracticeEvent.melodySongId(track.id, track.beatsPerMinute)]
+    }
+    CompositionLocalProvider(LocalSongRecord provides record) { MelodyScreen(
         reward = reward,
         title = melodyTitle(track),
         track = track,
@@ -169,7 +177,7 @@ private fun MelodyRoute(
         suggested = suggested,
         onTryAgain = vm::reset,
         onExit = onExit,
-    )
+    ) }
 }
 
 /** Shows [state]. [songSeconds] says where the melody is, read on every frame to move the notes. */
