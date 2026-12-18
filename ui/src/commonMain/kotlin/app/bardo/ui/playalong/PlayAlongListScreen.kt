@@ -332,16 +332,19 @@ private fun SectionJumps(scroll: ScrollState, anchors: Map<Section, Int>, hasEar
             val focus = remember { MutableInteractionSource() }
             val list = sectionSongs[section]
             val starred = list?.let { PlayAlongCatalog.starredOf(it, bests) }
+            // A section with a star on every song is filled, like a finished unit (2026-12-18).
+            val full = list != null && starred == list.size
             val shown = if (list == null) label else "$label  ★ $starred/${list.size}"
             val spoken = if (list == null) label else "$label, " + stringResource(Res.string.play_along_jump_count_spoken, starred ?: 0, list.size)
             Text(
                 shown,
                 style = MaterialTheme.typography.labelLarge,
-                color = colors.inverseOnSurface,
+                color = if (full) colors.onSecondary else colors.inverseOnSurface,
                 modifier = Modifier
-                    .focusRing(focus, RoundedCornerShape(20.dp), colors.secondary)
-                    .border(1.dp, colors.inverseOnSurface.copy(alpha = 0.5f), RoundedCornerShape(20.dp))
+                    .focusRing(focus, RoundedCornerShape(20.dp), if (full) colors.onSecondary else colors.secondary)
+                    .border(1.dp, if (full) colors.secondary else colors.inverseOnSurface.copy(alpha = 0.5f), RoundedCornerShape(20.dp))
                     .clip(RoundedCornerShape(20.dp))
+                    .then(if (full) Modifier.background(colors.secondary) else Modifier)
                     .semantics { contentDescription = spoken }
                     .clickable(interactionSource = focus, indication = LocalIndication.current, role = Role.Button, onClickLabel = "$goTo $label") {
                         val y = anchors[section] ?: return@clickable
