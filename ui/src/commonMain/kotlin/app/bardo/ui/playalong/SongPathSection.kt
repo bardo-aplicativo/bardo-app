@@ -156,7 +156,8 @@ fun ColumnScope.SongPathSection(
         UnitBanner(index + 1, unit, starred, songs.size, Modifier.align(Alignment.CenterHorizontally))
         if (songs.isEmpty()) return@forEachIndexed
         BoxWithConstraints(Modifier.widthIn(max = 760.dp).fillMaxWidth().align(Alignment.CenterHorizontally).padding(vertical = 4.dp)) {
-            val cardWidth = minOf(if (short) 260.dp else 220.dp, maxWidth * 0.66f)
+            // On a tablet or computer the cards grow a little, so long song names and the lock line fit (2026-12-18).
+            val cardWidth = minOf(if (short) 260.dp else if (maxWidth >= 700.dp) 280.dp else 220.dp, maxWidth * 0.66f)
             WindingPath(
                 count = songs.size,
                 done = { (bests[PlayAlongCatalog.trackSongId(songs[it].track)] ?: 0) >= XpRules.ONE_STAR_PERCENT },

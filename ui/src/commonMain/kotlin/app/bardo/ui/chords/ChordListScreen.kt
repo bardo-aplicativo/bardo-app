@@ -144,7 +144,8 @@ fun ChordListScreen(
             val player = rememberSoundPlayer()
             val listen = stringResource(Res.string.chord_list_listen)
             BoxWithConstraints(Modifier.fillMaxWidth().widthIn(max = PATH_MAX_WIDTH).align(Alignment.CenterHorizontally)) {
-                val cardWidth = minOf(if (short) COMPACT_CARD_WIDTH else MAX_CARD_WIDTH, maxWidth * 0.66f)
+                // On a tablet or computer the cards grow a little, like the song path (2026-12-18).
+                val cardWidth = minOf(if (short) COMPACT_CARD_WIDTH else if (maxWidth >= 700.dp) WIDE_CARD_WIDTH else MAX_CARD_WIDTH, maxWidth * 0.66f)
                 WindingPath(
                     count = items.size,
                     done = { items[it].level != null },
@@ -207,6 +208,7 @@ internal fun StartHereSign(text: String? = null, spoken: Boolean = false) {
 
 private val MAX_CARD_WIDTH = 220.dp
 private val COMPACT_CARD_WIDTH = 260.dp
+private val WIDE_CARD_WIDTH = 280.dp
 private val PATH_MAX_WIDTH = 760.dp
 
 @Composable
