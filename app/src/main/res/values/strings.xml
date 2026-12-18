@@ -212,6 +212,7 @@
     <string name="guided_restart">Repetir</string>
     <string name="guided_continue">Continuar</string>
     <string name="guided_objective_title">Nesta aula você vai:</string>
+    <string name="chord_list_place">Aula %1$d de %2$d</string>
     <string name="guided_objective_place">Aula %1$d de %2$d · %3$s</string>
     <string name="guided_objective_item_see">Ver como se monta o %1$s (%2$s).</string>
     <string name="guided_objective_item_fingers">Colocar os dedos %1$s no lugar certo.</string>

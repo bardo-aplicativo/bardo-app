@@ -216,7 +216,10 @@ private fun ChordCard(item: ChordListItem, best: Int?, startHere: Boolean, onCli
     val open = stringResource(Res.string.chord_list_open, name)
     val record = best?.let { ". " + stringResource(Res.string.reward_best, it) } ?: ""
     val here = if (startHere) stringResource(Res.string.chord_list_start_here) + ". " else ""
-    val description = here + stringResource(Res.string.chord_list_card_description, item.lesson.chord.symbol, name, band) + record
+    // The lesson's number on its card (2026-12-18, like the numbered steps of a lesson path): "1", "2"…
+    val place = ChordLessonCatalog.placeOnCard(item.lesson)
+    val placeSpoken = place?.let { (n, total) -> stringResource(Res.string.chord_list_place, n, total) + ". " } ?: ""
+    val description = here + placeSpoken + stringResource(Res.string.chord_list_card_description, item.lesson.chord.symbol, name, band) + record
     BardoLessonCard(
         title = item.lesson.chord.symbol,
         subtitle = name,
@@ -229,6 +232,14 @@ private fun ChordCard(item: ChordListItem, best: Int?, startHere: Boolean, onCli
             val box = if (compact) Modifier.padding(vertical = 6.dp).size(width = 72.dp, height = 78.dp)
             else Modifier.padding(top = 14.dp, bottom = 8.dp).size(width = 100.dp, height = 109.dp)
             ChordBox(item.lesson.chord, box)
+            place?.let { (n, _) ->
+                Box(
+                    Modifier.align(Alignment.TopStart).padding(10.dp).size(32.dp).background(colors.tertiaryContainer, RoundedCornerShape(16.dp)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text("$n", style = MaterialTheme.typography.titleMedium, color = colors.onTertiaryContainer)
+                }
+            }
         },
     ) {
         BandSteps(item.level)
