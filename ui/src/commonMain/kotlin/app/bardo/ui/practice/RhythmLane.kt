@@ -27,6 +27,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.bardo.tutoring.rhythm.BeatResult
 import app.bardo.ui.theme.FretboardColors
+import app.bardo.ui.resources.*
+import org.jetbrains.compose.resources.stringResource
 import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
@@ -65,6 +67,15 @@ fun RhythmLane(
 ) {
     val measurer = rememberTextMeasurer()
     val still = reduceMotion()
+    // The word that pops over the line when a beat is judged, as in rhythm games. Read here, once:
+    // the Canvas cannot read resources (and on the web a label read late can come back empty).
+    val words = mapOf(
+        BeatResult.RIGHT to stringResource(Res.string.lane_judge_right),
+        BeatResult.EARLY to stringResource(Res.string.lane_judge_early),
+        BeatResult.LATE to stringResource(Res.string.lane_judge_late),
+        BeatResult.WRONG_CHORD to stringResource(Res.string.lane_judge_wrong),
+        BeatResult.MISSED to stringResource(Res.string.lane_judge_missed),
+    )
     // When each item was judged (by the clock of the track): it bursts and fades from then, since
     // a result arrives a little after its beat.
     val judgedAt = remember { mutableMapOf<Int, Double>() }
@@ -162,6 +173,15 @@ fun RhythmLane(
             if (item.stringNumber == null) chordCard(cx, item.label, color, alpha, isNext, measurer, item.result)
             else noteDot(cx, rowY(item.stringNumber), gap, tail, item, color, alpha, isNext, measurer)
         }
+        // The last judged item says how it came out, in a word that rises from the line and fades
+        // (it only fades, without rising, when the system asks for less motion).
+        judgedAt.maxByOrNull { it.value }?.let { (i, at) ->
+            val item = items.getOrNull(i) ?: return@let
+            val past = now - at
+            if (past < 0 || past > JUDGE_SECONDS) return@let
+            val word = words[item.result] ?: return@let
+            judgeWord(lineX, item.stringNumber?.let(::rowY), word, item.result, (past / JUDGE_SECONDS).toFloat(), still, measurer)
+        }
         // While the student gets ready (the bar to start, or after "Continuar"): the count, big, in the
         // middle of the neck, popping on each beat (still when the system asks for less motion).
         if (bigCount != null) {
@@ -175,6 +195,34 @@ fun RhythmLane(
             drawText(text, topLeft = Offset(center.x - text.size.width / 2f, center.y - text.size.height / 2f))
         }
     }
+}
+
+private fun DrawScope.judgeWord(
+    lineX: Float,
+    rowY: Float?,
+    word: String,
+    result: BeatResult,
+    progress: Float,
+    still: Boolean,
+    measurer: androidx.compose.ui.text.TextMeasurer,
+) {
+    val alpha = if (progress < 0.6f) 1f else 1f - (progress - 0.6f) / 0.4f
+    val pop = if (still) 1f else 1f + 0.25f * (1f - min(1f, progress * 5f))
+    val rise = if (still) 0f else 18.dp.toPx() * progress
+    val style = TextStyle(color = inkOn(result).copy(alpha = alpha), fontSize = (18f * pop).sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+    val text = measurer.measure(word, style)
+    val padX = 10.dp.toPx()
+    val padY = 3.dp.toPx()
+    val w = text.size.width + 2 * padX
+    val h = text.size.height + 2 * padY
+    // Above the note's string, or near the top of the neck for a chord; never past the left edge.
+    val centerY = ((rowY?.let { it - 26.dp.toPx() } ?: (size.height * 0.2f)) - rise).coerceAtLeast(h / 2 + 2.dp.toPx())
+    val left = (lineX - w / 2).coerceIn(2.dp.toPx(), size.width - w - 2.dp.toPx())
+    val top = centerY - h / 2
+    drawRoundRect(FretboardColors.shadow.copy(alpha = FretboardColors.shadow.alpha * alpha), Offset(left + 2.dp.toPx(), top + 3.dp.toPx()), Size(w, h), CornerRadius(h / 2))
+    drawRoundRect(resultColor(result).copy(alpha = alpha), Offset(left, top), Size(w, h), CornerRadius(h / 2))
+    drawRoundRect(FretboardColors.onFinger.copy(alpha = alpha), Offset(left, top), Size(w, h), CornerRadius(h / 2), style = Stroke(2.dp.toPx()))
+    drawText(text, topLeft = Offset(left + padX, top + padY))
 }
 
 private fun DrawScope.burst(center: Offset, color: Color, past: Double) {
@@ -295,3 +343,4 @@ private const val SECONDS_ON_SCREEN = 3.5
 private const val FADE_AFTER = 0.35
 private const val FADE_SECONDS = 0.35
 private const val BURST_SECONDS = 0.45
+private const val JUDGE_SECONDS = 0.8

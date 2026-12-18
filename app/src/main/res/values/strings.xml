@@ -442,6 +442,11 @@
     <string name="play_along_legend_right">Certo e no tempo</string>
     <string name="play_along_legend_close">Cedo ou atrasado</string>
     <string name="play_along_legend_wrong">Errado ou perdido</string>
+    <string name="lane_judge_right">Certo!</string>
+    <string name="lane_judge_early">Cedo</string>
+    <string name="lane_judge_late">Atrasou</string>
+    <string name="lane_judge_wrong">Errado</string>
+    <string name="lane_judge_missed">Perdeu</string>
     <string name="play_along_breakdown_right">%1$d certas</string>
     <string name="play_along_breakdown_close">%1$d fora do tempo</string>
     <string name="play_along_breakdown_wrong">%1$d erradas ou perdidas</string>
