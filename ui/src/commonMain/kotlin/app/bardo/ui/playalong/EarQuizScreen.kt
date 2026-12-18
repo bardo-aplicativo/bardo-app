@@ -10,6 +10,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -178,6 +179,9 @@ fun EarQuizScreen(onExit: () -> Unit) {
                         }
                     }
                 }
+                // On a computer or tablet the four charts grow, so they read from further away (2026-12-18).
+                BoxWithConstraints(Modifier.fillMaxWidth()) {
+                val large = maxWidth >= LARGE_OPTIONS_WIDTH
                 FlowRow(
                     Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
@@ -190,8 +194,9 @@ fun EarQuizScreen(onExit: () -> Unit) {
                             option.id == chosen?.id -> BeatResult.WRONG_CHORD
                             else -> null
                         }
-                        OptionCard(option, state, enabled = chosen == null, keyNumber = if (keyboard) number + 1 else null) { pick(option) }
+                        OptionCard(option, state, enabled = chosen == null, keyNumber = if (keyboard) number + 1 else null, large = large) { pick(option) }
                     }
+                }
                 }
                 if (keyboard && chosen == null) {
                     Text(stringResource(Res.string.ear_quiz_keys_hint), style = MaterialTheme.typography.bodyMedium, color = colors.inverseOnSurface)
@@ -205,7 +210,7 @@ fun EarQuizScreen(onExit: () -> Unit) {
 }
 
 @Composable
-private fun OptionCard(chord: Chord, state: BeatResult?, enabled: Boolean, keyNumber: Int?, onClick: () -> Unit) {
+private fun OptionCard(chord: Chord, state: BeatResult?, enabled: Boolean, keyNumber: Int?, large: Boolean = false, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val press = remember { MutableInteractionSource() }
     val name = chordName(chord)
@@ -213,7 +218,7 @@ private fun OptionCard(chord: Chord, state: BeatResult?, enabled: Boolean, keyNu
     val edge = state?.let { resultColor(it) } ?: colors.surface
     Column(
         Modifier
-            .width(150.dp)
+            .width(if (large) 200.dp else 150.dp)
             .pressScale(press)
             .clip(RoundedCornerShape(20.dp))
             .background(colors.surface)
@@ -229,7 +234,7 @@ private fun OptionCard(chord: Chord, state: BeatResult?, enabled: Boolean, keyNu
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        ChordBox(chord, Modifier.size(width = 96.dp, height = 104.dp))
+        ChordBox(chord, if (large) Modifier.size(width = 136.dp, height = 148.dp) else Modifier.size(width = 96.dp, height = 104.dp))
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             // With a keyboard, the key that picks this chart, before its name.
             keyNumber?.let {
@@ -343,3 +348,6 @@ private fun CompareChords(mix: EarQuiz.Mix, onListen: (Chord) -> Unit) {
         }
     }
 }
+
+/** From this width the four answer cards are drawn bigger: 4 × 200 dp plus the gaps. */
+private val LARGE_OPTIONS_WIDTH = 850.dp
