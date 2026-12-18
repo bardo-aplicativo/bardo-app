@@ -56,6 +56,7 @@ import app.bardo.ui.components.WindingPath
 import app.bardo.ui.components.BardoPrimaryButton
 import app.bardo.ui.components.BardoSecondaryButton
 import app.bardo.ui.components.isShortWindow
+import app.bardo.ui.components.isLowWideWindow
 import app.bardo.ui.components.greyedOut
 import app.bardo.ui.resources.*
 import org.jetbrains.compose.resources.StringResource
@@ -126,7 +127,7 @@ fun ColumnScope.SongPathSection(
     // On a phone lying down the intro hid the first card; the Tom's balloon says what to do (2026-12-18).
     if (!isShortWindow()) Text(stringResource(Res.string.song_path_intro), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
     // A phone lying down: lower cards and a smaller swing, so the path does not take a screen per song.
-    val short = isShortWindow()
+    val short = isShortWindow() || isLowWideWindow()
     TomCheer(SongPath.cheer(bests), Modifier.align(Alignment.CenterHorizontally))
     // One big button that opens the song to play next, as the "continue" button of game-like learning apps
     // (2026-12-18): the first song still without a star, always open (SongPath.nextToEarn).

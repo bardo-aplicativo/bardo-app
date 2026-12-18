@@ -10,6 +10,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import app.bardo.tutoring.lesson.ChordLessonCatalog
 import app.bardo.ui.components.WindingPath
 import app.bardo.ui.components.isShortWindow
+import app.bardo.ui.components.isLowWideWindow
 import app.bardo.ui.platform.reduceMotion
 import app.bardo.tutoring.gamification.PracticeEvent
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -140,7 +141,7 @@ fun ChordListScreen(
             val start = ChordLessonCatalog.nextToStart(items.map { it.level != null })
             if (items.isNotEmpty()) ChordListCheer(items, Modifier.align(Alignment.CenterHorizontally))
             // A phone lying down: lower, wider cards and a shorter gap, so a chord does not take the whole screen.
-            val short = isShortWindow()
+            val short = isShortWindow() || isLowWideWindow()
             val player = rememberSoundPlayer()
             val listen = stringResource(Res.string.chord_list_listen)
             BoxWithConstraints(Modifier.fillMaxWidth().widthIn(max = PATH_MAX_WIDTH).align(Alignment.CenterHorizontally)) {
