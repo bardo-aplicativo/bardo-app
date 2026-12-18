@@ -427,6 +427,7 @@ fun BardoNavHost(navController: NavHostController = rememberNavController()) {
                     onMelody = { navController.navigate(D.melody(it.id)) },
                     onExit = { if (navController.currentDestination?.route == D.PLAY_ALONG) navController.popBackStack() },
                     onEarQuiz = { navController.navigate(D.EAR_QUIZ) },
+                    onLocked = { message -> say { message } },
                 )
             }
 

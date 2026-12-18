@@ -1,5 +1,9 @@
 package app.bardo.ui.playalong
 
+import androidx.compose.runtime.remember
+import app.bardo.tutoring.lesson.PlayAlongUnlocks
+import app.bardo.ui.practice.defaultBests
+
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -35,9 +39,7 @@ fun ChordTrackRoute(
 @Composable
 fun nextSong(id: String, open: (PlayAlongSong) -> Unit): NextSong? {
     val song = PlayAlongCatalog.songAfter(id) ?: return null
-    val title = when (song) {
-        is PlayAlongSong.Melody -> melodyTitle(song.track)
-        is PlayAlongSong.Chords -> trackTitle(song.track)
-    }
-    return NextSong(title) { open(song) }
+    // Read when the song opens, before this pass's stars: was the next one already open?
+    val wasOpen = remember(song.id) { PlayAlongUnlocks.isOpen(defaultBests(), song.id) }
+    return NextSong(songTitle(song), wasOpen = wasOpen, isOpen = { PlayAlongUnlocks.isOpen(defaultBests(), song.id) }) { open(song) }
 }

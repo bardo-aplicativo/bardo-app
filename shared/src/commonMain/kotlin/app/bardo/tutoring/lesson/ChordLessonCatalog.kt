@@ -32,5 +32,12 @@ object ChordLessonCatalog {
     /** The lessons of one card, in order. */
     fun of(family: ChordFamily): List<ChordLesson> = all.filter { it.family == family }
 
+    /**
+     * Where the lesson path of a card says "Comece aqui": the first lesson, in the card's order, that was
+     * never practised ([practised] in the same order), or null when all were. Only the order of the
+     * catalog: it does not look at the bands, whose rules are still pending (CLAUDE.md, section 5).
+     */
+    fun nextToStart(practised: List<Boolean>): Int? = practised.indexOfFirst { !it }.takeIf { it >= 0 }
+
     fun byChordId(chordId: String): ChordLesson? = all.firstOrNull { it.chord.id == chordId }
 }

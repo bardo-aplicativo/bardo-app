@@ -2,6 +2,7 @@ package app.bardo.ui.playalong
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -35,12 +36,27 @@ class PlayAlongScreensTest {
         InstrumentationRegistry.getInstrumentation().targetContext.getString(id, *args)
 
     @Test
-    fun theListOpensAMelody() {
+    fun theListOpensAMelodyOnceThePreviousHasAStar() {
         val opened = mutableListOf<MelodyTrack>()
-        rule.setContent { BardoTheme { PlayAlongListScreen(onChordTrack = {}, onMelody = { opened += it }, onExit = {}) } }
+        // One star in "Brilha, brilha" (any speed) opens "Ode à alegria" (scaffolding, 2026-12-17).
+        val bests = mapOf("melody-${PlayAlongCatalog.TWINKLE.id}-60" to 60)
+        rule.setContent { BardoTheme { PlayAlongListScreen(onChordTrack = {}, onMelody = { opened += it }, onExit = {}, bests = bests) } }
         val title = text(R.string.melody_ode_to_joy)
-        rule.onNodeWithText(title).performScrollTo().performClick()
+        // The first match is the card itself; a later card names it in "Ganhe 1 estrela em …".
+        rule.onAllNodesWithContentDescription(title, substring = true)[0].performScrollTo().performClick()
         assertEquals(listOf(PlayAlongCatalog.ODE_TO_JOY), opened)
+    }
+
+    @Test
+    fun aLockedSongSaysWhatOpensItInsteadOfOpening() {
+        val opened = mutableListOf<MelodyTrack>()
+        val locked = mutableListOf<String>()
+        rule.setContent {
+            BardoTheme { PlayAlongListScreen(onChordTrack = {}, onMelody = { opened += it }, onExit = {}, onLocked = { locked += it }) }
+        }
+        rule.onAllNodesWithContentDescription(text(R.string.melody_ode_to_joy), substring = true)[0].performScrollTo().performClick()
+        assertEquals(emptyList<MelodyTrack>(), opened)
+        assertEquals(listOf(text(R.string.play_along_locked, text(R.string.melody_twinkle))), locked)
     }
 
     private fun melody(state: MelodyState, hasMic: Boolean = true, onStart: () -> Unit = {}) {
