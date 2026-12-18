@@ -8,7 +8,8 @@ import kotlin.test.assertEquals
 /**
  * The student plays the Mi menor string by string, as in lesson 3, while the string before is
  * still ringing. The sound is synthesized ([GuitarSignal]) and goes through the real YIN, then
- * through [StringStrikeListener], one listener per string, as the practice does.
+ * through [StringStrikeListener], one listener per string, as the practice does, with the raw sound
+ * too (since 2026-12-18 the listener also looks at the spectrum).
  *
  * Before the review of 2026-12-09, with this same sound, 37 of 72 right strings came out right: the
  * string before, still ringing, was taken as the new one. Real guitar recordings still have to
@@ -42,10 +43,10 @@ class StringDetectionScenariosTest {
             listener = if (index < em.size) StringStrikeListener(em[index]) { labels += label(it) } else null
         }
         listenTo(0)
-        for (reading in GuitarSignal.readings(signal.asPhoneHearsIt())) {
-            val before = labels.size
-            listener?.onReading(reading)
-            if (labels.size != before) listenTo(labels.size)
+        var results = 0
+        GuitarSignal.feed(signal.asPhoneHearsIt()) {
+            if (labels.size != results) results = labels.size.also { listenTo(it) }
+            listener
         }
         return labels
     }

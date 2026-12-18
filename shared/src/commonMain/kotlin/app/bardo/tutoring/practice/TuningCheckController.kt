@@ -57,6 +57,11 @@ class TuningCheckController(private val detector: PitchDetector) {
         }
 
         override fun onError(error: MicrophoneError) = onMicError(error)
+
+        // The raw sound too: the string check also looks at the spectrum (StringStrikeListener).
+        override fun onSamples(samples: FloatArray, count: Int, sampleRate: Int) {
+            strike?.onSamples(samples, count, sampleRate)
+        }
     }
 
     /** Opens the microphone and listens to the current string. The screen checks the permission first. */
