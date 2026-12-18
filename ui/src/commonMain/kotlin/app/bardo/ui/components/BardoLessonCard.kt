@@ -34,7 +34,7 @@ import androidx.compose.ui.unit.dp
  * The lesson card of the team's element library (Figma "Group 32", the cards of the Home): a dark
  * rounded card with a [picture] on top, a big [title], a small [subtitle] and, at the bottom, the
  * progress ([footer]). The whole card is one button for TalkBack, read as [description].
- * Theme tokens only (CLAUDE.md, section 6).
+ * [compact] makes it lower, for short windows. Theme tokens only (CLAUDE.md, section 6).
  */
 @Composable
 fun BardoLessonCard(
@@ -45,13 +45,14 @@ fun BardoLessonCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     picture: @Composable BoxScope.() -> Unit,
+    compact: Boolean = false,
     footer: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
     val press = remember { MutableInteractionSource() }
     Column(
         modifier
-            .height(CARD_HEIGHT)
+            .height(if (compact) COMPACT_CARD_HEIGHT else CARD_HEIGHT)
             .pressScale(press)
             .clip(RoundedCornerShape(32.dp))
             .background(colors.tertiaryContainer)
@@ -63,7 +64,7 @@ fun BardoLessonCard(
             },
     ) {
         // The picture sits on the light surface, so drawings with thin dark lines read well.
-        Box(Modifier.fillMaxWidth().height(131.dp).background(colors.surface), contentAlignment = Alignment.Center, content = picture)
+        Box(Modifier.fillMaxWidth().height(if (compact) COMPACT_PICTURE_HEIGHT else PICTURE_HEIGHT).background(colors.surface), contentAlignment = Alignment.Center, content = picture)
         Column(Modifier.padding(start = 17.dp, top = 10.dp, end = 17.dp)) {
             // A long name ("Brilha, brilha, estrelinha") a step smaller, so it fits a phone card whole.
             val titleStyle = if (title.length <= LONG_TITLE) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.headlineSmall.copy(fontSize = MaterialTheme.typography.titleLarge.fontSize, lineHeight = MaterialTheme.typography.titleLarge.lineHeight)
@@ -87,4 +88,9 @@ fun BardoLessonCard(
 }
 
 private val CARD_HEIGHT = 290.dp
+private val PICTURE_HEIGHT = 131.dp
+
+// On a short window (a phone lying down), a lower card, so more than one fits on the screen (2026-12-18).
+private val COMPACT_CARD_HEIGHT = 232.dp
+private val COMPACT_PICTURE_HEIGHT = 92.dp
 private const val LONG_TITLE = 14

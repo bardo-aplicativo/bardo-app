@@ -354,6 +354,7 @@ internal fun SongCard(
     modifier: Modifier,
     locked: String? = null,
     onLocked: (String) -> Unit = {},
+    compact: Boolean = false,
     picture: @Composable () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -371,6 +372,7 @@ internal fun SongCard(
         clickLabel = stringResource(Res.string.play_along_open, subtitle.takeIf { title.contains('·') } ?: title),
         onClick = if (locked == null) onClick else ({ onLocked(locked) }),
         modifier = modifier.then(if (locked == null) Modifier else Modifier.greyedOut()),
+        compact = compact,
         picture = {
             picture()
             when {

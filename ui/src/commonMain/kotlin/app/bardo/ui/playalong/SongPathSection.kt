@@ -20,6 +20,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -93,6 +95,8 @@ fun ColumnScope.SongPathSection(bests: Map<String, Int>, onSong: (ChordTrack) ->
     val colors = MaterialTheme.colorScheme
     SectionTitle(stringResource(Res.string.song_path_section), titleModifier)
     Text(stringResource(Res.string.song_path_intro), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+    // A phone lying down: lower cards and a smaller swing, so the path does not take a screen per song.
+    val short = isShortWindow()
     TomCheer(SongPath.cheer(bests), Modifier.align(Alignment.CenterHorizontally))
     val played = { song: SongPath.Song -> bests[PlayAlongCatalog.trackSongId(song.track)] != null }
     val start = SongPath.nextToStart(played)?.takeIf { PlayAlongUnlocks.isOpen(bests, it.id) }
@@ -102,13 +106,14 @@ fun ColumnScope.SongPathSection(bests: Map<String, Int>, onSong: (ChordTrack) ->
         UnitBanner(index + 1, unit, starred, songs.size, Modifier.align(Alignment.CenterHorizontally))
         if (songs.isEmpty()) return@forEachIndexed
         BoxWithConstraints(Modifier.widthIn(max = 760.dp).fillMaxWidth().align(Alignment.CenterHorizontally).padding(vertical = 4.dp)) {
-            val cardWidth = minOf(220.dp, maxWidth * 0.66f)
+            val cardWidth = minOf(if (short) 260.dp else 220.dp, maxWidth * 0.66f)
             WindingPath(
                 count = songs.size,
                 done = { (bests[PlayAlongCatalog.trackSongId(songs[it].track)] ?: 0) >= XpRules.ONE_STAR_PERCENT },
                 doneColor = colors.secondary,
                 todoColor = colors.onTertiary.copy(alpha = 0.3f),
                 modifier = Modifier.fillMaxWidth(),
+                gap = if (short) 20.dp else 36.dp,
             ) { i ->
                 val song = songs[i]
                 val track = song.track
@@ -120,11 +125,11 @@ fun ColumnScope.SongPathSection(bests: Map<String, Int>, onSong: (ChordTrack) ->
                         onClick = { onSong(track) },
                         // Opaque behind a closed (faded) card, so the trail does not show through it.
                         modifier = Modifier.width(cardWidth).background(colors.tertiary, RoundedCornerShape(CARD_CORNER)),
-                        locked = lockOf(bests, track.id), onLocked = onLocked,
+                        locked = lockOf(bests, track.id), onLocked = onLocked, compact = short,
                     ) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(if (short) 4.dp else 8.dp)) {
                             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                track.chords.take(4).forEach { ChordBox(it, Modifier.size(width = 44.dp, height = 50.dp)) }
+                                track.chords.take(4).forEach { ChordBox(it, Modifier.size(width = if (short) 36.dp else 44.dp, height = if (short) 40.dp else 50.dp)) }
                             }
                             BeatPattern(track)
                         }
@@ -216,3 +221,12 @@ private fun TomCheer(cheer: SongPath.Cheer, modifier: Modifier) {
         )
     }
 }
+
+/** Whether the window is short (under 480 dp high), as a phone lying down. */
+@Composable
+private fun isShortWindow(): Boolean {
+    val height = LocalWindowInfo.current.containerSize.height
+    return with(LocalDensity.current) { height.toDp() } < SHORT_WINDOW
+}
+
+private val SHORT_WINDOW = 480.dp
