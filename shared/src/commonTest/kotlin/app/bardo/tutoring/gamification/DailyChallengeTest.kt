@@ -47,4 +47,15 @@ class DailyChallengeTest {
         assertFalse(use.reward(pass(7), day).challengeDone) // once a day
         assertNotEquals(true, use.challengeDoneOn(LocalDate(2026, 12, 19)))
     }
+
+    @Test
+    fun theHomeSummaryNamesTodaysChallengeAndWhetherItIsDone() {
+        val store = InMemoryPracticeStatsStore(PracticeStats(bests = mapOf(key(0) to 60)))
+        val use = RewardUseCase(store)
+        assertNull(RewardUseCase(InMemoryPracticeStatsStore()).summary(day).challengeSongId)
+        assertEquals(SongPath.songs[0].id, use.summary(day).challengeSongId)
+        assertFalse(use.summary(day).challengeDone)
+        use.reward(PracticeEvent.PlayAlong(PracticeEvent.Kind.CHORD_TRACK, 6, 10, false, 6, songId = key(0)), day)
+        assertTrue(use.summary(day).challengeDone)
+    }
 }

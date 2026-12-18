@@ -76,6 +76,8 @@ class RewardUseCase(private val store: PracticeStatsStore) {
             daysInARow = XpRules.daysInARow(stats.days, today),
             achievements = stats.achievements.mapNotNull(Achievement::byId).sortedBy { it.ordinal },
             todayXp = stats.dayXp[today.toString()] ?: 0,
+            challengeSongId = SongPath.dailyChallenge(stats.bests, today)?.id,
+            challengeDone = today.toString() in stats.challengeDays,
         )
     }
 
@@ -86,6 +88,10 @@ class RewardUseCase(private val store: PracticeStatsStore) {
         val daysInARow: Int,
         val achievements: List<Achievement>,
         val todayXp: Int = 0,
+        /** Today's challenge song ([SongPath.dailyChallenge]); null before the first star. */
+        val challengeSongId: String? = null,
+        /** Today's challenge already done. */
+        val challengeDone: Boolean = false,
     ) {
         /** How far today's points are towards [XpRules.DAILY_GOAL], from 0 to 1. */
         val dailyGoalProgress: Float get() = (todayXp.toFloat() / XpRules.DAILY_GOAL).coerceAtMost(1f)

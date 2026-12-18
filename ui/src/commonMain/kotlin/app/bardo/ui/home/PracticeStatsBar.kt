@@ -25,9 +25,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.bardo.tutoring.gamification.Achievement
 import app.bardo.tutoring.gamification.RewardUseCase
+import app.bardo.tutoring.lesson.SongPath
+import app.bardo.ui.playalong.pathSongTitle
 import app.bardo.ui.practice.AchievementBadge
 import app.bardo.ui.resources.*
 import org.jetbrains.compose.resources.stringResource
@@ -44,7 +47,11 @@ fun PracticeStatsBar(summary: RewardUseCase.Summary, modifier: Modifier = Modifi
     val description = stringResource(
         Res.string.home_stats_description,
         summary.level, summary.totalXp, summary.daysInARow, won.size, Achievement.entries.size,
-    ) + " " + stringResource(Res.string.home_daily_goal, summary.todayXp.coerceAtMost(XpRules.DAILY_GOAL), XpRules.DAILY_GOAL)
+    ) + " " + stringResource(Res.string.home_daily_goal, summary.todayXp.coerceAtMost(XpRules.DAILY_GOAL), XpRules.DAILY_GOAL) +
+        (summary.challengeSongId?.let { SongPath.byId(it) }?.let { song ->
+            " " + if (summary.challengeDone) stringResource(Res.string.home_challenge_done)
+            else stringResource(Res.string.home_challenge, pathSongTitle(song.track).orEmpty(), XpRules.DAILY_CHALLENGE)
+        } ?: "")
     Column(
         modifier
             .widthIn(max = 720.dp)
@@ -77,6 +84,7 @@ fun PracticeStatsBar(summary: RewardUseCase.Summary, modifier: Modifier = Modifi
             }
         }
         DailyGoal(summary.todayXp, summary.dailyGoalProgress)
+        summary.challengeSongId?.let { id -> SongPath.byId(id)?.let { DailyChallengeLine(pathSongTitle(it.track).orEmpty(), summary.challengeDone) } }
         // The bar gets its own line, so it keeps its width on a narrow phone.
         LinearProgressIndicator(
             progress = { summary.levelProgress },
@@ -91,6 +99,29 @@ fun PracticeStatsBar(summary: RewardUseCase.Summary, modifier: Modifier = Modifi
             // Won first, so the student sees what they already have.
             Achievement.entries.sortedBy { it !in won }.forEach { AchievementBadge(it, unlocked = it in won) }
         }
+    }
+}
+
+/** "Desafio do dia" on the Home (2026-12-18): today's song and its bonus, or a check once it is done. */
+@Composable
+private fun DailyChallengeLine(title: String, done: Boolean) {
+    val colors = MaterialTheme.colorScheme
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(
+            if (done) "✓" else "+${XpRules.DAILY_CHALLENGE}",
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.Bold,
+            color = colors.onSecondary,
+            textAlign = TextAlign.Center,
+            // As wide as the daily-goal ring above, so the two lines start together.
+            modifier = Modifier.widthIn(min = 36.dp).background(colors.secondary, RoundedCornerShape(50)).padding(horizontal = 6.dp, vertical = 4.dp),
+        )
+        Text(
+            if (done) stringResource(Res.string.home_challenge_done)
+            else stringResource(Res.string.home_challenge, title, XpRules.DAILY_CHALLENGE),
+            style = MaterialTheme.typography.labelLarge,
+            color = colors.onSurface,
+        )
     }
 }
 
