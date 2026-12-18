@@ -40,6 +40,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
@@ -64,6 +65,7 @@ fun streakOf(results: List<BeatResult>): Int =
     results.filter { it != BeatResult.PENDING }.takeLastWhile { it == BeatResult.RIGHT }.size
 
 /** The top of the play-along screens: back, the name of the track and the score ("12 de 30"). */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun PlayAlongTopBar(title: String, results: List<BeatResult>, onExit: () -> Unit) {
     val colors = MaterialTheme.colorScheme
@@ -98,6 +100,8 @@ fun PlayAlongTopBar(title: String, results: List<BeatResult>, onExit: () -> Unit
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold,
             color = colors.onSurface,
+            maxLines = 1,
+            softWrap = false, // "15 de 16" stays on one line next to the run pill on a narrow phone
             modifier = Modifier.background(colors.surface, RoundedCornerShape(50)).padding(horizontal = 14.dp, vertical = 6.dp),
         )
     }
@@ -118,7 +122,13 @@ fun PlayAlongTopBar(title: String, results: List<BeatResult>, onExit: () -> Unit
                 if (!narrow) pills()
             }
             if (narrow) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) { pills() }
+                // Wraps instead of cutting "15 de 16" when the run pill is long (2026-12-18).
+                FlowRow(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(0.dp, Alignment.End),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                    itemVerticalAlignment = Alignment.CenterVertically,
+                ) { pills() }
             }
         }
     }
