@@ -133,7 +133,7 @@ fun PlayAlongListScreen(
             Text(stringResource(Res.string.play_along_intro), style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
             // Scaffolding (2026-12-17): one song at a time, so each new thing comes alone.
             Text(stringResource(Res.string.play_along_unlock_rule), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
-            SectionJumps(scroll, anchors, hasEarQuiz = onEarQuiz != null)
+            SectionJumps(scroll, anchors, hasEarQuiz = onEarQuiz != null, bests = bests)
             // Songs as lessons, unit after unit, going down (2026-12-18).
             SongPathSection(bests, onSong = onChordTrack, onLocked = onLocked, titleModifier = anchor(Section.PATH), challengeDone = challengeDone)
             SectionTitle(stringResource(Res.string.play_along_melody_section), anchor(Section.MELODIES))
@@ -304,7 +304,7 @@ internal enum class Section { PATH, MELODIES, VARIATIONS, TRACKS, EAR_QUIZ }
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun SectionJumps(scroll: ScrollState, anchors: Map<Section, Int>, hasEarQuiz: Boolean) {
+private fun SectionJumps(scroll: ScrollState, anchors: Map<Section, Int>, hasEarQuiz: Boolean, bests: Map<String, Int>) {
     val colors = MaterialTheme.colorScheme
     val scope = rememberCoroutineScope()
     val still = reduceMotion()
@@ -316,6 +316,13 @@ private fun SectionJumps(scroll: ScrollState, anchors: Map<Section, Int>, hasEar
         Section.EAR_QUIZ to stringResource(Res.string.ear_quiz_section),
     ).filter { hasEarQuiz || it.first != Section.EAR_QUIZ }
     val goTo = stringResource(Res.string.play_along_jump_to)
+    // How many songs of each section have a star (2026-12-18, ISO 9241-110: the student sees where to go).
+    val sectionSongs = mapOf(
+        Section.PATH to PlayAlongCatalog.pathSongs.map { PlayAlongSong.Chords(it) },
+        Section.MELODIES to PlayAlongCatalog.melodies.map { PlayAlongSong.Melody(it) },
+        Section.VARIATIONS to PlayAlongCatalog.variations.map { PlayAlongSong.Chords(it) },
+        Section.TRACKS to PlayAlongCatalog.chordTracks.map { PlayAlongSong.Chords(it) },
+    )
     FlowRow(
         Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
@@ -323,14 +330,19 @@ private fun SectionJumps(scroll: ScrollState, anchors: Map<Section, Int>, hasEar
     ) {
         labels.forEach { (section, label) ->
             val focus = remember { MutableInteractionSource() }
+            val list = sectionSongs[section]
+            val starred = list?.let { PlayAlongCatalog.starredOf(it, bests) }
+            val shown = if (list == null) label else "$label  ★ $starred/${list.size}"
+            val spoken = if (list == null) label else "$label, " + stringResource(Res.string.play_along_jump_count_spoken, starred ?: 0, list.size)
             Text(
-                label,
+                shown,
                 style = MaterialTheme.typography.labelLarge,
                 color = colors.inverseOnSurface,
                 modifier = Modifier
                     .focusRing(focus, RoundedCornerShape(20.dp), colors.secondary)
                     .border(1.dp, colors.inverseOnSurface.copy(alpha = 0.5f), RoundedCornerShape(20.dp))
                     .clip(RoundedCornerShape(20.dp))
+                    .semantics { contentDescription = spoken }
                     .clickable(interactionSource = focus, indication = LocalIndication.current, role = Role.Button, onClickLabel = "$goTo $label") {
                         val y = anchors[section] ?: return@clickable
                         scope.launch { if (still) scroll.scrollTo(y) else scroll.animateScrollTo(y) }

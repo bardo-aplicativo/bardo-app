@@ -331,6 +331,7 @@
     <!-- Songs as lessons, on a path going down (2026-12-18, SongPath) -->
     <string name="song_path_section">Trilha de músicas</string>
     <string name="song_path_intro">Cada música é uma aula: toque junto a sequência de acordes, unidade por unidade, descendo a trilha.</string>
+    <string name="play_along_jump_count_spoken">%1$d de %2$d com estrela</string>
     <string name="play_along_jump_to">Ir para</string>
     <string name="play_along_jump_melodies">Melodias</string>
     <string name="play_along_jump_variations">Variações</string>

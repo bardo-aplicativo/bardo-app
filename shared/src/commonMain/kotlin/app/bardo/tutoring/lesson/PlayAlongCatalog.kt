@@ -145,6 +145,13 @@ object PlayAlongCatalog {
         melodies.count { (melodyBest(bests, it.id) ?: 0) >= XpRules.ONE_STAR_PERCENT } +
             (pathSongs + chordTracks).count { (bests[trackSongId(it)] ?: 0) >= XpRules.ONE_STAR_PERCENT }
 
+    /**
+     * How many of [list] have at least one star in [bests] (any speed for a melody): the "1/3" on the
+     * section shortcuts of the list (since 2026-12-18). Not the BKT.
+     */
+    fun starredOf(list: List<PlayAlongSong>, bests: Map<String, Int>): Int =
+        list.count { (PlayAlongUnlocks.best(bests, it) ?: 0) >= XpRules.ONE_STAR_PERCENT }
+
     /** Every song: the melodies, the songs of the path, the variations of each chord, then the chord tracks. */
     val songs: List<PlayAlongSong>
         get() = melodies.map { PlayAlongSong.Melody(it) } + (pathSongs + variations + chordTracks).map { PlayAlongSong.Chords(it) }

@@ -104,4 +104,15 @@ class PlayAlongCatalogTest {
         assertEquals(track.bars.size * track.beatsPerBar, track.beatChords.size)
         assertEquals((0 until track.beatChords.size).map { (track.countInBeats + it) * track.beatSeconds }, track.strumBeatSeconds)
     }
+
+    @Test
+    fun starredOfCountsSongsWithAStarAnySpeed() {
+        val melodies = PlayAlongCatalog.melodies.map { PlayAlongSong.Melody(it) }
+        val first = PlayAlongCatalog.melodies.first()
+        assertEquals(0, PlayAlongCatalog.starredOf(melodies, emptyMap()))
+        val slow = mapOf(app.bardo.tutoring.gamification.PracticeEvent.melodySongId(first.id, 45) to 60)
+        assertEquals(1, PlayAlongCatalog.starredOf(melodies, slow))
+        val low = mapOf(app.bardo.tutoring.gamification.PracticeEvent.melodySongId(first.id, 45) to 40)
+        assertEquals(0, PlayAlongCatalog.starredOf(melodies, low))
+    }
 }
