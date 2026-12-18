@@ -456,6 +456,7 @@ Decidido em 2026-12-15, a pedido da equipe ("continue desenvolvendo outras aulas
 | O que não é | Não é um afinador: o app não guia o aluno enquanto ele gira a tarraxa. Isso continua com o afinador de fora (aula 2). |
 | Corda tocada sem nota clara | Implementado em 2026-12-01: não conta como desafinada; o app pede para tocar a mesma corda de novo. Rever se a equipe preferir outra regra. |
 | "Conferir de novo" | Implementado em 2026-12-01: confere só as cordas que estavam desafinadas. Rever se a equipe preferir conferir as 6 de novo. |
+| Deitada | Desde 2026-12-18: com a tela deitada (ou no computador), o pedido do microfone fica na coluna da direita, que antes ficava vazia; a lista das 6 cordas continua à esquerda. Em pé, tudo numa coluna, como antes. |
 | Onde fica | Tutoria: `app.bardo.tutoring.practice.TuningCheckController`, com o mesmo `StringStrikeListener` da prática. Tela provisória: `app.bardo.ui.practice.TuningCheckScreen`. A aula 3 (`GuidedChordLessonRoute`) mostra a conferência e, depois, o Mi menor. |
 
 #### Fora da fatia

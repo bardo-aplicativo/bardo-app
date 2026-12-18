@@ -39,6 +39,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.bardo.ui.resources.*
+import androidx.compose.foundation.layout.BoxWithConstraints
 import app.bardo.ui.components.AdaptivePanes
 import app.bardo.tutoring.practice.TuningCheckState
 import app.bardo.tutoring.practice.TuningCheckState.Phase
@@ -96,20 +97,27 @@ fun TuningCheckScreen(
     onRetryMic: () -> Unit = {},
 ) {
     Surface(Modifier.fillMaxSize()) {
+      BoxWithConstraints(Modifier.fillMaxSize()) {
+        // Lying down (two panes), the microphone ask goes to the right, which is empty until the microphone opens (2026-12-18).
+        val wide = maxWidth > maxHeight
+        val micAsk: @Composable () -> Unit = {
+            if (!hasMic) {
+                Text(stringResource(if (micDenied) micDeniedMessage else Res.string.practice_mic_needed), style = MaterialTheme.typography.bodyLarge)
+                Button(onClick = onAllowMic, modifier = Modifier.fillMaxWidth()) { Text(stringResource(Res.string.practice_mic_allow)) }
+            }
+        }
         AdaptivePanes(
             modifier = Modifier.fillMaxSize().safeDrawingPadding().padding(20.dp),
             start = {
                 Text(stringResource(Res.string.tuning_check_title), style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.tertiary)
                 Text(stringResource(Res.string.tuning_check_instructions), style = MaterialTheme.typography.bodyLarge)
 
-                if (!hasMic) {
-                    Text(stringResource(if (micDenied) micDeniedMessage else Res.string.practice_mic_needed), style = MaterialTheme.typography.bodyLarge)
-                    Button(onClick = onAllowMic, modifier = Modifier.fillMaxWidth()) { Text(stringResource(Res.string.practice_mic_allow)) }
-                }
+                if (!wide) micAsk()
 
                 state.strings.forEachIndexed { i, string -> TuningRow(string, isCurrent = i == state.currentIndex) }
             },
             end = {
+                if (wide) micAsk()
                 state.micError?.let { MicrophoneErrorMessage(it, onAllowMic, onRetryMic) }
 
                 val current = state.current
@@ -139,6 +147,7 @@ fun TuningCheckScreen(
                 }
             },
         )
+      }
     }
 }
 
