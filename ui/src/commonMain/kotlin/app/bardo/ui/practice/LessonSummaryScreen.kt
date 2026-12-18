@@ -35,6 +35,7 @@ import androidx.compose.runtime.remember
 import app.bardo.ui.components.AdaptivePanes
 import androidx.compose.foundation.layout.ColumnScope
 import app.bardo.ui.components.isShortWindow
+import app.bardo.ui.components.isWideWindow
 import app.bardo.ui.components.BardoPrimaryButton
 import app.bardo.ui.components.labelRes
 
@@ -58,6 +59,8 @@ fun LessonSummaryScreen(
     // A phone lying down (2026-12-18): smaller Tom and chart, and the buttons before the list, so the next
     // step shows without scrolling (ISO 9241-110, the task stays in view).
     val short = isShortWindow()
+    // A computer or tablet (wide window, 700 dp or more, 2026-12-18): bigger Tom and chart, as on the objective stage.
+    val big = !short && isWideWindow()
     Surface(Modifier.fillMaxSize(), color = colors.tertiary, contentColor = colors.onTertiary) {
         AdaptivePanes(
             modifier = Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp),
@@ -71,12 +74,12 @@ fun LessonSummaryScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(20.dp),
                 ) {
-                    TomHead(TomMood.HAPPY, Modifier.size(if (short) 88.dp else 140.dp))
+                    TomHead(TomMood.HAPPY, Modifier.size(if (short) 88.dp else if (big) 180.dp else 140.dp))
                     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Box(
                             Modifier.background(colors.surface, RoundedCornerShape(20.dp)).padding(horizontal = 16.dp, vertical = 12.dp),
                             contentAlignment = Alignment.Center,
-                        ) { ChordBox(chord, if (short) Modifier.size(width = 72.dp, height = 78.dp) else Modifier.size(width = 100.dp, height = 109.dp)) }
+                        ) { ChordBox(chord, if (short) Modifier.size(width = 72.dp, height = 78.dp) else if (big) Modifier.size(width = 136.dp, height = 148.dp) else Modifier.size(width = 100.dp, height = 109.dp)) }
                         Box(Modifier.width(132.dp)) { BandSteps(level) }
                     }
                 }

@@ -16,6 +16,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.RectangleShape
+import app.bardo.ui.components.isWideWindow
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.LinearProgressIndicator
@@ -98,7 +100,12 @@ fun TuningCheckScreen(
     onContinue: () -> Unit,
     onRetryMic: () -> Unit = {},
 ) {
-    Surface(Modifier.fillMaxSize()) {
+    // On a computer or tablet the light card keeps a margin and round corners, lined up with the stage bar (2026-12-18).
+    val wide = isWideWindow()
+    Surface(
+        if (wide) Modifier.fillMaxSize().padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp) else Modifier.fillMaxSize(),
+        shape = if (wide) RoundedCornerShape(24.dp) else RectangleShape,
+    ) {
       BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         // Lying down (two panes), the microphone ask goes to the right, which is empty until the microphone opens (2026-12-18).
         val wide = maxWidth > maxHeight
