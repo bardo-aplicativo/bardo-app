@@ -243,7 +243,8 @@ fun TimedStrumScreen(
                     }
                     else -> Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         TomHead(TomMood.CALM, Modifier.size(tomSize))
-                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        // A wide window (2026-12-18, WCAG 1.4.8): lines of about 80 characters at most, easier to read.
+                        Column(Modifier.widthIn(max = READABLE_WIDTH), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             val intro: @Composable () -> Unit = {
                                 Text(
                                     if (changesChords) stringResource(Res.string.timed_track_body, beatsPerMinute)
@@ -473,3 +474,6 @@ internal fun countInNumber(now: Double?, countInBeats: Int, beatSeconds: Double)
 }
 
 private val NARROW_SCREEN = 420.dp
+
+/** The widest the explanation before a pass gets, for lines of about 80 characters. */
+private val READABLE_WIDTH = 640.dp
