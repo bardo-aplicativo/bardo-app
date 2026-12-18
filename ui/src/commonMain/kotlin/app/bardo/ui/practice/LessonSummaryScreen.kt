@@ -32,6 +32,8 @@ import app.bardo.tutoring.lesson.ChordLesson
 import app.bardo.tutoring.practice.PracticeStrings
 import androidx.compose.runtime.remember
 import app.bardo.ui.components.AdaptivePanes
+import androidx.compose.foundation.layout.ColumnScope
+import app.bardo.ui.components.isShortWindow
 import app.bardo.ui.components.BardoPrimaryButton
 import app.bardo.ui.components.labelRes
 
@@ -52,6 +54,9 @@ fun LessonSummaryScreen(
     onNextLesson: (ChordLesson) -> Unit = {},
 ) {
     val colors = MaterialTheme.colorScheme
+    // A phone lying down (2026-12-18): smaller Tom and chart, and the buttons before the list, so the next
+    // step shows without scrolling (ISO 9241-110, the task stays in view).
+    val short = isShortWindow()
     Surface(Modifier.fillMaxSize(), color = colors.tertiary, contentColor = colors.onTertiary) {
         AdaptivePanes(
             modifier = Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp),
@@ -65,12 +70,12 @@ fun LessonSummaryScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(20.dp),
                 ) {
-                    TomHead(TomMood.HAPPY, Modifier.size(140.dp))
+                    TomHead(TomMood.HAPPY, Modifier.size(if (short) 88.dp else 140.dp))
                     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Box(
                             Modifier.background(colors.surface, RoundedCornerShape(20.dp)).padding(horizontal = 16.dp, vertical = 12.dp),
                             contentAlignment = Alignment.Center,
-                        ) { ChordBox(chord, Modifier.size(width = 100.dp, height = 109.dp)) }
+                        ) { ChordBox(chord, if (short) Modifier.size(width = 72.dp, height = 78.dp) else Modifier.size(width = 100.dp, height = 109.dp)) }
                         Box(Modifier.width(132.dp)) { BandSteps(level) }
                     }
                 }
@@ -93,42 +98,47 @@ fun LessonSummaryScreen(
                         modifier = Modifier.background(colors.secondary, RoundedCornerShape(50)).padding(horizontal = 12.dp, vertical = 6.dp),
                     )
                 }
-                Text(stringResource(Res.string.guided_summary_title), style = MaterialTheme.typography.titleLarge, color = colors.inverseOnSurface)
-                val chord = LocalChordLesson.current.chord
-                val name = chordName(chord)
-                val strings = remember(chord) { PracticeStrings.of(chord) }
-                val fingers = strings.filter { !it.isOpen && it.finger != null }.sortedBy { it.finger }
-                    .map { stringResource(Res.string.practice_place_finger_item, it.finger!!, it.stringNumber, it.fret) }
-                listOf(
-                    stringResource(Res.string.guided_summary_item_fingers, name, fingers.joinToString(stringResource(Res.string.practice_and))),
-                    stringResource(Res.string.guided_summary_item_strings, strings.size, strings.first().stringNumber),
-                    stringResource(Res.string.guided_summary_item_feedback),
-                    stringResource(Res.string.guided_summary_item_play_along),
-                ).forEach { BulletText(it) }
-                Text(
-                    if (level != null) stringResource(Res.string.guided_summary_band, chordSymbol, stringResource(level.labelRes))
-                    else stringResource(Res.string.guided_summary_no_attempt, name),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = colors.secondary,
-                )
-                // Since 2026-12-18: "Próxima aula: <acorde>" opens the next lesson of the same card right away
-                // (ChordLessonCatalog.lessonAfter); "Continuar na trilha" then becomes the outlined choice.
-                if (nextLesson != null) {
-                    BardoPrimaryButton(
-                        text = stringResource(Res.string.guided_summary_next_lesson, chordName(nextLesson.chord)),
-                        onClick = { onNextLesson(nextLesson) },
+                val name = chordName(LocalChordLesson.current.chord)
+                val learned: @Composable ColumnScope.() -> Unit = {
+                    Text(stringResource(Res.string.guided_summary_title), style = MaterialTheme.typography.titleLarge, color = colors.inverseOnSurface)
+                    val chord = LocalChordLesson.current.chord
+                    val strings = remember(chord) { PracticeStrings.of(chord) }
+                    val fingers = strings.filter { !it.isOpen && it.finger != null }.sortedBy { it.finger }
+                        .map { stringResource(Res.string.practice_place_finger_item, it.finger!!, it.stringNumber, it.fret) }
+                    listOf(
+                        stringResource(Res.string.guided_summary_item_fingers, name, fingers.joinToString(stringResource(Res.string.practice_and))),
+                        stringResource(Res.string.guided_summary_item_strings, strings.size, strings.first().stringNumber),
+                        stringResource(Res.string.guided_summary_item_feedback),
+                        stringResource(Res.string.guided_summary_item_play_along),
+                    ).forEach { BulletText(it) }
+                }
+                val actions: @Composable ColumnScope.() -> Unit = {
+                    Text(
+                        if (level != null) stringResource(Res.string.guided_summary_band, chordSymbol, stringResource(level.labelRes))
+                        else stringResource(Res.string.guided_summary_no_attempt, name),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = colors.secondary,
                     )
-                    val ringFocus1 = rememberButtonFocus(MaterialTheme.colorScheme.secondary)
-                    OutlinedButton(onClick = onContinue, interactionSource = ringFocus1.source, modifier = ringFocus1.modifier.then(Modifier.align(Alignment.CenterHorizontally))) {
-                        Text(stringResource(Res.string.guided_summary_continue), color = colors.onTertiary)
+                    // Since 2026-12-18: "Próxima aula: <acorde>" opens the next lesson of the same card right away
+                    // (ChordLessonCatalog.lessonAfter); "Continuar na trilha" then becomes the outlined choice.
+                    if (nextLesson != null) {
+                        BardoPrimaryButton(
+                            text = stringResource(Res.string.guided_summary_next_lesson, chordName(nextLesson.chord)),
+                            onClick = { onNextLesson(nextLesson) },
+                        )
+                        val ringFocus1 = rememberButtonFocus(MaterialTheme.colorScheme.secondary)
+                        OutlinedButton(onClick = onContinue, interactionSource = ringFocus1.source, modifier = ringFocus1.modifier.then(Modifier.align(Alignment.CenterHorizontally))) {
+                            Text(stringResource(Res.string.guided_summary_continue), color = colors.onTertiary)
+                        }
+                    } else {
+                        BardoPrimaryButton(text = stringResource(Res.string.guided_summary_continue), onClick = onContinue)
                     }
-                } else {
-                    BardoPrimaryButton(text = stringResource(Res.string.guided_summary_continue), onClick = onContinue)
+                    val ringFocus2 = rememberButtonFocus(MaterialTheme.colorScheme.secondary)
+                    OutlinedButton(onClick = onRepeatLesson, interactionSource = ringFocus2.source, modifier = ringFocus2.modifier.then(Modifier.align(Alignment.CenterHorizontally))) {
+                        Text(stringResource(Res.string.guided_summary_repeat), color = colors.onTertiary)
+                    }
                 }
-                val ringFocus2 = rememberButtonFocus(MaterialTheme.colorScheme.secondary)
-                OutlinedButton(onClick = onRepeatLesson, interactionSource = ringFocus2.source, modifier = ringFocus2.modifier.then(Modifier.align(Alignment.CenterHorizontally))) {
-                    Text(stringResource(Res.string.guided_summary_repeat), color = colors.onTertiary)
-                }
+                if (short) { actions(); learned() } else { learned(); actions() }
             },
         )
     }
