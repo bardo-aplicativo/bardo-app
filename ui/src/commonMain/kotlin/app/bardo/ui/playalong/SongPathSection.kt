@@ -1,5 +1,15 @@
 package app.bardo.ui.playalong
 
+import app.bardo.ui.audio.rememberSoundPlayer
+import app.bardo.ui.audio.ReferenceTrack
+import app.bardo.ui.audio.GuitarSamples
+import app.bardo.domain.Chord
+import androidx.compose.ui.semantics.Role
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -196,16 +206,20 @@ private fun UnitBanner(number: Int, unit: SongPath.Unit, starred: Int, total: In
     val and = stringResource(Res.string.practice_and)
     val freshShown = fresh.takeIf { it.isNotEmpty() }?.let { stringResource(Res.string.song_path_new_chords, it.joinToString(" · ") { c -> c.symbol }) }
     val freshSpoken = fresh.map { chordName(it) }.takeIf { it.isNotEmpty() }?.let { stringResource(Res.string.song_path_new_chords, (if (it.size == 1) it.first() else it.dropLast(1).joinToString(", ") + and + it.last())) }
-    Row(
+    val ink = if (soon) colors.onTertiaryContainer else colors.onSecondary
+    Column(
         modifier.padding(top = 12.dp).widthIn(max = 560.dp).fillMaxWidth()
             .then(if (soon) Modifier.greyedOut() else Modifier)
             .background(if (soon) colors.tertiaryContainer else colors.secondary, RoundedCornerShape(20.dp))
-            .padding(horizontal = 18.dp, vertical = 14.dp)
+            .padding(horizontal = 18.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+    Row(
+        Modifier.fillMaxWidth()
             .semantics(mergeDescendants = true) { heading(); contentDescription = listOfNotNull(label, title, freshSpoken, detail).joinToString(". ") },
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        val ink = if (soon) colors.onTertiaryContainer else colors.onSecondary
         Column(Modifier.weight(1f).clearAndSetSemantics { }) {
             Text(label.uppercase(), style = MaterialTheme.typography.labelLarge, color = ink.copy(alpha = 0.8f))
             Text(title, style = MaterialTheme.typography.titleLarge, color = ink)
@@ -217,6 +231,36 @@ private fun UnitBanner(number: Int, unit: SongPath.Unit, starred: Int, total: In
             Icon(painterResource(Res.drawable.ic_lock), contentDescription = null, tint = ink, modifier = Modifier.size(28.dp))
         } else {
             Text("$starred/$total", style = MaterialTheme.typography.titleLarge, color = ink, modifier = Modifier.clearAndSetSemantics { })
+        }
+    }
+    // Hear each new chord before playing it (2026-12-18): one button per chord, the same guitar sound as the track.
+    if (!soon && fresh.isNotEmpty()) NewChordButtons(fresh)
+    }
+}
+
+/** "Ouvir:" and one round button per chord; each plays its chord strummed once. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun NewChordButtons(chords: List<Chord>) {
+    val colors = MaterialTheme.colorScheme
+    val player = rememberSoundPlayer()
+    LaunchedEffect(Unit) { GuitarSamples.load() }
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+        Text(stringResource(Res.string.song_path_listen_chords), style = MaterialTheme.typography.labelLarge, color = colors.onSecondary)
+        chords.forEach { chord ->
+            val spoken = stringResource(Res.string.song_path_listen_chord, chordName(chord))
+            Row(
+                Modifier.heightIn(min = 48.dp)
+                    .background(colors.tertiary, RoundedCornerShape(24.dp))
+                    .clickable(role = Role.Button, onClickLabel = spoken) { player.play(ReferenceTrack.chord(chord)) }
+                    .semantics { contentDescription = spoken }
+                    .padding(horizontal = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Icon(painterResource(Res.drawable.ic_play), contentDescription = null, tint = colors.onTertiary, modifier = Modifier.size(16.dp))
+                Text(chord.symbol, style = MaterialTheme.typography.titleMedium, color = colors.onTertiary, modifier = Modifier.clearAndSetSemantics { })
+            }
         }
     }
 }
