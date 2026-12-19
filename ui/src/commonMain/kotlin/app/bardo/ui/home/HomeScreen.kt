@@ -470,7 +470,8 @@ private fun HomeContentLyingDown(
             // A computer or tablet lying down: the big "Começar" sits beside the stats card, in the empty space on its right (2026-12-18).
             Spacer(Modifier.height(16.dp))
             Row(Modifier.padding(start = 40.dp, end = 24.dp), horizontalArrangement = Arrangement.spacedBy(24.dp), verticalAlignment = Alignment.CenterVertically) {
-                PracticeStatsBar(practice, Modifier.weight(1f, fill = false), onChallenge = challengeAction(practice, onSong, onPlayAlong))
+                // Wider here, so the achievements take fewer rows and the modules show sooner on a low computer screen (2026-12-19).
+                PracticeStatsBar(practice, Modifier.weight(1f, fill = false), onChallenge = challengeAction(practice, onSong, onPlayAlong), maxCardWidth = 960.dp)
                 NextUpButton(nextUp, onSong, Modifier.width(320.dp))
             }
         } else if (grid) {

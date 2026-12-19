@@ -113,6 +113,8 @@ fun FingerPlacementContent(
                         if (isShortWindow()) 84.dp
                         else if (isTallWindow() && isWideWindow()) 320.dp
                         else if (isTallWindow()) 220.dp
+                        // A computer screen: wide but not tall, with room under the neck (2026-12-19).
+                        else if (isWideWindow()) 200.dp
                         else 150.dp,
                     ),
                     fingersShown = if (index < 0) emptySet() else ChordDemo.fingersDown(steps, index),

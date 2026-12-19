@@ -47,6 +47,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.bardo.tutoring.gamification.Achievement
 import app.bardo.tutoring.gamification.RewardUseCase
@@ -63,7 +64,7 @@ import org.jetbrains.compose.resources.stringResource
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun PracticeStatsBar(summary: RewardUseCase.Summary, modifier: Modifier = Modifier, onChallenge: (() -> Unit)? = null) {
+fun PracticeStatsBar(summary: RewardUseCase.Summary, modifier: Modifier = Modifier, onChallenge: (() -> Unit)? = null, maxCardWidth: Dp = 720.dp) {
     val colors = MaterialTheme.colorScheme
     val won = summary.achievements.toSet()
     val description = stringResource(
@@ -80,7 +81,7 @@ fun PracticeStatsBar(summary: RewardUseCase.Summary, modifier: Modifier = Modifi
     var chosen by remember { mutableStateOf<Achievement?>(null) }
     Column(
         modifier
-            .widthIn(max = 720.dp)
+            .widthIn(max = maxCardWidth)
             .fillMaxWidth()
             .background(colors.surface, RoundedCornerShape(20.dp))
             .padding(14.dp)
