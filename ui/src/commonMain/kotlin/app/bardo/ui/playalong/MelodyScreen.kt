@@ -236,6 +236,8 @@ fun MelodyScreen(
             val narrow = maxWidth < NARROW_SCREEN
             // A phone lying down: a low lane and the details under the buttons, so "Começar" shows without scrolling (2026-12-18).
             val short = maxHeight < 480.dp
+            // Wide enough for the two-column summary at the end of the pass (the column has 16 dp of padding on each side).
+            val twoColumnEnd = maxWidth - 32.dp >= TWO_COLUMN_SUMMARY
             val tomSize = if (narrow) 52.dp else 80.dp
             // Before the pass the lane stays low, so "Começar" shows without scrolling (2026-12-18).
             val laneHeight = when {
@@ -244,7 +246,7 @@ fun MelodyScreen(
                 narrow && state.phase == TimedStrumState.Phase.READY -> 170.dp
                 state.phase == TimedStrumState.Phase.READY -> (maxHeight * 0.3f).coerceIn(170.dp, 280.dp)
                 // On a computer or tablet the lane grows during the pass, so the notes are easier to read from the guitar (2026-12-18).
-                maxWidth >= WIDE_LANE_WIDTH -> (maxHeight * 0.55f).coerceIn(300.dp, 420.dp)
+                maxWidth >= WIDE_LANE_WIDTH -> (maxHeight * 0.6f).coerceIn(300.dp, 480.dp)
                 else -> (maxHeight * 0.5f).coerceIn(170.dp, 300.dp)
             }
             Column(
@@ -252,8 +254,9 @@ fun MelodyScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 PlayAlongTopBar(title, state.notes, onExit)
-                // A phone lying down at the end of the pass: no empty lane, so the buttons show without scrolling (2026-12-18).
-                if (!(short && state.phase == TimedStrumState.Phase.FINISHED)) RhythmLane(
+                // A phone lying down, or a computer or tablet with the two-column summary, at the end of the pass: no empty lane,
+                // so the buttons and the rows of each chord show without scrolling (2026-12-18).
+                if (!((short || twoColumnEnd) && state.phase == TimedStrumState.Phase.FINISHED)) RhythmLane(
                     items = noteSeconds.mapIndexed { i, t ->
                         val note = track.notes[i]
                         LaneItem(t, note.beats * track.beatSeconds, note.target.string.number, names[i], note.target.fret, state.notes.getOrNull(i) ?: BeatResult.PENDING)

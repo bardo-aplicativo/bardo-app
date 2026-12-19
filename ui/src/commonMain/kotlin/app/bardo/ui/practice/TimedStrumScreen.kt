@@ -195,6 +195,8 @@ fun TimedStrumScreen(
             val narrow = maxWidth < NARROW_SCREEN
             // A phone lying down: a low lane and the details under the buttons, so "Começar" shows without scrolling (2026-12-18).
             val short = maxHeight < 480.dp
+            // Wide enough for the two-column summary at the end of the pass (the column has 16 dp of padding on each side).
+            val twoColumnEnd = maxWidth - 32.dp >= TWO_COLUMN_SUMMARY
             val tomSize = if (narrow) 52.dp else 80.dp
             // Before the pass the lane stays low, so "Começar" shows without scrolling (2026-12-18).
             val laneHeight = when {
@@ -203,7 +205,7 @@ fun TimedStrumScreen(
                 narrow && state.phase == TimedStrumState.Phase.READY -> 150.dp
                 state.phase == TimedStrumState.Phase.READY -> (maxHeight * 0.3f).coerceIn(150.dp, 280.dp)
                 // On a computer or tablet the lane grows during the pass, so the chords are easier to read from the guitar (2026-12-18).
-                maxWidth >= WIDE_LANE_WIDTH -> (maxHeight * 0.5f).coerceIn(280.dp, 400.dp)
+                maxWidth >= WIDE_LANE_WIDTH -> (maxHeight * 0.6f).coerceIn(280.dp, 460.dp)
                 else -> (maxHeight * 0.45f).coerceIn(150.dp, 280.dp)
             }
             Column(
@@ -211,8 +213,9 @@ fun TimedStrumScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 if (trackTitle == null) LessonTitleRow(onExit) else PlayAlongTopBar(trackTitle, state.beats, onExit)
-                // A phone lying down at the end of the pass: no empty lane, so the buttons show without scrolling (2026-12-18).
-                if (!(short && state.phase == TimedStrumState.Phase.FINISHED)) RhythmLane(
+                // A phone lying down, or a computer or tablet with the two-column summary, at the end of the pass: no empty lane,
+                // so the buttons and the rows of each chord show without scrolling (2026-12-18).
+                if (!((short || twoColumnEnd) && state.phase == TimedStrumState.Phase.FINISHED)) RhythmLane(
                     items = strumBeatSeconds.mapIndexed { i, t ->
                         LaneItem(t, 0.0, null, state.beatChords.getOrNull(i) ?: state.chordSymbol, result = state.beats.getOrNull(i) ?: BeatResult.PENDING)
                     },
