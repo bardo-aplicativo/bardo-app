@@ -255,6 +255,10 @@ fun MelodyScreen(
                 // A small window on a computer at 400% zoom (WCAG 1.4.10, 2026-12-22): low lane, so "Começar" shows.
                 narrow && maxHeight < 400.dp && state.phase == TimedStrumState.Phase.READY -> 110.dp
                 narrow && state.phase == TimedStrumState.Phase.READY -> 170.dp
+                // A tablet or open foldable standing up (2026-12-22): the lane grows into the empty strip under the
+                // start buttons, so the strings and fret numbers are easier to read (768 × 1024, 600 × 960).
+                !narrow && maxHeight >= 700.dp && state.phase == TimedStrumState.Phase.READY ->
+                    maxOf(maxHeight * 0.3f, maxHeight - READY_TALL_ROOM).coerceIn(170.dp, 400.dp)
                 state.phase == TimedStrumState.Phase.READY -> (maxHeight * 0.3f).coerceIn(170.dp, 280.dp)
                 // A small phone standing up (2026-12-22): a lower lane during the pass, so the Tom's feedback and
                 // "Pausar" (or "Parar sem contar") show without scrolling on a 320 × 568 screen.
@@ -586,3 +590,6 @@ private val READABLE_WIDTH = 640.dp
 
 /** From this width on (a computer or a tablet lying down), the lane is taller during the pass (2026-12-18). */
 private val WIDE_LANE_WIDTH = 760.dp
+
+/** Room under the lane before the pass on a tablet standing up: the explanation, the speeds, the legend and the buttons. */
+private val READY_TALL_ROOM = 560.dp
