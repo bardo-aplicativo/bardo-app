@@ -23,6 +23,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.coerceIn
 import app.bardo.ui.resources.*
 import app.bardo.tutoring.lesson.ChordDemo
 import app.bardo.tutoring.lesson.StepPlayback
@@ -120,8 +121,9 @@ fun FingerPlacementContent(
                         if (isShortWindow()) (if (windowHeight() >= BIG_PHONE_LANDSCAPE) 124.dp else 84.dp)
                         else if (isTallWindow() && isWideWindow()) 320.dp
                         else if (isTallWindow()) 220.dp
-                        // A computer screen: wide but not tall, with room under the neck (2026-12-19).
-                        else if (isWideWindow()) 200.dp
+                        // A computer screen: wide but not tall, with room under the neck (2026-12-19). It grows with the
+                        // window's height, so the neck is not a thin strip above an empty half (2026-12-22).
+                        else if (isWideWindow()) (windowHeight() - COMPUTER_NECK_MARGIN).coerceIn(200.dp, 320.dp)
                         else if (small) 110.dp
                         else 150.dp,
                     ),
@@ -133,7 +135,7 @@ fun FingerPlacementContent(
             end = {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     // A smaller Tom on a phone lying down, so "Já montei o acorde" shows without scrolling (2026-12-22).
-                    TomHead(if (finished) TomMood.HAPPY else TomMood.CALM, Modifier.size(if (isShortWindow() || small) 48.dp else 72.dp))
+                    TomHead(if (finished) TomMood.HAPPY else TomMood.CALM, Modifier.size(if (isShortWindow() || small) 48.dp else if (isWideWindow()) 96.dp else 72.dp))
                     if (small) {
                         BardoPrimaryButton(text = stringResource(Res.string.guided_fingers_ready), onClick = onDone, modifier = Modifier.padding(start = 12.dp).weight(1f))
                     } else if (index >= 0) {
@@ -198,3 +200,6 @@ private val BIG_PHONE_LANDSCAPE = 400.dp
 
 /** Height under which a narrow phone standing up counts as small. */
 private val SMALL_PHONE_HEIGHT = 700.dp
+
+/** What a computer window keeps above and below the neck: the lesson bar, the title, the instruction and a margin. */
+private val COMPUTER_NECK_MARGIN = 440.dp
