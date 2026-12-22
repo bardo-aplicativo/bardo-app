@@ -83,6 +83,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import app.bardo.ui.resources.*
 import app.bardo.tutoring.lesson.LessonId
@@ -660,10 +661,13 @@ private fun DashedDivider() {
 private fun LessonCard(card: HomeLessonCard, onOpen: (() -> Unit)?, greyed: Boolean = false, modifier: Modifier = Modifier.fillMaxWidth()) {
     val openLabel = stringResource(Res.string.home_open_lesson)
     val focus = remember { MutableInteractionSource() }
+    // The text part grows with big system text (WCAG 1.4.4): at 160% the "1/2" and "0/3" were cut off the
+    // bottom of the card. The photo and the margins keep their 167 dp; 257 dp in all at the normal text size, as in the Figma.
+    val textScale = LocalDensity.current.fontScale.coerceAtLeast(1f)
     Column(
         modifier
             .then(if (greyed) Modifier.greyedOut() else Modifier)
-            .height(257.dp)
+            .height(167.dp + 90.dp * textScale)
             .focusRing(focus, RoundedCornerShape(32.dp), MaterialTheme.colorScheme.secondary)
             .clip(RoundedCornerShape(32.dp))
             .background(MaterialTheme.colorScheme.tertiaryContainer)

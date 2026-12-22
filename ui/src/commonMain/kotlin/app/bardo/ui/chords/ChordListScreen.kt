@@ -61,6 +61,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import org.jetbrains.compose.resources.StringResource
@@ -258,7 +259,8 @@ private fun ChordCard(item: ChordListItem, best: Int?, startHere: Boolean, onCli
     ) {
         BandSteps(item.level)
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(band, style = MaterialTheme.typography.labelMedium, color = colors.onTertiaryContainer, maxLines = 1, modifier = Modifier.weight(1f))
+            // Two lines with big system text (WCAG 1.4.4): one line cut "Ainda não praticado" to "Ainda não".
+            Text(band, style = MaterialTheme.typography.labelMedium, color = colors.onTertiaryContainer, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
             best?.let { RecordStars(it, ink = colors.onTertiaryContainer, emptyStar = colors.onTertiaryContainer.copy(alpha = 0.45f)) }
         }
     }

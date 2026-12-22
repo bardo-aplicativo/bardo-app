@@ -55,10 +55,12 @@ fun BardoLessonCard(
     val cardHeight = if (compact) COMPACT_CARD_HEIGHT else CARD_HEIGHT
     Column(
         modifier
-            // With [growToFit] (cards in a grid row that takes the tallest card's height), at least this
-            // tall: on a narrow phone the card grows instead of cutting its subtitle short with "…"
-            // ("Uma nota de cada vez, nas cordas 5, 4 e 3" on a 180 dp card, 2026-12-22).
-            .then(if (growToFit) Modifier.heightIn(min = cardHeight) else Modifier.height(cardHeight))
+            // At least this tall, and taller when the text needs it: with [growToFit] (cards in a grid row
+            // that takes the tallest card's height) a narrow phone card grows instead of cutting its
+            // subtitle short with "…" ("Uma nota de cada vez, nas cordas 5, 4 e 3" on a 180 dp card,
+            // 2026-12-22). Every card grows with big system text too (WCAG 1.4.4): at 160% the footer
+            // ("Ainda não praticado") was cut off the bottom of the cards of the lesson paths.
+            .heightIn(min = cardHeight)
             .pressScale(press)
             .focusRing(press, RoundedCornerShape(32.dp), colors.secondary)
             .clip(RoundedCornerShape(32.dp))
