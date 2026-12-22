@@ -185,6 +185,8 @@ fun EarQuizScreen(onExit: () -> Unit) {
                 // On a computer or tablet the four charts grow, so they read from further away (2026-12-18).
                 BoxWithConstraints(Modifier.fillMaxWidth()) {
                 val large = maxWidth >= LARGE_OPTIONS_WIDTH
+                // On a small phone (320 dp) two cards still fit side by side, so the four charts show in two rows (2026-12-22).
+                val small = maxWidth < 312.dp
                 FlowRow(
                     Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
@@ -197,7 +199,7 @@ fun EarQuizScreen(onExit: () -> Unit) {
                             option.id == chosen?.id -> BeatResult.WRONG_CHORD
                             else -> null
                         }
-                        OptionCard(option, state, enabled = chosen == null, keyNumber = if (keyboard) number + 1 else null, large = large) { pick(option) }
+                        OptionCard(option, state, enabled = chosen == null, keyNumber = if (keyboard) number + 1 else null, large = large, small = small) { pick(option) }
                     }
                 }
                 }
@@ -213,7 +215,7 @@ fun EarQuizScreen(onExit: () -> Unit) {
 }
 
 @Composable
-private fun OptionCard(chord: Chord, state: BeatResult?, enabled: Boolean, keyNumber: Int?, large: Boolean = false, onClick: () -> Unit) {
+private fun OptionCard(chord: Chord, state: BeatResult?, enabled: Boolean, keyNumber: Int?, large: Boolean = false, small: Boolean = false, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val press = remember { MutableInteractionSource() }
     val name = chordName(chord)
@@ -221,7 +223,7 @@ private fun OptionCard(chord: Chord, state: BeatResult?, enabled: Boolean, keyNu
     val edge = state?.let { resultColor(it) } ?: colors.surface
     Column(
         Modifier
-            .width(if (large) 200.dp else 150.dp)
+            .width(if (large) 200.dp else if (small) 136.dp else 150.dp)
             .pressScale(press)
             // Yellow ring over the card's edge while the keyboard is on it (WCAG 2.4.7).
             .focusRing(press, RoundedCornerShape(20.dp), colors.secondary)
@@ -239,7 +241,7 @@ private fun OptionCard(chord: Chord, state: BeatResult?, enabled: Boolean, keyNu
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        ChordBox(chord, if (large) Modifier.size(width = 136.dp, height = 148.dp) else Modifier.size(width = 96.dp, height = 104.dp))
+        ChordBox(chord, if (large) Modifier.size(width = 136.dp, height = 148.dp) else if (small) Modifier.size(width = 88.dp, height = 96.dp) else Modifier.size(width = 96.dp, height = 104.dp))
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             // With a keyboard, the key that picks this chart, before its name.
             keyNumber?.let {
