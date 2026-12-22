@@ -167,7 +167,8 @@ fun TuningCheckScreen(
         if (cardWide) {
             // A computer or tablet (2026-12-22): the card ends with its content, instead of a half-empty card down to the bottom.
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
-                Surface(Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp).widthIn(max = MAX_TUNING_WIDTH).fillMaxWidth(), shape = RoundedCornerShape(24.dp)) {
+                // As wide as the lesson bar above it (1100 dp less the 16 dp margins): at 960 dp it ended short of the bar on a big screen (2026-12-22).
+                Surface(Modifier.widthIn(max = MAX_CONTENT_WIDTH).fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp), shape = RoundedCornerShape(24.dp)) {
                     val inner = Modifier.safeDrawingPadding().padding(20.dp)
                     val spaced = Arrangement.spacedBy(16.dp)
                     if (wide) {
