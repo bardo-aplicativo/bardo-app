@@ -5,6 +5,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.fillMaxSize
@@ -124,7 +125,8 @@ fun FingerPlacementContent(
             },
             end = {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    TomHead(if (finished) TomMood.HAPPY else TomMood.CALM, Modifier.size(72.dp))
+                    // A smaller Tom on a phone lying down, so "Já montei o acorde" shows without scrolling (2026-12-22).
+                    TomHead(if (finished) TomMood.HAPPY else TomMood.CALM, Modifier.size(if (isShortWindow()) 48.dp else 72.dp))
                     if (index >= 0) {
                         Text(
                             stringResource(Res.string.guided_fingers_step, index + 1, steps.size),
@@ -157,8 +159,16 @@ fun FingerPlacementContent(
                     onRestart = onRestart,
                 )
                 // The whole chord, strummed, to hear what the student is about to play.
-                listen?.invoke()
-                BardoPrimaryButton(text = stringResource(Res.string.guided_fingers_ready), onClick = onDone, modifier = Modifier.widthIn(max = MAX_BUTTON_WIDTH))
+                if (isShortWindow() && listen != null) {
+                    // A phone lying down (2026-12-22): "Ouvir o acorde" and "Já montei o acorde" side by side, so both show without scrolling.
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        listen()
+                        BardoPrimaryButton(text = stringResource(Res.string.guided_fingers_ready), onClick = onDone, modifier = Modifier.weight(1f).widthIn(max = MAX_BUTTON_WIDTH))
+                    }
+                } else {
+                    listen?.invoke()
+                    BardoPrimaryButton(text = stringResource(Res.string.guided_fingers_ready), onClick = onDone, modifier = Modifier.widthIn(max = MAX_BUTTON_WIDTH))
+                }
             },
         )
     }
