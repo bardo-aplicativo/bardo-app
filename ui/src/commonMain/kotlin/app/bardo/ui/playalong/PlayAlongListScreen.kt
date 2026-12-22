@@ -13,6 +13,8 @@ import androidx.compose.foundation.ScrollState
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInParent
 import app.bardo.ui.platform.reduceMotion
@@ -70,6 +72,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -132,10 +135,16 @@ fun PlayAlongListScreen(
     val requesters = remember { Section.entries.associateWith { FocusRequester() } }
     var landed by remember { mutableStateOf<Section?>(null) }
     val focusScope = rememberCoroutineScope()
+    // The list's own layout, so a title inside a row (2026-12-22, a phone lying down) still gives its
+    // place in the whole list, not in that row.
+    val list = remember { arrayOfNulls<LayoutCoordinates>(1) }
     @Composable
     fun anchor(section: Section): Modifier {
         val source = remember { MutableInteractionSource() }
-        return Modifier.onGloballyPositioned { anchors[section] = it.positionInParent().y.toInt() }
+        return Modifier.onGloballyPositioned { title ->
+            val inList = list[0]?.takeIf { it.isAttached }?.localPositionOf(title, Offset.Zero)?.y
+            anchors[section] = (inList ?: title.positionInParent().y).toInt()
+        }
             .focusRing(source, RoundedCornerShape(8.dp), colors.secondary)
             .focusRequester(requesters.getValue(section))
             .focusable(enabled = landed == section, interactionSource = source)
@@ -143,7 +152,8 @@ fun PlayAlongListScreen(
     Surface(Modifier.fillMaxSize(), color = colors.tertiary, contentColor = colors.onTertiary) {
         Column(
             Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(scroll)
-                .wrapContentWidth(Alignment.CenterHorizontally).widthIn(max = 1100.dp).padding(16.dp),
+                .wrapContentWidth(Alignment.CenterHorizontally).widthIn(max = 1100.dp).padding(16.dp)
+                .onGloballyPositioned { list[0] = it },
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -170,9 +180,9 @@ fun PlayAlongListScreen(
             }
             // Songs as lessons, unit after unit, going down (2026-12-18).
             SongPathSection(bests, onSong = onChordTrack, onLocked = onLocked, titleModifier = anchor(Section.PATH), challengeDone = challengeDone)
-            SectionTitle(stringResource(Res.string.play_along_melody_section), anchor(Section.MELODIES))
             // The Tom points to the next melody to work on (2026-12-18).
             val melodyCheer = PlayAlongCatalog.melodyCheer(bests)
+            SectionHeader(stringResource(Res.string.play_along_melody_section), anchor(Section.MELODIES)) { tomModifier ->
             TomSpeech(
                 when (melodyCheer) {
                     is PlayAlongCatalog.ListCheer.Start -> stringResource(Res.string.play_along_melody_cheer_start, melodyTitle(melodyCheer.item))
@@ -183,8 +193,9 @@ fun PlayAlongListScreen(
                     PlayAlongCatalog.ListCheer.AllDone -> stringResource(Res.string.play_along_melody_cheer_all)
                 },
                 if (melodyCheer == PlayAlongCatalog.ListCheer.AllDone) TomMood.HAPPY else TomMood.CALM,
-                Modifier.align(Alignment.CenterHorizontally),
+                tomModifier,
             )
+            }
             CardGrid(PlayAlongCatalog.melodies.size) { width ->
                 PlayAlongCatalog.melodies.forEach { melody ->
                     val title = melodyTitle(melody)
@@ -202,26 +213,35 @@ fun PlayAlongListScreen(
             }
             // Four ways to play each chord (2026-12-18): pick the chord, then its variations open one
             // after the other from the first.
-            SectionTitle(stringResource(Res.string.play_along_variations_section), anchor(Section.VARIATIONS))
-            if (!isShortWindow()) Text(stringResource(Res.string.play_along_variations_pick), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
             var chosen by rememberSaveable { mutableStateOf(ChordLessonCatalog.E_MINOR.chord.id) }
             // Until the student picks one, show the first chord with a variation still to star (2026-12-18).
             var picked by rememberSaveable { mutableStateOf(false) }
             LaunchedEffect(bests) { if (!picked) chosen = ChordVariations.chordToPlay(bests).id }
-            ChordPicker(chosen, onPick = { chosen = it; picked = true }, bests = bests)
             val chosenLesson = ChordLessonCatalog.byChordId(chosen) ?: ChordLessonCatalog.E_MINOR
             // The Tom says how many variations of the chosen chord still lack a star (2026-12-18).
             val left = ChordVariations.forChord(chosenLesson.chord).size - ChordVariations.starred(chosenLesson.chord, bests)
             val chosenName = chordName(chosenLesson.chord)
-            TomSpeech(
-                when (left) {
-                    0 -> stringResource(Res.string.play_along_variations_cheer_all, chosenName)
-                    1 -> stringResource(Res.string.play_along_variations_cheer_one, chosenName)
-                    else -> stringResource(Res.string.play_along_variations_cheer_left, left, chosenName)
-                },
-                if (left == 0) TomMood.HAPPY else TomMood.CALM,
-                Modifier.align(Alignment.CenterHorizontally),
-            )
+            val variationsTom = @Composable { tomModifier: Modifier ->
+                TomSpeech(
+                    when (left) {
+                        0 -> stringResource(Res.string.play_along_variations_cheer_all, chosenName)
+                        1 -> stringResource(Res.string.play_along_variations_cheer_one, chosenName)
+                        else -> stringResource(Res.string.play_along_variations_cheer_left, left, chosenName)
+                    },
+                    if (left == 0) TomMood.HAPPY else TomMood.CALM,
+                    tomModifier,
+                )
+            }
+            if (isShortWindow()) {
+                // A phone lying down (2026-12-22): the Tom beside the title, so the cards come up sooner.
+                SectionHeader(stringResource(Res.string.play_along_variations_section), anchor(Section.VARIATIONS), variationsTom)
+                ChordPicker(chosen, onPick = { chosen = it; picked = true }, bests = bests)
+            } else {
+                SectionTitle(stringResource(Res.string.play_along_variations_section), anchor(Section.VARIATIONS))
+                Text(stringResource(Res.string.play_along_variations_pick), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+                ChordPicker(chosen, onPick = { chosen = it; picked = true }, bests = bests)
+                variationsTom(Modifier.align(Alignment.CenterHorizontally))
+            }
             val variations = ChordVariations.forChord(chosenLesson.chord)
             CardGrid(variations.size) { width ->
                 variations.forEach { variation ->
@@ -241,9 +261,9 @@ fun PlayAlongListScreen(
                     }
                 }
             }
-            SectionTitle(stringResource(Res.string.play_along_chords_section), anchor(Section.TRACKS))
             // The Tom points to the next chord-changing track (2026-12-18).
             val trackCheer = PlayAlongCatalog.trackCheer(bests)
+            SectionHeader(stringResource(Res.string.play_along_chords_section), anchor(Section.TRACKS)) { tomModifier ->
             TomSpeech(
                 when (trackCheer) {
                     is PlayAlongCatalog.ListCheer.Start -> stringResource(Res.string.play_along_tracks_cheer_start, trackCheer.item.chords.map { chordName(it) }.joinToString(" e "))
@@ -254,8 +274,9 @@ fun PlayAlongListScreen(
                     PlayAlongCatalog.ListCheer.AllDone -> stringResource(Res.string.play_along_tracks_cheer_all)
                 },
                 if (trackCheer == PlayAlongCatalog.ListCheer.AllDone) TomMood.HAPPY else TomMood.CALM,
-                Modifier.align(Alignment.CenterHorizontally),
+                tomModifier,
             )
+            }
             CardGrid(PlayAlongCatalog.chordTracks.size) { width ->
                 PlayAlongCatalog.chordTracks.forEach { track ->
                     val chords = track.chords
@@ -318,6 +339,29 @@ fun PlayAlongListScreen(
         }
     }
 }
+
+/**
+ * A section title with the Tom's line under it; on a phone lying down (under 480 dp high, 2026-12-22),
+ * side by side, so the section's first cards show without scrolling.
+ */
+@Composable
+private fun ColumnScope.SectionHeader(title: String, titleModifier: Modifier, tom: @Composable (Modifier) -> Unit) {
+    if (isShortWindow()) {
+        Row(
+            Modifier.widthIn(max = SHORT_HEADER_MAX_WIDTH).fillMaxWidth().align(Alignment.CenterHorizontally),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            SectionTitle(title, titleModifier.weight(1f))
+            tom(Modifier.weight(1.6f))
+        }
+    } else {
+        SectionTitle(title, titleModifier)
+        tom(Modifier.align(Alignment.CenterHorizontally))
+    }
+}
+
+private val SHORT_HEADER_MAX_WIDTH = 900.dp
 
 @Composable
 internal fun SectionTitle(text: String, modifier: Modifier = Modifier) {
