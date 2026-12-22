@@ -154,13 +154,22 @@ fun TuningCheckScreen(
                 else -> Unit
             }
         }
-        if (cardWide && !wide) {
-            // A tablet standing up (2026-12-22): the card ends with its content, instead of a half-empty card down to the bottom.
+        if (cardWide) {
+            // A computer or tablet (2026-12-22): the card ends with its content, instead of a half-empty card down to the bottom.
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
                 Surface(Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp).widthIn(max = MAX_TUNING_WIDTH).fillMaxWidth(), shape = RoundedCornerShape(24.dp)) {
-                    Column(Modifier.safeDrawingPadding().padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                        start()
-                        end()
+                    val inner = Modifier.safeDrawingPadding().padding(20.dp)
+                    val spaced = Arrangement.spacedBy(16.dp)
+                    if (wide) {
+                        Row(inner, horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+                            Column(Modifier.weight(1f), verticalArrangement = spaced, content = start)
+                            Column(Modifier.weight(1f), verticalArrangement = spaced, content = end)
+                        }
+                    } else {
+                        Column(inner, verticalArrangement = spaced) {
+                            start()
+                            end()
+                        }
                     }
                 }
             }
