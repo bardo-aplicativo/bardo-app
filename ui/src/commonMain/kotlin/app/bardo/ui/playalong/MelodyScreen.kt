@@ -407,7 +407,7 @@ fun MelodyScreen(
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             TomHead(TomMood.CALM, Modifier.size(tomSize))
                             // A wide window (2026-12-18, WCAG 1.4.8): lines of about 80 characters at most, easier to read.
-                            Column(Modifier.widthIn(max = READABLE_WIDTH), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Column(Modifier.weight(1f, fill = false).widthIn(max = READABLE_WIDTH), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                 val intro: @Composable () -> Unit = {
                                     Text(stringResource(Res.string.melody_body, track.beatsPerMinute), style = MaterialTheme.typography.bodyLarge)
                                 }
@@ -558,7 +558,8 @@ private val NARROW_SCREEN = 420.dp
 
 /** From this width the end of a melody pass splits in two columns. */
 private val TWO_COLUMN_SUMMARY = 760.dp
-private val SIDE_ACTIONS_WIDTH = 1060.dp
+// Down to a foldable or small tablet lying down (960 × 600, 2026-12-22): the explanation shrinks to fit.
+private val SIDE_ACTIONS_WIDTH = 880.dp
 private val SIDE_ACTIONS_COLUMN = 300.dp
 
 /** The widest the explanation before a pass gets, for lines of about 80 characters. */

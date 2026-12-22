@@ -285,7 +285,7 @@ fun TimedStrumScreen(
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             TomHead(TomMood.CALM, Modifier.size(tomSize))
                             // A wide window (2026-12-18, WCAG 1.4.8): lines of about 80 characters at most, easier to read.
-                            Column(Modifier.widthIn(max = READABLE_WIDTH), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Column(Modifier.weight(1f, fill = false).widthIn(max = READABLE_WIDTH), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                 val intro: @Composable () -> Unit = {
                                     Text(
                                         if (changesChords) stringResource(Res.string.timed_track_body, beatsPerMinute)
@@ -453,7 +453,8 @@ private fun TimedStrumSummaryBody(summary: TimedStrumState.Summary, beats: List<
 private val TWO_COLUMN_SUMMARY = 760.dp
 /** The end of a pass in one column is never wider than the prize card. */
 private val SINGLE_COLUMN_MAX = 560.dp
-private val SIDE_ACTIONS_WIDTH = 1060.dp
+// Down to a foldable or small tablet lying down (960 × 600, 2026-12-22): the explanation shrinks to fit.
+private val SIDE_ACTIONS_WIDTH = 880.dp
 private val SIDE_ACTIONS_COLUMN = 300.dp
 
 /** One chord of a track at the end of the pass: its chart, how many beats were right, a bar and its band. */
