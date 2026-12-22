@@ -251,7 +251,9 @@ fun MelodyScreen(
             // Before the pass the lane stays low, so "Começar" shows without scrolling (2026-12-18).
             val laneHeight = when {
                 state.phase == TimedStrumState.Phase.FINISHED -> 110.dp
-                short && state.phase == TimedStrumState.Phase.READY -> 110.dp
+                // Inside the guided lesson on a small phone lying down (568 × 320, 2026-12-22), less than 290 dp are left
+                // under the stage bar: the lane gets lower still, so "Começar" (or "Permitir o microfone") shows.
+                short && state.phase == TimedStrumState.Phase.READY -> (maxHeight - SHORT_READY_ROOM).coerceIn(72.dp, 110.dp)
                 // A small window on a computer at 400% zoom (WCAG 1.4.10, 2026-12-22): low lane, so "Começar" shows.
                 narrow && maxHeight < 400.dp && state.phase == TimedStrumState.Phase.READY -> 110.dp
                 narrow && state.phase == TimedStrumState.Phase.READY -> 170.dp
@@ -276,7 +278,9 @@ fun MelodyScreen(
                 // 360 dp as on a small phone, which fits the Tom's feedback and the buttons (no empty fifth under them).
                 !short && maxWidth < WIDE_LANE_WIDTH -> (maxHeight - 360.dp).coerceIn(300.dp, 520.dp)
                 // A large phone lying down (2026-12-22): the lane leaves room for the Tom's feedback below it, even when the window is wide.
-                short -> (maxHeight - 200.dp).coerceIn(110.dp, 220.dp)
+                // Under the stage bar of the guided lesson on a small phone lying down (568 × 320, 2026-12-22), down to 80 dp,
+                // so "Parar sem contar" (or "Pausar") still shows.
+                short -> (maxHeight - 200.dp).coerceIn(80.dp, 220.dp)
                 // On a computer or tablet the lane grows during the pass, so the notes are easier to read from the guitar (2026-12-18).
                 // On a tall computer screen (1600 × 900, Full HD) the lane takes all but 300 dp, so no quarter of the screen stays empty (2026-12-22).
                 maxWidth >= WIDE_LANE_WIDTH -> maxOf(maxHeight * 0.6f, maxHeight - 300.dp).coerceIn(300.dp, 720.dp)
@@ -601,3 +605,6 @@ private val READY_SIDE_ROOM = 420.dp
 
 /** Room under the lane before the pass on a tablet standing up: the explanation, the speeds, the legend and the buttons. */
 private val READY_TALL_ROOM = 560.dp
+
+/** Room under the lane before the pass on a phone lying down: the title row and the start buttons (2026-12-22). */
+private val SHORT_READY_ROOM = 180.dp
