@@ -236,6 +236,9 @@ fun MelodyScreen(
             val narrow = maxWidth < NARROW_SCREEN
             // A phone lying down: a low lane and the details under the buttons, so "Começar" shows without scrolling (2026-12-18).
             val short = maxHeight < 480.dp
+            // A small phone standing up (narrow and under 700 dp high, 2026-12-22): the explanation after the
+            // buttons too, so "Começar" shows without scrolling on a 320 × 568 screen.
+            val introLate = short || (narrow && maxHeight < 700.dp)
             // Wide enough for the two-column summary at the end of the pass (the column has 16 dp of padding on each side).
             // Room for the start buttons in a column beside the explanation (a computer or tablet lying down).
             val sideActions = maxWidth - 32.dp >= SIDE_ACTIONS_WIDTH
@@ -400,7 +403,7 @@ fun MelodyScreen(
                                 val intro: @Composable () -> Unit = {
                                     Text(stringResource(Res.string.melody_body, track.beatsPerMinute), style = MaterialTheme.typography.bodyLarge)
                                 }
-                                if (!short) intro()
+                                if (!introLate) intro()
                                 speed?.let { SpeedChooser(it, onSpeed, suggested) }
                                 // On a phone standing up the buttons come before the legend and the notes, so
                                 // "Começar" shows without scrolling (2026-12-18, responsiveness).
@@ -422,12 +425,16 @@ fun MelodyScreen(
                                     // the explanations after them (2026-12-18).
                                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) { listen(); main() }
                                     micText()
+                                } else if (introLate) {
+                                    listen()
+                                    main()
+                                    micText()
                                 } else {
                                     listen()
                                     micText()
                                     main()
                                 }
-                                if (short) intro()
+                                if (introLate) intro()
                                 if (narrow || short) details()
                             }
                             if (side) {
