@@ -33,6 +33,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LinearProgressIndicator
@@ -110,8 +111,22 @@ fun PracticeStatsBar(summary: RewardUseCase.Summary, modifier: Modifier = Modifi
                 )
             }
         }
-        DailyGoal(summary.todayXp, summary.dailyGoalProgress)
-        if (summary.week.size == XpRules.WEEK_DAYS && weekLetters.size == 7) WeekStrip(summary.week, summary.weekXp, weekLetters)
+        val hasWeek = summary.week.size == XpRules.WEEK_DAYS && weekLetters.size == 7
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            // On a wide card (a tablet or a computer), the daily goal and the week share one line, so the
+            // modules below come into view sooner on a low screen (1366 × 768; 2026-12-22).
+            if (hasWeek && maxWidth >= GOAL_BESIDE_WEEK_WIDTH) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+                    Box(Modifier.weight(1f)) { DailyGoal(summary.todayXp, summary.dailyGoalProgress) }
+                    Box(Modifier.width(WEEK_MAX_WIDTH)) { WeekStrip(summary.week, summary.weekXp, weekLetters) }
+                }
+            } else {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    DailyGoal(summary.todayXp, summary.dailyGoalProgress)
+                    if (hasWeek) WeekStrip(summary.week, summary.weekXp, weekLetters)
+                }
+            }
+        }
         summary.challengeSongId?.let { id -> SongPath.byId(id)?.let { DailyChallengeLine(pathSongTitle(it.track).orEmpty(), summary.challengeDone, onChallenge) } }
         // The bar gets its own line, so it keeps its width on a narrow phone.
         LinearProgressIndicator(
@@ -286,3 +301,6 @@ private val WRAP_BADGES_WIDTH = 560.dp
 
 /** The widest the week strip gets: about seven 56 dp columns. */
 private val WEEK_MAX_WIDTH = 400.dp
+
+/** From this card width, the daily goal and the week share one line (2026-12-22). */
+private val GOAL_BESIDE_WEEK_WIDTH = 680.dp
