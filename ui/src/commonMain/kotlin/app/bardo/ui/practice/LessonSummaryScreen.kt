@@ -34,6 +34,7 @@ import app.bardo.tutoring.practice.PracticeStrings
 import androidx.compose.runtime.remember
 import app.bardo.ui.components.AdaptivePanes
 import androidx.compose.foundation.layout.ColumnScope
+import app.bardo.ui.components.isBigTextPhone
 import app.bardo.ui.components.isNarrowWindow
 import app.bardo.ui.components.isShortWindow
 import app.bardo.ui.components.isWideWindow
@@ -64,7 +65,8 @@ fun LessonSummaryScreen(
     val big = !short && isWideWindow()
     // A small phone held upright (under 400 dp wide, 2026-12-22): the list pushed "Próxima aula" below the fold,
     // so the buttons come first there too.
-    val buttonsFirst = short || isNarrowWindow()
+    // Also with big system text on any phone standing up (WCAG 1.4.4, 2026-12-22).
+    val buttonsFirst = short || isNarrowWindow() || isBigTextPhone()
     Surface(Modifier.fillMaxSize(), color = colors.tertiary, contentColor = colors.onTertiary) {
         AdaptivePanes(
             modifier = Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp),

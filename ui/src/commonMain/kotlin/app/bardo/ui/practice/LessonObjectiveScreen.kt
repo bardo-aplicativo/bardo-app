@@ -27,6 +27,7 @@ import app.bardo.ui.resources.*
 import app.bardo.ui.components.AdaptivePanes
 import app.bardo.ui.components.BackArrowButton
 import app.bardo.ui.components.BardoPrimaryButton
+import app.bardo.ui.components.isBigTextPhone
 import app.bardo.ui.components.isNarrowWindow
 import app.bardo.ui.components.isShortWindow
 import app.bardo.ui.components.windowWidth
@@ -43,7 +44,8 @@ fun LessonObjectiveScreen(onStart: () -> Unit, onExit: () -> Unit) {
     val big = !short && isWideWindow()
     // A small phone standing up (under 400 dp wide, 2026-12-22): "Começar a aula" right under "Ouvir o acorde",
     // before the list, so it shows without scrolling on a 320 × 568 screen.
-    val narrow = !short && isNarrowWindow()
+    // Also with big system text on any phone standing up (WCAG 1.4.4, 2026-12-22).
+    val narrow = !short && (isNarrowWindow() || isBigTextPhone())
     // A small phone lying down (under 720 dp wide, 2026-12-22): the left pane is too narrow for "Ouvir o acorde"
     // and "Começar a aula" side by side ("Começar" broke letter by letter at 568 × 320 and 640 × 360), so "Começar a aula"
     // opens the right pane instead.

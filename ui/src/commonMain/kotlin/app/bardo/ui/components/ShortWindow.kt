@@ -69,3 +69,14 @@ internal fun isLowWideWindow(): Boolean {
 }
 
 private val LOW_WIDE_MIN_WIDTH = 900.dp
+
+/**
+ * A phone standing up (under 480 dp wide) with big system text (130% or more, WCAG 1.4.4, 2026-12-22): the text takes
+ * the screen as on a small phone, so screens that put the next step first on a small phone do it here too.
+ */
+@Composable
+internal fun isBigTextPhone(): Boolean =
+    LocalDensity.current.fontScale >= BIG_TEXT_SCALE && windowWidth() < BIG_TEXT_PHONE_WIDTH
+
+private const val BIG_TEXT_SCALE = 1.3f
+private val BIG_TEXT_PHONE_WIDTH = 480.dp

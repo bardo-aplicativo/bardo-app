@@ -25,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material3.ButtonDefaults
 import org.jetbrains.compose.resources.stringResource
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.progressBarRangeInfo
@@ -55,11 +56,13 @@ fun GuidedLessonBar(
     val label = stringResource(Res.string.guided_stage_of, stage.number, GuidedLessonStage.COUNT, stringResource(stage.title))
     // Narrow (phone standing up): the buttons go under the stage name, so the name is not squeezed.
     BoxWithConstraints(modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-        val wide = maxWidth >= WIDE_BAR
-        val tiny = maxWidth < TINY_BAR
+        // Measured in letters, not dp: with big system text (WCAG 1.4.4, 2026-12-22), "Próxima etapa" was cut on a 412 dp phone.
+        val room = maxWidth / LocalDensity.current.fontScale.coerceAtLeast(1f)
+        val wide = room >= WIDE_BAR
+        val tiny = room < TINY_BAR
         // A phone lying down (under 480 dp high, 2026-12-22): one row even below 640 dp, with the name in up to
         // two lines beside the buttons, so the stage itself gets the height (640 × 360).
-        val oneRow = wide || (isShortWindow() && maxWidth >= SHORT_ONE_ROW)
+        val oneRow = wide || (isShortWindow() && room >= SHORT_ONE_ROW)
         Column(Modifier.fillMaxWidth()) {
             val name = @Composable { textModifier: Modifier ->
                 Text(
