@@ -219,6 +219,10 @@ fun TimedStrumScreen(
                 // takes the room left above them, instead of 150 dp over an empty strip (1024 × 600, 1280 × 720).
                 sideActions && state.phase == TimedStrumState.Phase.READY ->
                     maxOf(maxHeight * 0.3f, maxHeight - READY_SIDE_ROOM).coerceIn(150.dp, 320.dp)
+                // A tablet or open foldable standing up (2026-12-22): the lane grows into the empty strip under the
+                // start buttons, so the strings are easier to read (768 × 1024, 600 × 960).
+                !narrow && maxHeight >= 700.dp && state.phase == TimedStrumState.Phase.READY ->
+                    maxOf(maxHeight * 0.3f, maxHeight - READY_TALL_ROOM).coerceIn(150.dp, 400.dp)
                 state.phase == TimedStrumState.Phase.READY -> (maxHeight * 0.3f).coerceIn(150.dp, 280.dp)
                 // A small phone standing up (2026-12-22): a lower lane during the pass, so the Tom's feedback and
                 // "Pausar" (or "Parar sem contar") show without scrolling on a 320 × 568 screen.
@@ -550,3 +554,6 @@ private val WIDE_LANE_WIDTH = 760.dp
 
 /** Room under the lane before the pass when the start buttons sit beside the explanation: the Tom, the explanation and the legend. */
 private val READY_SIDE_ROOM = 300.dp
+
+/** Room under the lane before the pass on a tablet standing up: the explanation, the legend and the buttons under it. */
+private val READY_TALL_ROOM = 440.dp
