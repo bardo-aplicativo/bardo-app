@@ -56,6 +56,7 @@ import app.bardo.ui.components.WindingPath
 import app.bardo.ui.components.BardoPrimaryButton
 import app.bardo.ui.components.BardoSecondaryButton
 import app.bardo.ui.components.isShortWindow
+import app.bardo.ui.components.isNarrowWindow
 import app.bardo.ui.components.isLowWideWindow
 import app.bardo.ui.components.greyedOut
 import app.bardo.ui.resources.*
@@ -270,10 +271,25 @@ private fun UnitBanner(number: Int, unit: SongPath.Unit, starred: Int, total: In
 @Composable
 private fun NewChordButtons(chords: List<Chord>) {
     val colors = MaterialTheme.colorScheme
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+    val player = rememberSoundPlayer()
+    val label = @Composable {
         Text(stringResource(Res.string.song_path_listen_chords), style = MaterialTheme.typography.labelLarge, color = colors.onSecondary)
-        val player = rememberSoundPlayer()
-        chords.forEach { chord -> ListenChordChip(chord, player) }
+    }
+    val row = @Composable { withLabel: Boolean ->
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+            if (withLabel) label()
+            chords.forEach { chord -> ListenChordChip(chord, player) }
+        }
+    }
+    // On a small phone (2026-12-22), "Ouvir:" sits on its own line: beside it, the third chord of a unit
+    // (Dm, at 360 dp) dropped alone to a second line.
+    if (isNarrowWindow()) {
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            label()
+            row(false)
+        }
+    } else {
+        row(true)
     }
 }
 
