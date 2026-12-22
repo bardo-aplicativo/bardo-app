@@ -473,13 +473,13 @@ private fun HomeContentLyingDown(
             Spacer(Modifier.height(16.dp))
             Row(Modifier.padding(start = 40.dp, end = 24.dp), horizontalArrangement = Arrangement.spacedBy(24.dp), verticalAlignment = Alignment.CenterVertically) {
                 // Wider here, so the achievements take fewer rows and the modules show sooner on a low computer screen (2026-12-19).
-                PracticeStatsBar(practice, Modifier.weight(1f, fill = false), onChallenge = challengeAction(practice, onSong, onPlayAlong), maxCardWidth = 960.dp)
+                PracticeStatsBar(practice, Modifier.weight(1f, fill = false), onChallenge = challengeAction(practice, onSong, onPlayAlong), maxCardWidth = 960.dp, wrapBadges = true)
                 NextUpButton(nextUp, onSong, Modifier.width(320.dp))
             }
         } else if (grid) {
             practice?.let {
                 Spacer(Modifier.height(16.dp))
-                PracticeStatsBar(it, Modifier.padding(start = 40.dp, end = 24.dp), onChallenge = challengeAction(it, onSong, onPlayAlong))
+                PracticeStatsBar(it, Modifier.padding(start = 40.dp, end = 24.dp), onChallenge = challengeAction(it, onSong, onPlayAlong), wrapBadges = true)
             }
             nextUp?.let {
                 Spacer(Modifier.height(16.dp))

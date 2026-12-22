@@ -64,7 +64,7 @@ import org.jetbrains.compose.resources.stringResource
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun PracticeStatsBar(summary: RewardUseCase.Summary, modifier: Modifier = Modifier, onChallenge: (() -> Unit)? = null, maxCardWidth: Dp = 720.dp) {
+fun PracticeStatsBar(summary: RewardUseCase.Summary, modifier: Modifier = Modifier, onChallenge: (() -> Unit)? = null, maxCardWidth: Dp = 720.dp, wrapBadges: Boolean = false) {
     val colors = MaterialTheme.colorScheme
     val won = summary.achievements.toSet()
     val description = stringResource(
@@ -149,7 +149,9 @@ fun PracticeStatsBar(summary: RewardUseCase.Summary, modifier: Modifier = Modifi
                 }
         }
         BoxWithConstraints(Modifier.fillMaxWidth()) {
-            if (maxWidth >= WRAP_BADGES_WIDTH) {
+            // wrapBadges: the Home on a computer or tablet, where a mouse can't drag the row sideways even when
+            // the card is narrower (a 1100 × 700 window cut "Uma semana tocando" in half; 2026-12-22).
+            if (wrapBadges || maxWidth >= WRAP_BADGES_WIDTH) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { badges() }
             } else {
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) { badges() }
