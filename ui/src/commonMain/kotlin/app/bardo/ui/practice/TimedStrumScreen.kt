@@ -240,7 +240,7 @@ fun TimedStrumScreen(
                 // A large phone lying down (2026-12-22): the lane leaves room for the Tom's feedback below it, even when the window is wide.
                 // Under the stage bar of the guided lesson on a small phone lying down (568 × 320, 2026-12-22), down to 80 dp,
                 // so "Parar sem contar" (or "Pausar") still shows.
-                short -> (maxHeight - 200.dp).coerceIn(80.dp, 220.dp)
+                short -> (maxHeight - SHORT_PASS_ROOM).coerceIn(80.dp, 220.dp)
                 // On a computer or tablet the lane grows during the pass, so the chords are easier to read from the guitar (2026-12-18).
                 // On a tall computer screen (1600 × 900, Full HD) the lane takes all but 300 dp, so no quarter of the screen stays empty (2026-12-22).
                 maxWidth >= WIDE_LANE_WIDTH -> maxOf(maxHeight * 0.6f, maxHeight - 300.dp).coerceIn(280.dp, 700.dp)
@@ -565,3 +565,7 @@ private val READY_TALL_ROOM = 440.dp
 
 /** Room under the lane before the pass on a phone lying down: the title row and the start buttons (2026-12-22). */
 private val SHORT_READY_ROOM = 180.dp
+
+/** Room under the lane during the pass on a phone lying down: the Tom's line, the next chord and "Parar sem contar"
+ * (2026-12-22: 240 dp, because on a 568 × 320 phone "Próximo acorde" was cut at the bottom). */
+private val SHORT_PASS_ROOM = 240.dp
