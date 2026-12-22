@@ -3,6 +3,8 @@ package app.bardo.ui.components
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.ui.Alignment
 import androidx.compose.material3.Text
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
@@ -27,9 +29,10 @@ class AdaptivePanesTest {
     val rule = createComposeRule()
 
     // requiredSize: wider than the emulator screen, which would otherwise cut the box to it.
+    // wrapContentSize(TopStart, unbounded): keep its left edge on screen instead of centring it.
     private fun show(width: Int, height: Int) = rule.setContent {
         BardoTheme {
-            Box(Modifier.requiredSize(width.dp, height.dp)) {
+            Box(Modifier.wrapContentSize(Alignment.TopStart, unbounded = true).requiredSize(width.dp, height.dp)) {
                 AdaptivePanes(start = { Text("esquerda") }, end = { Text("direita") })
             }
         }
