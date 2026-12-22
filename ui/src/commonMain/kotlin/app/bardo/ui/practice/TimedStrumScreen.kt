@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import app.bardo.ui.components.VerticallyCentred
+import app.bardo.ui.components.windowHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
@@ -431,8 +432,11 @@ private fun TimedStrumSummaryBody(summary: TimedStrumState.Summary, beats: List<
             style = MaterialTheme.typography.bodyLarge,
         )
     }
+    // A tablet or small computer lying down (1024 × 600, 2026-12-22): the chord rows come before the prize card,
+    // so the chord to practise, with "Ouvir" and "Abrir a aula", shows without scrolling.
+    val chordsFirst = summary.perChord.isNotEmpty() && windowHeight() < LOW_TWO_COLUMN_HEIGHT
     val details: @Composable () -> Unit = {
-        reward?.let { RewardCard(it) }
+        if (!chordsFirst) reward?.let { RewardCard(it) }
         if (summary.perChord.isEmpty()) {
             summary.level?.let { MasteryGauge(it, chordSymbol) }
         } else {
@@ -445,6 +449,7 @@ private fun TimedStrumSummaryBody(summary: TimedStrumState.Summary, beats: List<
             }
             summary.perChord.forEach { chord -> PerChordRow(chord, highlighted = chord == focus) }
         }
+        if (chordsFirst) reward?.let { RewardCard(it) }
     }
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         if (maxWidth >= TWO_COLUMN_SUMMARY) {
@@ -479,6 +484,8 @@ private fun TimedStrumSummaryBody(summary: TimedStrumState.Summary, beats: List<
 private val END_TOP_SPACE = 120.dp
 /** From this width the end of a pass splits in two columns. */
 private val TWO_COLUMN_SUMMARY = 760.dp
+/** Below this window height, the chord rows come before the prize card at the end of a pass. */
+private val LOW_TWO_COLUMN_HEIGHT = 700.dp
 /** The end of a pass in one column is never wider than the prize card. */
 private val SINGLE_COLUMN_MAX = 560.dp
 // Down to a foldable or small tablet lying down (960 × 600, 2026-12-22): the explanation shrinks to fit.
