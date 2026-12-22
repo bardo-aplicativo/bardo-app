@@ -80,6 +80,8 @@ import app.bardo.tutoring.practice.ChordPracticeState.Phase
 import app.bardo.tutoring.practice.PracticeStringState
 import app.bardo.tutoring.practice.StringFeedback
 import app.bardo.ui.components.AdaptivePanes
+import app.bardo.ui.components.isNarrowWindow
+import app.bardo.ui.components.windowHeight
 import app.bardo.ui.components.BackArrowButton
 import app.bardo.ui.components.BardoPrimaryButton
 
@@ -254,6 +256,9 @@ private fun PracticeNeck(
         state.current?.feedback == StringFeedback.CORRECT -> TomMood.HAPPY
         else -> TomMood.CONFUSED
     }
+    // A small phone standing up (under 400 dp wide and 700 dp high): a lower neck and the chord
+    // symbol beside Tom, so the string's result and its buttons fit a 320 × 568 screen.
+    val small = isNarrowWindow() && windowHeight() < SMALL_PHONE_HEIGHT
     Surface(Modifier.fillMaxSize(), color = colors.tertiary, contentColor = colors.onTertiary) {
         // On a computer the practice keeps a readable width, centred, instead of a neck stretched end to end.
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
@@ -270,8 +275,9 @@ private fun PracticeNeck(
                             BackArrowButton(onClick = onExit)
                             Column(Modifier.weight(1f).padding(start = 12.dp)) {
                                 Text(stringResource(Res.string.practice_title, chordName(LocalChordLesson.current.chord), state.chordSymbol), style = MaterialTheme.typography.headlineSmall, color = colors.inverseOnSurface)
-                                Text(fingerInstruction(state.strings), style = MaterialTheme.typography.bodyLarge)
-                                mutedStringsInstruction(state.strings)?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
+                                val instructionStyle = if (small) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodyLarge
+                                Text(fingerInstruction(state.strings), style = instructionStyle)
+                                mutedStringsInstruction(state.strings)?.let { Text(it, style = instructionStyle) }
                                 Text(stringResource(Res.string.practice_instructions), style = MaterialTheme.typography.bodyMedium)
                             }
                             if (wide) {
@@ -282,19 +288,17 @@ private fun PracticeNeck(
                         if (!wide) {
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                                 TextButton(onClick = onWatchVideo) { Text(stringResource(Res.string.practice_watch_video), color = colors.onTertiary) }
-                                TomHead(mood, Modifier.size(56.dp))
+                                // A small phone: the chord symbol sits in this line, so the result and
+                                // "Próxima corda" show without scrolling.
+                                if (small) ChordSymbolPill(state.chordSymbol)
+                                TomHead(mood, Modifier.size(if (small) 48.dp else 56.dp))
                             }
                         }
                     }
                 }
 
-                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    Text(
-                        state.chordSymbol,
-                        style = MaterialTheme.typography.headlineSmall,
-                        color = colors.onPrimary,
-                        modifier = Modifier.background(colors.primary, RoundedCornerShape(8.dp)).padding(horizontal = 12.dp, vertical = 2.dp),
-                    )
+                if (!small) {
+                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { ChordSymbolPill(state.chordSymbol) }
                 }
                 // A taller neck when there is room, so the strings and fingers are easier to see.
                 BoxWithConstraints(Modifier.fillMaxWidth()) {
@@ -304,7 +308,7 @@ private fun PracticeNeck(
                         listening = state.phase == Phase.LISTENING,
                         volume = volumeFraction(state.levelDb),
                         description = neckDescription(state.strings),
-                        modifier = Modifier.fillMaxWidth().height((maxWidth / 4.5f).coerceIn(150.dp, 210.dp)),
+                        modifier = Modifier.fillMaxWidth().height(if (small) 100.dp else (maxWidth / 4.5f).coerceIn(150.dp, 210.dp)),
                     )
                 }
 
@@ -317,7 +321,7 @@ private fun PracticeNeck(
                         Button(interactionSource = ringFocus2.source, modifier = ringFocus2.modifier, onClick = onAllowMic, colors = yellowButton()) { Text(stringResource(Res.string.practice_mic_allow)) }
                     }
                     else -> {
-                        state.current?.let { CurrentStringBar(state, it, onNext, onRepeat, onSkip, paused) }
+                        state.current?.let { CurrentStringBar(state, it, onNext, onRepeat, onSkip, paused, small) }
                         if (onPause != null && state.current != null && state.phase != Phase.SHOWING_RESULT) {
                             val ringFocus3 = rememberButtonFocus(MaterialTheme.colorScheme.secondary)
                             OutlinedButton(onClick = if (paused) onResume else onPause, interactionSource = ringFocus3.source, modifier = ringFocus3.modifier.then(Modifier.align(Alignment.CenterHorizontally))) {
@@ -341,6 +345,19 @@ private fun PracticeNeck(
     }
 }
 
+@Composable
+private fun ChordSymbolPill(symbol: String) {
+    val colors = MaterialTheme.colorScheme
+    Text(
+        symbol,
+        style = MaterialTheme.typography.headlineSmall,
+        color = colors.onPrimary,
+        modifier = Modifier.background(colors.primary, RoundedCornerShape(8.dp)).padding(horizontal = 12.dp, vertical = 2.dp),
+    )
+}
+
+private val SMALL_PHONE_HEIGHT = 700.dp
+
 /** Under the neck: which string to play, then how it came out, with the buttons. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -351,6 +368,7 @@ private fun CurrentStringBar(
     onRepeat: () -> Unit,
     onSkip: () -> Unit,
     paused: Boolean = false,
+    small: Boolean = false,
 ) {
     val colors = MaterialTheme.colorScheme
     // Narrow (phone standing up): the buttons go under the result, in one line, so the text keeps
@@ -369,7 +387,7 @@ private fun CurrentStringBar(
         }
         if (narrow) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                StringResult(state, current, paused, Modifier.fillMaxWidth())
+                StringResult(state, current, paused, Modifier.fillMaxWidth(), small)
                 FlowRow(
                     Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
@@ -387,7 +405,7 @@ private fun CurrentStringBar(
 
 /** Which string to play, then how it came out. */
 @Composable
-private fun StringResult(state: ChordPracticeState, current: PracticeStringState, paused: Boolean, modifier: Modifier) {
+private fun StringResult(state: ChordPracticeState, current: PracticeStringState, paused: Boolean, modifier: Modifier, small: Boolean = false) {
     val colors = MaterialTheme.colorScheme
     Column(modifier) {
         Text(
@@ -439,12 +457,12 @@ private fun StringResult(state: ChordPracticeState, current: PracticeStringState
                     Column(Modifier.weight(1f)) {
                         Text(
                             stringResource(headlineRes(feedback, current.stringNumber)),
-                            style = MaterialTheme.typography.titleLarge,
+                            style = if (small) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold,
                             color = ink,
                             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                         )
-                        Text(feedbackText(feedback), style = MaterialTheme.typography.bodyLarge, color = ink)
+                        Text(feedbackText(feedback), style = if (small) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodyLarge, color = ink)
                     }
                 }
             }
