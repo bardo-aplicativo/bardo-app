@@ -235,7 +235,9 @@ private fun ReminderPage(onReminder: (Boolean) -> Unit, onBack: () -> Unit) {
         ) {
             Column(Modifier.fillMaxSize()) {
                 Spacer(Modifier.weight(202f))
-                Row(Modifier.fillMaxWidth()) {
+                // The Figma frame is 412 dp wide: on a tablet or computer the logo and the question keep that
+                // width, in the middle, instead of a line of text stretched across the window.
+                Row(Modifier.align(Alignment.CenterHorizontally).widthIn(max = 412.dp).fillMaxWidth()) {
                     Spacer(Modifier.weight(76f))
                     Column(Modifier.weight(301f)) {
                         Image(
