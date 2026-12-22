@@ -408,10 +408,13 @@ private fun SectionJumps(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) { chips() }
     } else {
+        // Five chips never fit one line (the list stops at 1100 dp): three over two, so "Treino de ouvido"
+        // is not left alone on the second line, as on a computer (2026-12-22).
         FlowRow(
             Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
             verticalArrangement = Arrangement.spacedBy(8.dp),
+            maxItemsInEachRow = if (labels.size == 5) 3 else Int.MAX_VALUE,
         ) { chips() }
     }
 }
