@@ -106,6 +106,8 @@ fun FingerPlacementContent(
     Surface(Modifier.fillMaxSize(), color = colors.tertiary, contentColor = colors.onTertiary) {
         AdaptivePanes(
             modifier = Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp),
+            // On a computer or tablet lying down (2026-12-22), in the middle of the window, not at the top.
+            centred = isWideWindow() && !isShortWindow(),
             start = {
                 LessonTitleRow(onExit)
                 Text(fingerInstruction(strings), style = MaterialTheme.typography.bodyLarge)

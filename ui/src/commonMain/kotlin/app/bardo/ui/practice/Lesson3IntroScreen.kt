@@ -62,6 +62,8 @@ fun Lesson3IntroScreen(askingToPractice: Boolean, onGoToPractice: () -> Unit, on
         Box(Modifier.fillMaxSize()) {
             AdaptivePanes(
                 modifier = Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp),
+                // On a computer or tablet lying down (2026-12-22), in the middle of the window, not at the top.
+                centred = isWideWindow() && !isShortWindow(),
                 start = {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         BackArrowButton(onClick = onExit)
