@@ -114,16 +114,7 @@ fun TuningCheckScreen(
                 Button(onClick = onAllowMic, interactionSource = ringFocus1.source, modifier = ringFocus1.modifier.then(Modifier.widthIn(max = MAX_BUTTON_WIDTH).fillMaxWidth())) { Text(stringResource(Res.string.practice_mic_allow)) }
             }
         }
-        val start: @Composable ColumnScope.() -> Unit = {
-            Text(stringResource(Res.string.tuning_check_title), style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.tertiary)
-            Text(stringResource(Res.string.tuning_check_instructions), style = MaterialTheme.typography.bodyLarge)
-
-            if (!wide) micAsk()
-
-            state.strings.forEachIndexed { i, string -> TuningRow(string, isCurrent = i == state.currentIndex) }
-        }
-        val end: @Composable ColumnScope.() -> Unit = {
-            if (wide) micAsk()
+        val status: @Composable ColumnScope.() -> Unit = {
             state.micError?.let { MicrophoneErrorMessage(it, onAllowMic, onRetryMic) }
 
             val current = state.current
@@ -152,6 +143,25 @@ fun TuningCheckScreen(
                     Button(onClick = onContinue, interactionSource = ringFocus3.source, modifier = ringFocus3.modifier.then(Modifier.widthIn(max = MAX_BUTTON_WIDTH).fillMaxWidth())) { Text(stringResource(Res.string.tuning_check_continue)) }
                 }
                 else -> Unit
+            }
+        }
+        val start: @Composable ColumnScope.() -> Unit = {
+            Text(stringResource(Res.string.tuning_check_title), style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.tertiary)
+            Text(stringResource(Res.string.tuning_check_instructions), style = MaterialTheme.typography.bodyLarge)
+
+            if (!wide) {
+                micAsk()
+                // In one column (a phone standing up, 2026-12-22), the string to play, the volume and the result come
+                // before the list of six strings, so "Mostrar o acorde" shows without scrolling on a 320 × 568 screen.
+                status()
+            }
+
+            state.strings.forEachIndexed { i, string -> TuningRow(string, isCurrent = i == state.currentIndex) }
+        }
+        val end: @Composable ColumnScope.() -> Unit = {
+            if (wide) {
+                micAsk()
+                status()
             }
         }
         if (cardWide) {
