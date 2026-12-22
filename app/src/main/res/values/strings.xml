@@ -488,10 +488,10 @@
     <string name="home_week_letters">S,T,Q,Q,S,S,D</string>
     <string name="home_week_description">Praticou em %1$d dos últimos 7 dias.</string>
     <string name="home_week_xp_description">%1$d XP nos últimos 7 dias.</string>
-    <string name="home_stats_description">Nível %1$d, %2$d pontos, %3$d dias seguidos de prática, %4$d de %5$d conquistas.</string>
+    <string name="home_stats_description">Nível %1$d, %2$d pontos. Dias seguidos de prática: %3$d. Conquistas: %4$d de %5$d.</string>
     <string name="achievement_progress_spoken">%1$s: %2$d de %3$d</string>
     <string name="reward_new_achievements">Conquistas novas</string>
-    <string name="reward_description">Você ganhou %1$d pontos. Nível %2$d. %3$d dias seguidos de prática.</string>
+    <string name="reward_description">Você ganhou %1$d pontos. Nível %2$d. Dias seguidos de prática: %3$d.</string>
     <string name="achievement_first_song">Primeira música</string>
     <string name="achievement_perfect">Sem errar nada</string>
     <string name="achievement_chord_changer">Troca de acordes</string>
