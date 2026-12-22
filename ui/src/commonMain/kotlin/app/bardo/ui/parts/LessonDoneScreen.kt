@@ -160,7 +160,7 @@ private fun Details(percent: Int, onBackToStart: () -> Unit, onNext: (() -> Unit
             content = colors.inverseOnSurface,
             onClick = onBackToStart,
             width = null,
-            modifier = Modifier.fillMaxWidth().widthIn(max = 280.dp),
+            modifier = Modifier.widthIn(max = 280.dp).fillMaxWidth(),
         )
         if (onNext != null) {
             SmallPillButton(
@@ -169,7 +169,7 @@ private fun Details(percent: Int, onBackToStart: () -> Unit, onNext: (() -> Unit
                 content = colors.onSecondary,
                 onClick = onNext,
                 width = null,
-                modifier = Modifier.fillMaxWidth().widthIn(max = 280.dp),
+                modifier = Modifier.widthIn(max = 280.dp).fillMaxWidth(),
             )
         }
     }
