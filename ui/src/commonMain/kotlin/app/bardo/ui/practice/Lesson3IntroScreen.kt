@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
@@ -85,7 +86,8 @@ fun Lesson3IntroScreen(askingToPractice: Boolean, onGoToPractice: () -> Unit, on
                 },
                 end = {
                     Text(stringResource(if (lesson.video == null) Res.string.lesson_intro_body_no_video else Res.string.lesson3_intro_body, chordName(lesson.chord)), style = MaterialTheme.typography.bodyLarge)
-                    BardoPrimaryButton(text = stringResource(Res.string.lesson3_go_to_practice), onClick = onGoToPractice)
+                    // The buttons stop growing at 420 dp, like the main buttons of the other steps (2026-12-22).
+                    BardoPrimaryButton(text = stringResource(Res.string.lesson3_go_to_practice), onClick = onGoToPractice, modifier = Modifier.widthIn(max = MAX_BUTTON_WIDTH))
                     if (lesson.video == null) {
                         // No video chosen for this chord yet: YouTube's search for it, outside the app.
                         val uriHandler = LocalUriHandler.current
@@ -93,6 +95,7 @@ fun Lesson3IntroScreen(askingToPractice: Boolean, onGoToPractice: () -> Unit, on
                         BardoSecondaryButton(
                             text = stringResource(Res.string.lesson_intro_youtube_search),
                             onClick = { runCatching { uriHandler.openUri(YouTubeEmbed.searchUrl(query)) } },
+                            modifier = Modifier.widthIn(max = MAX_BUTTON_WIDTH),
                         )
                     }
                 },
@@ -145,3 +148,5 @@ private fun RoundChoice(label: String, mirrored: Boolean, onClick: () -> Unit) {
         Text(label, style = MaterialTheme.typography.labelMedium)
     }
 }
+
+private val MAX_BUTTON_WIDTH = 420.dp
