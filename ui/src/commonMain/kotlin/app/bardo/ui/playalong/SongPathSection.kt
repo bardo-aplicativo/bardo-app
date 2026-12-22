@@ -279,16 +279,24 @@ private fun NewChordButtons(chords: List<Chord>) {
     }
     // On the narrowest phones (under 300 dp, a folding phone closed; 2026-12-22) the chips are slimmer,
     // so the three chords of a unit still fit on one line.
+    // On a phone standing up, a unit with five new chords (2026-12-22) puts "Ouvir:" above them, three chords
+    // per line: at 412 dp, the fifth chord dropped alone to a second line.
+    val many = chords.size > 3 && windowWidth() < PHONE_WIDTH
     val slim = windowWidth() < SLIM_CHIPS_WIDTH
     val row = @Composable { withLabel: Boolean ->
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(if (slim) 4.dp else 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(if (slim) 4.dp else 8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            itemVerticalAlignment = Alignment.CenterVertically,
+            maxItemsInEachRow = if (many) MANY_PER_ROW else Int.MAX_VALUE,
+        ) {
             if (withLabel) label()
             chords.forEach { chord -> ListenChordChip(chord, player, horizontalPadding = if (slim) 6.dp else 14.dp) }
         }
     }
     // On a small phone (2026-12-22), "Ouvir:" sits on its own line: beside it, the third chord of a unit
     // (Dm, at 360 dp) dropped alone to a second line.
-    if (isNarrowWindow()) {
+    if (isNarrowWindow() || many) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             label()
             row(false)
@@ -300,6 +308,8 @@ private fun NewChordButtons(chords: List<Chord>) {
 
 private val CARD_CORNER = 32.dp
 private val SLIM_CHIPS_WIDTH = 300.dp
+private val PHONE_WIDTH = 480.dp
+private const val MANY_PER_ROW = 3
 
 /** "Desafio do dia": today's song and its bonus, or that today's is done. */
 @Composable
