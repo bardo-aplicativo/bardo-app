@@ -249,6 +249,9 @@ fun MelodyScreen(
                 short && state.phase == TimedStrumState.Phase.READY -> 110.dp
                 narrow && state.phase == TimedStrumState.Phase.READY -> 170.dp
                 state.phase == TimedStrumState.Phase.READY -> (maxHeight * 0.3f).coerceIn(170.dp, 280.dp)
+                // A small phone standing up (2026-12-22): a lower lane during the pass, so the Tom's feedback and
+                // "Pausar" (or "Parar sem contar") show without scrolling on a 320 × 568 screen.
+                narrow && maxHeight < 700.dp -> (maxHeight - 360.dp).coerceIn(170.dp, 280.dp)
                 // A large phone lying down (2026-12-22): the lane leaves room for the Tom's feedback below it, even when the window is wide.
                 short -> (maxHeight - 200.dp).coerceIn(110.dp, 220.dp)
                 // On a computer or tablet the lane grows during the pass, so the notes are easier to read from the guitar (2026-12-18).
