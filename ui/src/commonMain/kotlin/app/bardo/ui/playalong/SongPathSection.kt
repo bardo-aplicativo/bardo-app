@@ -132,17 +132,34 @@ fun ColumnScope.SongPathSection(
     // A phone lying down: lower cards and a smaller swing, so the path does not take a screen per song.
     val lowWide = isLowWideWindow()
     val short = isShortWindow() || lowWide
-    TomCheer(SongPath.cheer(bests), Modifier.align(Alignment.CenterHorizontally))
     // One big button that opens the song to play next, as the "continue" button of game-like learning apps
     // (2026-12-18): the first song still without a star, always open (SongPath.nextToEarn).
-    SongPath.nextToEarn(bests)?.let { next ->
-        val played = bests[PlayAlongCatalog.trackSongId(next.track)] != null || next != SongPath.songs.first()
-        val title = stringResource(songTitleRes(next.id))
-        BardoPrimaryButton(
-            text = stringResource(if (played) Res.string.song_path_continue else Res.string.song_path_begin, title),
-            onClick = { onSong(next.track) },
-            modifier = Modifier.align(Alignment.CenterHorizontally).widthIn(max = 420.dp).fillMaxWidth(),
-        )
+    val next = SongPath.nextToEarn(bests)
+    val nextButton: @Composable (Modifier) -> Unit = { modifier ->
+        next?.let { next ->
+            val played = bests[PlayAlongCatalog.trackSongId(next.track)] != null || next != SongPath.songs.first()
+            val title = stringResource(songTitleRes(next.id))
+            BardoPrimaryButton(
+                text = stringResource(if (played) Res.string.song_path_continue else Res.string.song_path_begin, title),
+                onClick = { onSong(next.track) },
+                modifier = modifier,
+            )
+        }
+    }
+    // A phone lying down (2026-12-22): the Tom and the button side by side, so the first unit of the path
+    // shows without scrolling instead of half the screen going to them.
+    if (isShortWindow() && next != null) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            TomCheer(SongPath.cheer(bests), Modifier.weight(1f))
+            nextButton(Modifier.weight(1f).widthIn(max = 420.dp))
+        }
+    } else {
+        TomCheer(SongPath.cheer(bests), Modifier.align(Alignment.CenterHorizontally))
+        nextButton(Modifier.align(Alignment.CenterHorizontally).widthIn(max = 420.dp).fillMaxWidth())
     }
     val today = remember { RewardUseCase.today() }
     val challenge = SongPath.dailyChallenge(bests, today)
