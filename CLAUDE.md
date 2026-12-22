@@ -477,7 +477,7 @@ Decidido em 2026-11-22.
 
 ### Aulas 1 e 2 no app
 
-Implementado em 2026-12-01. Os passos de cada aula estão em `app.bardo.tutoring.lesson.LessonCatalog` (`LessonStep`), os textos em `strings.xml` e as figuras em `app.bardo.ui.lesson.LessonStepContent`. **As figuras são provisórias** (desenhos que já estavam no app) até a equipe de Interface entregar as ilustrações das aulas. A tela (`LessonScreen`) também é provisória, só com o tema.
+Implementado em 2026-12-01. Os passos de cada aula estão em `app.bardo.tutoring.lesson.LessonCatalog` (`LessonStep`), os textos em `strings.xml` e as figuras em `app.bardo.ui.lesson.LessonStepContent`. **As figuras são provisórias** (desenhos que já estavam no app) até a equipe de Interface entregar as ilustrações das aulas. A tela (`LessonScreen`) também é provisória, só com o tema. Desde 2026-12-22, os botões dela ("Ver o vídeo", "Próximo", "Concluir aula", "Voltar") param de crescer em 420 dp, como os da aula guiada, em vez de esticar pela tela num tablet ou computador.
 
 ### Orientação da tela nas aulas
 
