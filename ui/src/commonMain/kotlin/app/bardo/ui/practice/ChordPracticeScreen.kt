@@ -313,7 +313,7 @@ private fun PracticeNeck(
                         listening = state.phase == Phase.LISTENING,
                         volume = volumeFraction(state.levelDb),
                         description = neckDescription(state.strings),
-                        modifier = Modifier.fillMaxWidth().height(if (small) 88.dp else (maxWidth / 4.5f).coerceIn(150.dp, 210.dp)),
+                        modifier = Modifier.fillMaxWidth().height(neckHeight(small, maxWidth, windowHeight())),
                     )
                 }
 
@@ -536,3 +536,21 @@ private fun stripResult(feedback: StringFeedback): BeatResult = when (feedback) 
 /** Volume bar: from silence (−60 dB) to loud (0 dB). Presentation only. */
 private fun volumeFraction(levelDb: Double?): Float =
     (((levelDb ?: -60.0) + 60.0) / 60.0).coerceIn(0.0, 1.0).toFloat()
+
+/**
+ * The neck's height: low on a small phone, a quarter of the width elsewhere, and on a tall wide screen
+ * (a computer at 1600 × 900 or Full HD, a tablet) it grows with the window, so the lower half does not stay empty (2026-12-22).
+ */
+private fun neckHeight(small: Boolean, width: Dp, windowHeight: Dp): Dp {
+    if (small) return 88.dp
+    val byWidth = (width / 4.5f).coerceIn(150.dp, 210.dp)
+    if (width < TALL_NECK_MIN_WIDTH) return byWidth
+    return (windowHeight - TALL_NECK_ROOM).coerceIn(byWidth, TALL_NECK_MAX)
+}
+
+/** From this width the neck may grow with the window's height. */
+private val TALL_NECK_MIN_WIDTH = 700.dp
+/** The lesson bar, the header, the chord symbol, the result and its buttons, left out of the window's height. */
+private val TALL_NECK_ROOM = 440.dp
+/** The neck never gets taller than this. */
+private val TALL_NECK_MAX = 400.dp
