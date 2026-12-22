@@ -1,6 +1,7 @@
 package app.bardo.ui.home
 
 import androidx.compose.foundation.LocalIndication
+import app.bardo.ui.components.windowWidth
 import app.bardo.ui.components.greyedOut
 
 import app.bardo.tutoring.lesson.PlayAlongCatalog
@@ -470,7 +471,9 @@ private fun HomeContentLyingDown(
                 modifier = Modifier.weight(1f),
             )
         }
-        if (grid && practice != null && nextUp != null) {
+        // Beside the stats card only where it leaves the card wide (2026-12-22): on a 1024 dp tablet lying down the card
+        // got about 500 dp, the achievements took five rows and the modules started below a 600 dp high screen.
+        if (grid && practice != null && nextUp != null && windowWidth() >= NEXT_UP_BESIDE_MIN_WIDTH) {
             // A computer or tablet lying down: the big "Começar" sits beside the stats card, in the empty space on its right (2026-12-18).
             Spacer(Modifier.height(16.dp))
             Row(Modifier.padding(start = 40.dp, end = 24.dp), horizontalArrangement = Arrangement.spacedBy(24.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -479,13 +482,14 @@ private fun HomeContentLyingDown(
                 NextUpButton(nextUp, onSong, Modifier.width(320.dp))
             }
         } else if (grid) {
-            practice?.let {
-                Spacer(Modifier.height(16.dp))
-                PracticeStatsBar(it, Modifier.padding(start = 40.dp, end = 24.dp), onChallenge = challengeAction(it, onSong, onPlayAlong), wrapBadges = true)
-            }
+            // "Começar" first, as on a phone lying down, so it shows without scrolling; then the stats card, as wide as it may get.
             nextUp?.let {
                 Spacer(Modifier.height(16.dp))
                 NextUpButton(it, onSong, Modifier.padding(start = 40.dp).widthIn(max = 420.dp))
+            }
+            practice?.let {
+                Spacer(Modifier.height(16.dp))
+                PracticeStatsBar(it, Modifier.padding(start = 40.dp, end = 24.dp), onChallenge = challengeAction(it, onSong, onPlayAlong), maxCardWidth = 960.dp, wrapBadges = true)
             }
         }
         Spacer(Modifier.height(if (grid) 33.dp else 20.dp))
@@ -541,6 +545,9 @@ private val MODULE_ROWS_MAX_WIDTH = 1180.dp
 
 /** The grid with its side paddings (40 + 1180 + 24 dp): wider windows centre it. */
 private val GRID_MAX_WIDTH = 1244.dp
+
+/** Window width from which "Começar" sits beside the stats card in the Home grid (1180 - 1024 tablet, 1280 computer). */
+private val NEXT_UP_BESIDE_MIN_WIDTH = 1180.dp
 
 /** The narrowest module card in [ModulesInRows]: room for three chord charts. */
 private val MIN_MODULE_CARD_WIDTH = 266.dp
