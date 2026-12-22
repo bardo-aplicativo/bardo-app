@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -197,6 +198,8 @@ fun TimedStrumScreen(
             val short = maxHeight < 480.dp
             // Wide enough for the two-column summary at the end of the pass (the column has 16 dp of padding on each side).
             val twoColumnEnd = maxWidth - 32.dp >= TWO_COLUMN_SUMMARY
+            // Room for the start buttons in a column beside the explanation (a computer or tablet lying down).
+            val sideActions = maxWidth - 32.dp >= SIDE_ACTIONS_WIDTH
             val tomSize = if (narrow) 52.dp else 80.dp
             // Before the pass the lane stays low, so "Começar" shows without scrolling (2026-12-18).
             val laneHeight = when {
@@ -247,61 +250,75 @@ fun TimedStrumScreen(
                             OutlinedButton(onClick = onStop) { Text(stringResource(Res.string.timed_strum_stop), color = colors.onTertiary) }
                         }
                     }
-                    else -> Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        TomHead(TomMood.CALM, Modifier.size(tomSize))
-                        // A wide window (2026-12-18, WCAG 1.4.8): lines of about 80 characters at most, easier to read.
-                        Column(Modifier.widthIn(max = READABLE_WIDTH), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            val intro: @Composable () -> Unit = {
-                                Text(
-                                    if (changesChords) stringResource(Res.string.timed_track_body, beatsPerMinute)
-                                    else stringResource(Res.string.timed_strum_body, chordName(LocalChordLesson.current.chord), beatsPerMinute),
-                                    style = MaterialTheme.typography.bodyLarge,
-                                )
-                            }
-                            if (!short) intro()
-                            // What this variation asks for (2026-12-18), before the legend.
-                            hint?.let { Text(it, style = MaterialTheme.typography.titleMedium) }
-                            // On a phone standing up the buttons come before the legend and the notes, so
-                            // "Começar" shows without scrolling (2026-12-18, responsiveness).
-                            val details: @Composable () -> Unit = {
-                                PlayAlongLegend()
-                                if (hasKeyboard()) {
-                                    Text(stringResource(Res.string.play_along_space_hint), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.inverseOnSurface)
+                    else -> {
+                        val listen: @Composable () -> Unit = { reference?.let { ListenButton(it) } }
+                        val micError = state.micError // a local copy: the state comes from the shared module
+                        val main: @Composable () -> Unit = {
+                            when {
+                                micError != null -> {}
+                                !hasMic -> Button(onClick = onAllowMic, colors = yellow()) { Text(stringResource(Res.string.practice_mic_allow)) }
+                                else -> Button(onClick = onStart, colors = yellow(), contentPadding = PaddingValues(horizontal = 36.dp, vertical = 14.dp)) {
+                                    Text(stringResource(Res.string.timed_strum_start), style = MaterialTheme.typography.titleMedium)
                                 }
-                                Text(stringResource(Res.string.timed_strum_evaluated), style = MaterialTheme.typography.bodyMedium, color = colors.inverseOnSurface)
                             }
-                            if (!(narrow || short)) details()
-                            val listen: @Composable () -> Unit = { reference?.let { ListenButton(it) } }
-                            val micError = state.micError // a local copy: the state comes from the shared module
-                            val main: @Composable () -> Unit = {
-                                when {
-                                    micError != null -> {}
-                                    !hasMic -> Button(onClick = onAllowMic, colors = yellow()) { Text(stringResource(Res.string.practice_mic_allow)) }
-                                    else -> Button(onClick = onStart, colors = yellow(), contentPadding = PaddingValues(horizontal = 36.dp, vertical = 14.dp)) {
-                                        Text(stringResource(Res.string.timed_strum_start), style = MaterialTheme.typography.titleMedium)
+                        }
+                        val micText: @Composable () -> Unit = {
+                            if (micError == null && !hasMic) {
+                                Text(stringResource(if (micDenied) micDeniedMessage else Res.string.timed_strum_mic_needed), style = MaterialTheme.typography.bodyLarge)
+                            }
+                        }
+                        // A computer screen (2026-12-19): "Começar" and "Ouvir a música" in a column on the right,
+                        // in the empty space beside the explanation, so they show without scrolling.
+                        val side = sideActions && !short && micError == null
+                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            TomHead(TomMood.CALM, Modifier.size(tomSize))
+                            // A wide window (2026-12-18, WCAG 1.4.8): lines of about 80 characters at most, easier to read.
+                            Column(Modifier.widthIn(max = READABLE_WIDTH), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                val intro: @Composable () -> Unit = {
+                                    Text(
+                                        if (changesChords) stringResource(Res.string.timed_track_body, beatsPerMinute)
+                                        else stringResource(Res.string.timed_strum_body, chordName(LocalChordLesson.current.chord), beatsPerMinute),
+                                        style = MaterialTheme.typography.bodyLarge,
+                                    )
+                                }
+                                if (!short) intro()
+                                // What this variation asks for (2026-12-18), before the legend.
+                                hint?.let { Text(it, style = MaterialTheme.typography.titleMedium) }
+                                // On a phone standing up the buttons come before the legend and the notes, so
+                                // "Começar" shows without scrolling (2026-12-18, responsiveness).
+                                val details: @Composable () -> Unit = {
+                                    PlayAlongLegend()
+                                    if (hasKeyboard()) {
+                                        Text(stringResource(Res.string.play_along_space_hint), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.inverseOnSurface)
                                     }
+                                    Text(stringResource(Res.string.timed_strum_evaluated), style = MaterialTheme.typography.bodyMedium, color = colors.inverseOnSurface)
+                                }
+                                if (!(narrow || short)) details()
+                                if (side) {
+                                    // Shown in the column on the right.
+                                } else if (micError != null) {
+                                    listen()
+                                    MicrophoneErrorMessage(micError, onAllowMic, onStart)
+                                } else if (short) {
+                                    // A phone lying down: "Ouvir a música" and the main button side by side,
+                                    // the explanations after them (2026-12-18).
+                                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) { listen(); main() }
+                                    micText()
+                                } else {
+                                    listen()
+                                    micText()
+                                    main()
+                                }
+                                if (short) intro()
+                                if (narrow || short) details()
+                            }
+                            if (side) {
+                                Column(Modifier.padding(start = 12.dp).width(SIDE_ACTIONS_COLUMN), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                    micText()
+                                    main()
+                                    listen()
                                 }
                             }
-                            val micText: @Composable () -> Unit = {
-                                if (micError == null && !hasMic) {
-                                    Text(stringResource(if (micDenied) micDeniedMessage else Res.string.timed_strum_mic_needed), style = MaterialTheme.typography.bodyLarge)
-                                }
-                            }
-                            if (micError != null) {
-                                listen()
-                                MicrophoneErrorMessage(micError, onAllowMic, onStart)
-                            } else if (short) {
-                                // A phone lying down: "Ouvir a música" and the main button side by side,
-                                // the explanations after them (2026-12-18).
-                                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) { listen(); main() }
-                                micText()
-                            } else {
-                                listen()
-                                micText()
-                                main()
-                            }
-                            if (short) intro()
-                            if (narrow || short) details()
                         }
                     }
                 }
@@ -416,6 +433,8 @@ private fun TimedStrumSummaryBody(summary: TimedStrumState.Summary, beats: List<
 
 /** From this width the end of a pass splits in two columns. */
 private val TWO_COLUMN_SUMMARY = 760.dp
+private val SIDE_ACTIONS_WIDTH = 1060.dp
+private val SIDE_ACTIONS_COLUMN = 300.dp
 
 /** One chord of a track at the end of the pass: its chart, how many beats were right, a bar and its band. */
 @OptIn(ExperimentalLayoutApi::class)

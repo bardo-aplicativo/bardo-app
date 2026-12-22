@@ -238,6 +238,8 @@ fun MelodyScreen(
             val short = maxHeight < 480.dp
             // Wide enough for the two-column summary at the end of the pass (the column has 16 dp of padding on each side).
             val twoColumnEnd = maxWidth - 32.dp >= TWO_COLUMN_SUMMARY
+            // Room for the start buttons in a column beside the explanation (a computer or tablet lying down).
+            val sideActions = maxWidth - 32.dp >= SIDE_ACTIONS_WIDTH
             val tomSize = if (narrow) 52.dp else 80.dp
             // Before the pass the lane stays low, so "Começar" shows without scrolling (2026-12-18).
             val laneHeight = when {
@@ -366,59 +368,73 @@ fun MelodyScreen(
                             }
                         }
                     }
-                    else -> Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        TomHead(TomMood.CALM, Modifier.size(tomSize))
-                        // A wide window (2026-12-18, WCAG 1.4.8): lines of about 80 characters at most, easier to read.
-                        Column(Modifier.widthIn(max = READABLE_WIDTH), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            val intro: @Composable () -> Unit = {
-                                Text(stringResource(Res.string.melody_body, track.beatsPerMinute), style = MaterialTheme.typography.bodyLarge)
-                            }
-                            if (!short) intro()
-                            speed?.let { SpeedChooser(it, onSpeed, suggested) }
-                            // On a phone standing up the buttons come before the legend and the notes, so
-                            // "Começar" shows without scrolling (2026-12-18, responsiveness).
-                            val details: @Composable () -> Unit = {
-                                PlayAlongLegend()
-                                if (hasKeyboard()) {
-                                    Text(stringResource(Res.string.play_along_space_hint), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.inverseOnSurface)
+                    else -> {
+                        val listen: @Composable () -> Unit = { ListenButton(remember(track) { { ReferenceTrack.of(track) } }) }
+                        val micError = state.micError
+                        val main: @Composable () -> Unit = {
+                            when {
+                                micError != null -> {}
+                                !hasMic -> {
+                                    val ringFocus4 = rememberButtonFocus(MaterialTheme.colorScheme.onSecondary)
+                                    Button(interactionSource = ringFocus4.source, modifier = ringFocus4.modifier, onClick = onAllowMic, colors = yellow()) { Text(stringResource(Res.string.practice_mic_allow)) }
                                 }
-                                Text(stringResource(Res.string.melody_not_in_bkt), style = MaterialTheme.typography.bodyMedium, color = colors.inverseOnSurface)
+                                else -> Button(onClick = onStart, colors = yellow(), contentPadding = PaddingValues(horizontal = 36.dp, vertical = 14.dp)) {
+                                    Text(stringResource(Res.string.timed_strum_start), style = MaterialTheme.typography.titleMedium)
+                                }
                             }
-                            if (!(narrow || short)) details()
-                            val listen: @Composable () -> Unit = { ListenButton(remember(track) { { ReferenceTrack.of(track) } }) }
-                            val micError = state.micError
-                            val main: @Composable () -> Unit = {
-                                when {
-                                    micError != null -> {}
-                                    !hasMic -> {
-                                        val ringFocus4 = rememberButtonFocus(MaterialTheme.colorScheme.onSecondary)
-                                        Button(interactionSource = ringFocus4.source, modifier = ringFocus4.modifier, onClick = onAllowMic, colors = yellow()) { Text(stringResource(Res.string.practice_mic_allow)) }
+                        }
+                        val micText: @Composable () -> Unit = {
+                            if (micError == null && !hasMic) {
+                                Text(stringResource(if (micDenied) micDeniedMessage else Res.string.melody_mic_needed), style = MaterialTheme.typography.bodyLarge)
+                            }
+                        }
+                        // A computer screen (2026-12-19): "Ouvir a música" and "Começar" in a column on the right,
+                        // in the empty space beside the explanation, so they show without scrolling.
+                        val side = sideActions && !short && micError == null
+                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            TomHead(TomMood.CALM, Modifier.size(tomSize))
+                            // A wide window (2026-12-18, WCAG 1.4.8): lines of about 80 characters at most, easier to read.
+                            Column(Modifier.widthIn(max = READABLE_WIDTH), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                val intro: @Composable () -> Unit = {
+                                    Text(stringResource(Res.string.melody_body, track.beatsPerMinute), style = MaterialTheme.typography.bodyLarge)
+                                }
+                                if (!short) intro()
+                                speed?.let { SpeedChooser(it, onSpeed, suggested) }
+                                // On a phone standing up the buttons come before the legend and the notes, so
+                                // "Começar" shows without scrolling (2026-12-18, responsiveness).
+                                val details: @Composable () -> Unit = {
+                                    PlayAlongLegend()
+                                    if (hasKeyboard()) {
+                                        Text(stringResource(Res.string.play_along_space_hint), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.inverseOnSurface)
                                     }
-                                    else -> Button(onClick = onStart, colors = yellow(), contentPadding = PaddingValues(horizontal = 36.dp, vertical = 14.dp)) {
-                                        Text(stringResource(Res.string.timed_strum_start), style = MaterialTheme.typography.titleMedium)
-                                    }
+                                    Text(stringResource(Res.string.melody_not_in_bkt), style = MaterialTheme.typography.bodyMedium, color = colors.inverseOnSurface)
+                                }
+                                if (!(narrow || short)) details()
+                                if (side) {
+                                    // Shown in the column on the right.
+                                } else if (micError != null) {
+                                    listen()
+                                    MicrophoneErrorMessage(micError, onAllowMic, onStart)
+                                } else if (short) {
+                                    // A phone lying down: "Ouvir a música" and the main button side by side,
+                                    // the explanations after them (2026-12-18).
+                                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) { listen(); main() }
+                                    micText()
+                                } else {
+                                    listen()
+                                    micText()
+                                    main()
+                                }
+                                if (short) intro()
+                                if (narrow || short) details()
+                            }
+                            if (side) {
+                                Column(Modifier.padding(start = 12.dp).width(SIDE_ACTIONS_COLUMN), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                    micText()
+                                    main()
+                                    listen()
                                 }
                             }
-                            val micText: @Composable () -> Unit = {
-                                if (micError == null && !hasMic) {
-                                    Text(stringResource(if (micDenied) micDeniedMessage else Res.string.melody_mic_needed), style = MaterialTheme.typography.bodyLarge)
-                                }
-                            }
-                            if (micError != null) {
-                                listen()
-                                MicrophoneErrorMessage(micError, onAllowMic, onStart)
-                            } else if (short) {
-                                // A phone lying down: "Ouvir a música" and the main button side by side,
-                                // the explanations after them (2026-12-18).
-                                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) { listen(); main() }
-                                micText()
-                            } else {
-                                listen()
-                                micText()
-                                main()
-                            }
-                            if (short) intro()
-                            if (narrow || short) details()
                         }
                     }
                 }
@@ -525,6 +541,8 @@ private val NARROW_SCREEN = 420.dp
 
 /** From this width the end of a melody pass splits in two columns. */
 private val TWO_COLUMN_SUMMARY = 760.dp
+private val SIDE_ACTIONS_WIDTH = 1060.dp
+private val SIDE_ACTIONS_COLUMN = 300.dp
 
 /** The widest the explanation before a pass gets, for lines of about 80 characters. */
 private val READABLE_WIDTH = 640.dp
