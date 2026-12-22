@@ -147,8 +147,9 @@ fun ColumnScope.SongPathSection(
         }
     }
     // A phone lying down (2026-12-22): the Tom and the button side by side, so the first unit of the path
-    // shows without scrolling instead of half the screen going to them.
-    if (isShortWindow() && next != null) {
+    // shows without scrolling instead of half the screen going to them. Also on a computer or tablet lying down
+    // (isLowWideWindow, 2026-12-22): at 1024 × 600 the first unit started at the bottom edge.
+    if (short && next != null) {
         Row(
             // No wider than the unit banner and its swing (2026-12-22): at 915 dp the button stuck out past the cards.
             Modifier.widthIn(max = 720.dp).fillMaxWidth().align(Alignment.CenterHorizontally).padding(horizontal = 8.dp),
