@@ -43,9 +43,10 @@ class ChordListScreenTest {
 
         rule.onNodeWithText(text(R.string.home_lesson_minor_chords)).assertIsDisplayed()
         val emDescription = text(R.string.chord_list_card_description, "Em", text(R.string.chord_name_e_minor), text(R.string.mastery_band_learning))
-        rule.onNodeWithContentDescription(emDescription).assertIsDisplayed()
+        // Since 2026-12-18 the description starts with the lesson's place on the card ("Aula 1 de 3. ").
+        rule.onNodeWithContentDescription(emDescription, substring = true).assertIsDisplayed()
         val amDescription = text(R.string.chord_list_card_description, "Am", text(R.string.chord_name_a_minor), text(R.string.chord_list_not_started))
-        rule.onNodeWithContentDescription(amDescription).performScrollTo().performClick()
+        rule.onNodeWithContentDescription(amDescription, substring = true).performScrollTo().performClick()
         assertEquals(listOf("a_minor"), opened.map { it.chord.id })
     }
 }

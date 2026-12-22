@@ -46,8 +46,8 @@ class PlayAlongScreensTest {
         val bests = mapOf("melody-${PlayAlongCatalog.TWINKLE.id}-60" to 60)
         rule.setContent { BardoTheme { PlayAlongListScreen(onChordTrack = {}, onMelody = { opened += it }, onExit = {}, bests = bests) } }
         val title = text(R.string.melody_ode_to_joy)
-        // The first match is the card itself; a later card names it in "Ganhe 1 estrela em …".
-        rule.onAllNodesWithContentDescription(title, substring = true)[0].performScrollTo().performClick()
+        // The card is the first match that can be clicked: the Tom above the melodies also names it (2026-12-18).
+        rule.onAllNodes(hasContentDescription(title, substring = true) and hasClickAction())[0].performScrollTo().performClick()
         assertEquals(listOf(PlayAlongCatalog.ODE_TO_JOY), opened)
     }
 
@@ -101,7 +101,8 @@ class PlayAlongScreensTest {
         var started = false
         val notes = PlayAlongCatalog.TWINKLE.notes.size
         melody(MelodyState(TimedStrumState.Phase.READY, List(notes) { BeatResult.PENDING }), onStart = { started = true })
-        rule.onNodeWithText(text(R.string.melody_not_in_bkt)).assertIsDisplayed()
+        // On a narrow phone the notes sit below the start buttons (2026-12-18).
+        rule.onNodeWithText(text(R.string.melody_not_in_bkt)).performScrollTo().assertIsDisplayed()
         rule.onNodeWithContentDescription(text(R.string.melody_lane_description, text(R.string.melody_twinkle))).assertIsDisplayed()
         rule.onNodeWithText(text(R.string.timed_strum_start)).performScrollTo().performClick()
         assertEquals(true, started)
