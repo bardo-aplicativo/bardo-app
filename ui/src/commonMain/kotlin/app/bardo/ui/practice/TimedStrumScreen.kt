@@ -219,6 +219,9 @@ fun TimedStrumScreen(
                 // A small phone standing up (2026-12-22): a lower lane during the pass, so the Tom's feedback and
                 // "Pausar" (or "Parar sem contar") show without scrolling on a 320 × 568 screen.
                 narrow && maxHeight < 400.dp -> 110.dp
+                // A folded phone (under 300 dp wide, 2026-12-22): the Tom's sentence wraps into more lines, so the lane
+                // leaves 60 dp more below it and "Parar sem contar" (or "Pausar") still shows on a 280 × 653 screen.
+                narrow && maxHeight < 700.dp && maxWidth < 300.dp -> (maxHeight - 420.dp).coerceIn(150.dp, 280.dp)
                 narrow && maxHeight < 700.dp -> (maxHeight - 360.dp).coerceIn(150.dp, 280.dp)
                 // A tall phone or foldable standing up (2026-12-22): the lane grows into the empty half of the screen,
                 // so the strings are further apart and easier to read from the guitar (412 × 915, 600 × 960).
