@@ -113,7 +113,9 @@ fun HomeScreen(
     onSong: (String) -> Unit = { onPlayAlong() },
 ) {
     BoxWithConstraints(modifier.fillMaxSize().background(MaterialTheme.colorScheme.tertiary)) {
-        if (maxWidth > maxHeight) {
+        // A window narrower than 480 dp (400% zoom on a computer, WCAG 1.4.10, 2026-12-22) keeps the standing layout even
+        // when it is wider than tall: the side rail left about 200 dp and the greeting wrapped letter by letter.
+        if (maxWidth > maxHeight && maxWidth >= SIDEWAYS_MIN_WIDTH) {
             // Lying down (Figma "home", node 824:2591): the bar becomes a column on the left and the
             // modules follow one another sideways; a swipe to the left shows the next ones.
             // On a tall window (a tablet lying down, a computer) the modules go down instead, the
@@ -544,6 +546,8 @@ private val GRID_MAX_WIDTH = 1244.dp
 private val MIN_MODULE_CARD_WIDTH = 266.dp
 
 /** Below this window height, lying down keeps the Figma's sideways modules (a phone lying down). */
+/** Below this width the Home keeps the standing layout, even when the window is wider than tall. */
+private val SIDEWAYS_MIN_WIDTH = 480.dp
 private val GRID_MIN_HEIGHT = 600.dp
 
 /**
