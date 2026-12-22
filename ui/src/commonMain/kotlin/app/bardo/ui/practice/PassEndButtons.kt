@@ -38,6 +38,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.widthIn
+import app.bardo.ui.components.isShortWindow
 import androidx.compose.ui.graphics.StrokeCap
 import org.jetbrains.compose.resources.stringResource
 
@@ -80,7 +81,10 @@ internal fun PassEndButtons(onTryAgain: () -> Unit, onDone: () -> Unit, next: Ne
             delay(UNLOCK_READ_GAP_MS)
         }
     }
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    // On a phone lying down (since 2026-12-22), the buttons come first and the unit and unlock lines
+    // under them: above, they pushed "Tentar de novo" and "Voltar à lista" below the screen (640 × 360).
+    val statusLast = isShortWindow()
+    val status: @Composable () -> Unit = {
         if (milestone != null && !milestone.wasDone && unitDone) {
             UnitDoneBanner(milestone.title)
         } else if (milestone != null && !milestone.wasDone && milestone.total > 0) {
@@ -97,6 +101,9 @@ internal fun PassEndButtons(onTryAgain: () -> Unit, onDone: () -> Unit, next: Ne
                     .semantics { liveRegion = LiveRegionMode.Polite },
             )
         }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (!statusLast) status()
         // The main step first, on its own line: three buttons in one flowing row squeezed the last one
         // to an empty outline on some widths.
         val mainFocus = rememberButtonFocus(colors.onSecondary)
@@ -132,6 +139,7 @@ internal fun PassEndButtons(onTryAgain: () -> Unit, onDone: () -> Unit, next: Ne
                 OutlinedButton(onClick = onDone, modifier = backFocus.modifier, interactionSource = backFocus.source) { Text(backToList, color = colors.onTertiary) }
             }
         }
+        if (statusLast) status()
         if (hasKeyboard()) {
             Text(stringResource(Res.string.play_along_retry_key_hint), style = MaterialTheme.typography.bodyMedium, color = colors.inverseOnSurface)
         }
