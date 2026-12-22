@@ -23,6 +23,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.bardo.domain.Chord
 import app.bardo.ui.audio.GuitarSamples
@@ -50,6 +51,7 @@ internal fun ListenChordChip(
     ink: Color = MaterialTheme.colorScheme.onTertiary,
     modifier: Modifier = Modifier,
     ring: Color = ink,
+    horizontalPadding: Dp = 14.dp,
 ) {
     LaunchedEffect(Unit) { GuitarSamples.load() }
     val spoken = stringResource(Res.string.song_path_listen_chord, chordName(chord))
@@ -60,7 +62,7 @@ internal fun ListenChordChip(
             .focusRing(focus, RoundedCornerShape(24.dp), ring)
             .clickable(focus, indication = LocalIndication.current, role = Role.Button, onClickLabel = spoken) { player.play(ReferenceTrack.chord(chord)) }
             .semantics { contentDescription = spoken }
-            .padding(horizontal = 14.dp),
+            .padding(horizontal = horizontalPadding),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {

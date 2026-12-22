@@ -57,6 +57,7 @@ import app.bardo.ui.components.BardoPrimaryButton
 import app.bardo.ui.components.BardoSecondaryButton
 import app.bardo.ui.components.isShortWindow
 import app.bardo.ui.components.isNarrowWindow
+import app.bardo.ui.components.windowWidth
 import app.bardo.ui.components.isLowWideWindow
 import app.bardo.ui.components.greyedOut
 import app.bardo.ui.resources.*
@@ -276,10 +277,13 @@ private fun NewChordButtons(chords: List<Chord>) {
     val label = @Composable {
         Text(stringResource(Res.string.song_path_listen_chords), style = MaterialTheme.typography.labelLarge, color = colors.onSecondary)
     }
+    // On the narrowest phones (under 300 dp, a folding phone closed; 2026-12-22) the chips are slimmer,
+    // so the three chords of a unit still fit on one line.
+    val slim = windowWidth() < SLIM_CHIPS_WIDTH
     val row = @Composable { withLabel: Boolean ->
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(if (slim) 4.dp else 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
             if (withLabel) label()
-            chords.forEach { chord -> ListenChordChip(chord, player) }
+            chords.forEach { chord -> ListenChordChip(chord, player, horizontalPadding = if (slim) 6.dp else 14.dp) }
         }
     }
     // On a small phone (2026-12-22), "Ouvir:" sits on its own line: beside it, the third chord of a unit
@@ -295,6 +299,7 @@ private fun NewChordButtons(chords: List<Chord>) {
 }
 
 private val CARD_CORNER = 32.dp
+private val SLIM_CHIPS_WIDTH = 300.dp
 
 /** "Desafio do dia": today's song and its bonus, or that today's is done. */
 @Composable
