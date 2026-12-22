@@ -33,6 +33,7 @@ import app.bardo.ui.components.isShortWindow
 import app.bardo.ui.components.isTallWindow
 import app.bardo.ui.components.windowHeight
 import app.bardo.ui.components.windowWidth
+import app.bardo.ui.components.isBigTextPhone
 import app.bardo.ui.components.isNarrowWindow
 import app.bardo.ui.components.isWideWindow
 import app.bardo.ui.components.BardoPrimaryButton
@@ -101,7 +102,8 @@ fun FingerPlacementContent(
     val finished = playback.finished
     // A small phone standing up (under 400 dp wide and 700 dp high, 2026-12-22): a lower neck and
     // "Já montei o acorde" beside Tom, so it shows without scrolling on a 320 × 568 screen.
-    val small = isNarrowWindow() && windowHeight() < SMALL_PHONE_HEIGHT
+    // Also with big system text on any phone standing up (WCAG 1.4.4, 2026-12-22).
+    val small = (isNarrowWindow() && windowHeight() < SMALL_PHONE_HEIGHT) || isBigTextPhone()
     // Also on a phone lying down (2026-12-22): beside Tom, the button shows without scrolling on a 640 × 360 screen.
     val readyBesideTom = small || isShortWindow()
 

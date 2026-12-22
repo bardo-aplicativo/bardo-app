@@ -48,6 +48,7 @@ import app.bardo.tutoring.practice.ChordPracticeState
 import app.bardo.ui.components.AdaptivePanes
 import app.bardo.ui.components.isShortWindow
 import app.bardo.ui.components.windowHeight
+import app.bardo.ui.components.isBigTextPhone
 import app.bardo.ui.components.isNarrowWindow
 import androidx.compose.foundation.layout.ColumnScope
 import app.bardo.ui.components.labelRes
@@ -82,7 +83,8 @@ fun LessonCompleteScreen(
     // Since 2026-12-18: on a phone lying down (short window), a smaller mascot and the buttons right under
     // the title, so the next step shows without scrolling.
     // Since 2026-12-22, also on a small phone standing up (under 400 dp wide and 700 dp high).
-    val short = isShortWindow() || (isNarrowWindow() && windowHeight() < 700.dp)
+    // Also with big system text on any phone standing up (WCAG 1.4.4, 2026-12-22).
+    val short = isShortWindow() || (isNarrowWindow() && windowHeight() < 700.dp) || isBigTextPhone()
     val actions: @Composable ColumnScope.() -> Unit = {
                 // The two buttons wrap to two lines on a narrow phone, instead of squeezing "Continuar"
                 // letter by letter (since 2026-12-22).

@@ -81,6 +81,7 @@ import app.bardo.tutoring.practice.ChordPracticeState.Phase
 import app.bardo.tutoring.practice.PracticeStringState
 import app.bardo.tutoring.practice.StringFeedback
 import app.bardo.ui.components.AdaptivePanes
+import app.bardo.ui.components.isBigTextPhone
 import app.bardo.ui.components.isNarrowWindow
 import app.bardo.ui.components.windowHeight
 import app.bardo.ui.components.BackArrowButton
@@ -263,7 +264,8 @@ private fun PracticeNeck(
     }
     // A small phone standing up (under 400 dp wide and 700 dp high): a lower neck and the chord
     // symbol beside Tom, so the string's result and its buttons fit a 320 × 568 screen.
-    val small = isNarrowWindow() && windowHeight() < SMALL_PHONE_HEIGHT
+    // Also with big system text on any phone standing up (WCAG 1.4.4, 2026-12-22).
+    val small = (isNarrowWindow() && windowHeight() < SMALL_PHONE_HEIGHT) || isBigTextPhone()
     Surface(Modifier.fillMaxSize(), color = colors.tertiary, contentColor = colors.onTertiary) {
         // On a computer the practice keeps a readable width, centred, instead of a neck stretched end to end.
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
