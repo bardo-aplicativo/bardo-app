@@ -530,7 +530,9 @@ private fun HomeContentLyingDown(
 }
 
 /** From this width, standing up (a tablet), the module cards go two per row. */
-private val TWO_COLUMNS_MIN_WIDTH = 600.dp
+// The width inside the screen's padding: a 600 dp foldable standing up has 568 dp, and its single photos
+// were stretched across the screen (2026-12-22).
+private val TWO_COLUMNS_MIN_WIDTH = 540.dp
 
 /** Three module cards of 380 dp and their two gaps of 20 dp. */
 private val MODULE_ROWS_MAX_WIDTH = 1180.dp
