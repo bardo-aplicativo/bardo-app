@@ -237,9 +237,6 @@ fun MelodyScreen(
             // A phone lying down: a low lane and the details under the buttons, so "Começar" shows without scrolling (2026-12-18).
             val short = maxHeight < 480.dp
             // Wide enough for the two-column summary at the end of the pass (the column has 16 dp of padding on each side).
-            val twoColumnEnd = maxWidth - 32.dp >= TWO_COLUMN_SUMMARY
-            // A phone lying down or a small phone held upright (2026-12-22): at the end of a pass the empty lane hides.
-            val compactEnd = short || narrow
             // Room for the start buttons in a column beside the explanation (a computer or tablet lying down).
             val sideActions = maxWidth - 32.dp >= SIDE_ACTIONS_WIDTH
             val tomSize = if (narrow) 52.dp else 80.dp
@@ -260,9 +257,9 @@ fun MelodyScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 PlayAlongTopBar(title, state.notes, onExit)
-                // A phone lying down, or a computer or tablet with the two-column summary, at the end of the pass: no empty lane,
-                // so the buttons and the rows of each chord show without scrolling (2026-12-18).
-                if (!((compactEnd || twoColumnEnd) && state.phase == TimedStrumState.Phase.FINISHED)) RhythmLane(
+                // At the end of the pass the empty lane hides, so the buttons and the rows of each chord show without
+                // scrolling: first lying down and on wide windows (2026-12-18), then on every screen (2026-12-22).
+                if (state.phase != TimedStrumState.Phase.FINISHED) RhythmLane(
                     items = noteSeconds.mapIndexed { i, t ->
                         val note = track.notes[i]
                         LaneItem(t, note.beats * track.beatSeconds, note.target.string.number, names[i], note.target.fret, state.notes.getOrNull(i) ?: BeatResult.PENDING)
