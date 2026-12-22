@@ -244,7 +244,8 @@ fun MelodyScreen(
             val endMinHeight = if (!short && maxWidth >= WIDE_LANE_WIDTH) maxHeight - END_TOP_SPACE else 0.dp
             // A small phone standing up (narrow and under 700 dp high, 2026-12-22): the explanation after the
             // buttons too, so "Começar" shows without scrolling on a 320 × 568 screen.
-            val introLate = short || (narrow && maxHeight < 700.dp)
+            // With big system text (WCAG 1.4.4, 2026-12-22) on any phone standing up, as the text takes the screen.
+            val introLate = short || (narrow && maxHeight < 700.dp * LocalDensity.current.fontScale.coerceAtLeast(1f))
             // Wide enough for the two-column summary at the end of the pass (the column has 16 dp of padding on each side).
             // Room for the start buttons in a column beside the explanation (a computer or tablet lying down).
             val sideActions = maxWidth - 32.dp >= SIDE_ACTIONS_WIDTH
@@ -541,10 +542,12 @@ private fun SpeedChooser(speed: MelodySpeed, onSpeed: (MelodySpeed) -> Unit, sug
         // Three equal segments on one line, even on a 320 dp phone, so "Começar" stays near the top (2026-12-18).
         BoxWithConstraints(Modifier.widthIn(max = 420.dp).fillMaxWidth()) {
         // Beside the Tom on a folded phone (280 dp screen, about 190 dp here, 2026-12-22) "Devagar" was cut: smaller text and gaps.
-        val tiny = maxWidth < 220.dp
+        // With big system text (WCAG 1.4.4, 2026-12-22) the labels grow too: at 160% on a 412 dp phone, "Devagar" was cut.
+        val room = maxWidth / LocalDensity.current.fontScale.coerceAtLeast(1f)
+        val tiny = room < 220.dp
         val labelStyle = when {
             tiny -> MaterialTheme.typography.labelSmall
-            maxWidth < 300.dp -> MaterialTheme.typography.labelMedium
+            room < 300.dp -> MaterialTheme.typography.labelMedium
             else -> MaterialTheme.typography.labelLarge
         }
         Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(if (tiny) 4.dp else 6.dp)) {

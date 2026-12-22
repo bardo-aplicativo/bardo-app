@@ -205,7 +205,8 @@ fun TimedStrumScreen(
             val endMinHeight = if (!short && maxWidth >= WIDE_LANE_WIDTH) maxHeight - END_TOP_SPACE else 0.dp
             // A small phone standing up (narrow and under 700 dp high, 2026-12-22): the explanation after the
             // buttons too, so "Começar" shows without scrolling on a 320 × 568 screen.
-            val introLate = short || (narrow && maxHeight < 700.dp)
+            // With big system text (WCAG 1.4.4, 2026-12-22) on any phone standing up, as the text takes the screen.
+            val introLate = short || (narrow && maxHeight < 700.dp * LocalDensity.current.fontScale.coerceAtLeast(1f))
             // Wide enough for the two-column summary at the end of the pass (the column has 16 dp of padding on each side).
             // Room for the start buttons in a column beside the explanation (a computer or tablet lying down).
             val sideActions = maxWidth - 32.dp >= SIDE_ACTIONS_WIDTH
