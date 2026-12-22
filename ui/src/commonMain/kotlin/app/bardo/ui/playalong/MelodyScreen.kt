@@ -338,7 +338,9 @@ fun MelodyScreen(
                             val tiles: @Composable () -> Unit = {
                                 PassStatTiles(state.notes, reward?.xp)
                                 ResultBreakdown(state.notes)
-                                // The string that came out worst, to practise (2026-12-18; MelodyTrack.stringToPractise).
+                            }
+                            // The string that came out worst, to practise (2026-12-18; MelodyTrack.stringToPractise).
+                            val practise: @Composable () -> Unit = {
                                 track.stringToPractise(state.notes)?.let { string ->
                                     Text(
                                         stringResource(Res.string.melody_practise_string, string.number),
@@ -353,7 +355,9 @@ fun MelodyScreen(
                                     // A computer or a tablet lying down (2026-12-18): result, next step and tiles on the left, the prize on the right.
                                     Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
                                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) { result(); buttons(); tiles() }
-                                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) { reward?.let { RewardCard(it) } }
+                                        // The string to practise under the prize, in the right column (2026-12-22): at the bottom
+                                        // of the left one it was below the fold on a 1024 × 600 screen.
+                                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) { reward?.let { RewardCard(it) }; practise() }
                                     }
                                 } else {
                                     // A tablet standing up (2026-12-22): tiles and prize share the prize card's width.
@@ -363,6 +367,7 @@ fun MelodyScreen(
                                         // every single column (2026-12-22), so "Próxima música" shows without scrolling.
                                         buttons()
                                         tiles()
+                                        practise()
                                         reward?.let { RewardCard(it) }
                                     }
                                 }
