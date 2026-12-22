@@ -220,7 +220,7 @@ fun TimedStrumScreen(
                 // A large phone lying down (2026-12-22): the lane leaves room for the Tom's feedback below it, even when the window is wide.
                 short -> (maxHeight - 200.dp).coerceIn(110.dp, 220.dp)
                 // On a computer or tablet the lane grows during the pass, so the chords are easier to read from the guitar (2026-12-18).
-                maxWidth >= WIDE_LANE_WIDTH -> (maxHeight * 0.6f).coerceIn(280.dp, 460.dp)
+                maxWidth >= WIDE_LANE_WIDTH -> (maxHeight * 0.6f).coerceIn(280.dp, 560.dp)
                 else -> (maxHeight * 0.45f).coerceIn(150.dp, 280.dp)
             }
             Column(
