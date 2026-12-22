@@ -127,7 +127,9 @@ fun FingerPlacementContent(
                         // A computer or tablet lying down, even a tall one (1280 × 800, Full HD): grows with the window
                         // (2026-12-22), instead of the fixed 320 dp of a tablet standing up.
                         else if (isWideWindow() && windowWidth() > windowHeight()) (windowHeight() - COMPUTER_NECK_MARGIN).coerceIn(200.dp, 400.dp)
-                        else if (isTallWindow() && isWideWindow()) 320.dp
+                        // A tablet standing up grows with the window too (2026-12-22): at 800 × 1280 the neck stopped at
+                        // 320 dp with a third of the screen empty under the buttons.
+                        else if (isTallWindow() && isWideWindow()) (windowHeight() - TABLET_NECK_MARGIN).coerceIn(320.dp, 480.dp)
                         else if (isTallWindow()) 220.dp
                         // A computer screen: wide but not tall, with room under the neck (2026-12-19). It grows with the
                         // window's height, so the neck is not a thin strip above an empty half (2026-12-22).
@@ -194,6 +196,9 @@ fun FingerPlacementContent(
 
 /** On a computer or tablet the main button stops growing here, instead of stretching across the column (2026-12-18). */
 private val MAX_BUTTON_WIDTH = 420.dp
+
+/** What a tablet standing up keeps for the bar, the title, Tom and the buttons around the neck. */
+private val TABLET_NECK_MARGIN = 760.dp
 
 /** Height of a big phone lying down (412 dp and so on): the neck can grow a little there. */
 private val BIG_PHONE_LANDSCAPE = 400.dp
