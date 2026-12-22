@@ -454,6 +454,7 @@ private fun HomeContentLyingDown(
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical + WindowInsetsSides.End))
             .padding(start = side, end = side, top = 17.dp, bottom = 16.dp),
     ) {
+        val nextInGreeting = grid && nextUp != null && windowWidth() in NEXT_UP_IN_GREETING_MIN_WIDTH..<NEXT_UP_BESIDE_MIN_WIDTH
         Row(
             modifier = Modifier.fillMaxWidth().padding(start = 40.dp, end = 24.dp),
             horizontalArrangement = Arrangement.spacedBy(20.dp),
@@ -470,6 +471,9 @@ private fun HomeContentLyingDown(
                 color = MaterialTheme.colorScheme.onTertiary,
                 modifier = Modifier.weight(1f),
             )
+            // A tablet lying down too narrow for "Começar" beside the stats card (1024 × 600, 2026-12-22): the button
+            // sits on the greeting line, instead of a line of its own that pushed the modules below the screen.
+            if (nextInGreeting) NextUpButton(nextUp!!, onSong, Modifier.width(320.dp))
         }
         // Beside the stats card only where it leaves the card wide (2026-12-22): on a 1024 dp tablet lying down the card
         // got about 500 dp, the achievements took five rows and the modules started below a 600 dp high screen.
@@ -483,7 +487,7 @@ private fun HomeContentLyingDown(
             }
         } else if (grid) {
             // "Começar" first, as on a phone lying down, so it shows without scrolling; then the stats card, as wide as it may get.
-            nextUp?.let {
+            nextUp?.takeIf { !nextInGreeting }?.let {
                 Spacer(Modifier.height(16.dp))
                 NextUpButton(it, onSong, Modifier.padding(start = 40.dp).widthIn(max = 420.dp))
             }
@@ -548,6 +552,9 @@ private val GRID_MAX_WIDTH = 1244.dp
 
 /** Window width from which "Começar" sits beside the stats card in the Home grid (1180 - 1024 tablet, 1280 computer). */
 private val NEXT_UP_BESIDE_MIN_WIDTH = 1180.dp
+
+/** Window width from which "Começar" fits on the greeting line in the Home grid, below [NEXT_UP_BESIDE_MIN_WIDTH]. */
+private val NEXT_UP_IN_GREETING_MIN_WIDTH = 1000.dp
 
 /** The narrowest module card in [ModulesInRows]: room for three chord charts. */
 private val MIN_MODULE_CARD_WIDTH = 266.dp
