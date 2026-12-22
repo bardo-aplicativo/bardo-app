@@ -150,7 +150,8 @@ fun ColumnScope.SongPathSection(
     // shows without scrolling instead of half the screen going to them.
     if (isShortWindow() && next != null) {
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+            // No wider than the unit banner and its swing (2026-12-22): at 915 dp the button stuck out past the cards.
+            Modifier.widthIn(max = 720.dp).fillMaxWidth().align(Alignment.CenterHorizontally).padding(horizontal = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
