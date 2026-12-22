@@ -63,6 +63,7 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
@@ -249,6 +250,7 @@ fun MelodyScreen(
             val sideActions = maxWidth - 32.dp >= SIDE_ACTIONS_WIDTH
             val tomSize = if (narrow) 52.dp else 80.dp
             // Before the pass the lane stays low, so "Começar" shows without scrolling (2026-12-18).
+            val textScale = LocalDensity.current.fontScale.coerceAtLeast(1f)
             val laneHeight = when {
                 state.phase == TimedStrumState.Phase.FINISHED -> 110.dp
                 // Inside the guided lesson on a small phone lying down (568 × 320, 2026-12-22), less than 290 dp are left
@@ -271,12 +273,14 @@ fun MelodyScreen(
                 narrow && maxHeight < 400.dp -> 110.dp
                 // A folded phone (under 300 dp wide, 2026-12-22): the Tom's sentence wraps into more lines, so the lane
                 // leaves 60 dp more below it and "Parar sem contar" (or "Pausar") still shows on a 280 × 653 screen.
-                narrow && maxHeight < 700.dp && maxWidth < 300.dp -> (maxHeight - 420.dp).coerceIn(170.dp, 280.dp)
-                narrow && maxHeight < 700.dp -> (maxHeight - 360.dp).coerceIn(170.dp, 280.dp)
+                narrow && maxHeight < 700.dp && maxWidth < 300.dp -> (maxHeight - 420.dp * textScale).coerceIn(170.dp, 280.dp)
+                narrow && maxHeight < 700.dp -> (maxHeight - 360.dp * textScale).coerceIn(170.dp, 280.dp)
                 // A tall phone or foldable standing up (2026-12-22): the lane grows into the empty half of the screen,
                 // so the strings are further apart and easier to read from the guitar (412 × 915, 600 × 960). It leaves the same
                 // 360 dp as on a small phone, which fits the Tom's feedback and the buttons (no empty fifth under them).
-                !short && maxWidth < WIDE_LANE_WIDTH -> (maxHeight - 360.dp).coerceIn(300.dp, 520.dp)
+                // With big system text (WCAG 1.4.4, 2026-12-22) the room under the lane grows with the text, so the
+                // Tom's feedback and "Parar sem contar" still show at 160% (the lane down to 170 dp).
+                !short && maxWidth < WIDE_LANE_WIDTH -> (maxHeight - 360.dp * textScale).coerceIn(minOf(300.dp, maxOf(170.dp, 300.dp / textScale)), 520.dp)
                 // A large phone lying down (2026-12-22): the lane leaves room for the Tom's feedback below it, even when the window is wide.
                 // Under the stage bar of the guided lesson on a small phone lying down (568 × 320, 2026-12-22), down to 80 dp,
                 // so "Parar sem contar" (or "Pausar") still shows.
