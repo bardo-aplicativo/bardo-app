@@ -35,7 +35,8 @@ import app.bardo.ui.resources.*
 import app.bardo.tutoring.lesson.GuidedLessonStage
 
 /** From this width on, the stage name and both buttons fit in one line. */
-private val WIDE_BAR: Dp = 480.dp
+// 640 dp since 2026-12-22: at 480 dp the name was cut ("Etapa 3 de 7 · Posição d…") on a foldable or small tablet.
+private val WIDE_BAR: Dp = 640.dp
 
 /**
  * On top of every stage of the guided lesson: which stage this is ("Etapa 3 de 7 · Posição dos

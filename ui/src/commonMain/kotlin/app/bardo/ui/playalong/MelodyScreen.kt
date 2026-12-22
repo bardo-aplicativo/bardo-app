@@ -238,8 +238,7 @@ fun MelodyScreen(
             val short = maxHeight < 480.dp
             // Wide enough for the two-column summary at the end of the pass (the column has 16 dp of padding on each side).
             val twoColumnEnd = maxWidth - 32.dp >= TWO_COLUMN_SUMMARY
-            // A phone lying down or a small phone held upright (2026-12-22): at the end of a pass the empty lane hides
-            // and the next step comes right under the result, so "Próxima música" shows without scrolling.
+            // A phone lying down or a small phone held upright (2026-12-22): at the end of a pass the empty lane hides.
             val compactEnd = short || narrow
             // Room for the start buttons in a column beside the explanation (a computer or tablet lying down).
             val sideActions = maxWidth - 32.dp >= SIDE_ACTIONS_WIDTH
@@ -328,11 +327,11 @@ fun MelodyScreen(
                                     // A tablet standing up (2026-12-22): tiles and prize share the prize card's width.
                                     Column(Modifier.widthIn(max = 560.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                         result()
-                                        // A phone lying down: the next step right under the result, the details below (2026-12-18).
-                                        if (compactEnd) buttons()
+                                        // The next step right under the result: first on a phone lying down (2026-12-18), then in
+                                        // every single column (2026-12-22), so "Próxima música" shows without scrolling.
+                                        buttons()
                                         tiles()
                                         reward?.let { RewardCard(it) }
-                                        if (!compactEnd) buttons()
                                     }
                                 }
                             }

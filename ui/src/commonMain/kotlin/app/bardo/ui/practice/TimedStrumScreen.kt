@@ -198,8 +198,7 @@ fun TimedStrumScreen(
             val short = maxHeight < 480.dp
             // Wide enough for the two-column summary at the end of the pass (the column has 16 dp of padding on each side).
             val twoColumnEnd = maxWidth - 32.dp >= TWO_COLUMN_SUMMARY
-            // A phone lying down or a small phone held upright (2026-12-22): at the end of a pass the empty lane hides
-            // and the next step comes right under the result, so "Próxima música" shows without scrolling.
+            // A phone lying down or a small phone held upright (2026-12-22): at the end of a pass the empty lane hides.
             val compactEnd = short || narrow
             // Room for the start buttons in a column beside the explanation (a computer or tablet lying down).
             val sideActions = maxWidth - 32.dp >= SIDE_ACTIONS_WIDTH
@@ -240,7 +239,7 @@ fun TimedStrumScreen(
                 )
                 val summary = state.summary
                 when {
-                    state.phase == TimedStrumState.Phase.FINISHED && summary != null -> TimedStrumSummary(summary, state.beats, reward, state.chordSymbol, onTryAgain, onDone, next, buttonsFirst = compactEnd)
+                    state.phase == TimedStrumState.Phase.FINISHED && summary != null -> TimedStrumSummary(summary, state.beats, reward, state.chordSymbol, onTryAgain, onDone, next)
                     state.phase == TimedStrumState.Phase.PLAYING -> {
                         PlayAlongProgress(
                             ((now ?: 0.0) / (strumBeatSeconds.last() + beatSeconds)).toFloat(),
@@ -374,14 +373,14 @@ private fun nextChordSymbol(beatChords: List<String>, strumBeatSeconds: List<Dou
 
 /** The end of the pass: the title, the band of the chord, how many beats were right and the buttons. */
 @Composable
-private fun TimedStrumSummary(summary: TimedStrumState.Summary, beats: List<BeatResult>, reward: Reward?, chordSymbol: String, onTryAgain: () -> Unit, onDone: () -> Unit, next: NextSong?, buttonsFirst: Boolean = false) {
+private fun TimedStrumSummary(summary: TimedStrumState.Summary, beats: List<BeatResult>, reward: Reward?, chordSymbol: String, onTryAgain: () -> Unit, onDone: () -> Unit, next: NextSong?) {
     TomBeside(if (summary.correct) TomMood.HAPPY else TomMood.CONFUSED, 96.dp) {
-        TimedStrumSummaryBody(summary, beats, chordSymbol, onTryAgain, onDone, reward, next, buttonsFirst)
+        TimedStrumSummaryBody(summary, beats, chordSymbol, onTryAgain, onDone, reward, next)
     }
 }
 
 @Composable
-private fun TimedStrumSummaryBody(summary: TimedStrumState.Summary, beats: List<BeatResult>, chordSymbol: String, onTryAgain: () -> Unit, onDone: () -> Unit, reward: Reward?, next: NextSong?, buttonsFirst: Boolean) {
+private fun TimedStrumSummaryBody(summary: TimedStrumState.Summary, beats: List<BeatResult>, chordSymbol: String, onTryAgain: () -> Unit, onDone: () -> Unit, reward: Reward?, next: NextSong?) {
     val result: @Composable () -> Unit = {
         Text(
             stringResource(if (summary.correct) Res.string.lesson_complete_title else Res.string.lesson_complete_title_retry),
@@ -427,12 +426,12 @@ private fun TimedStrumSummaryBody(summary: TimedStrumState.Summary, beats: List<
             // the prize card's, instead of each ending at a different place.
             Column(Modifier.widthIn(max = SINGLE_COLUMN_MAX), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 result()
-                // A phone lying down: the next step right under the result, the details below (2026-12-18).
-                if (buttonsFirst) PassEndButtons(onTryAgain, onDone, next)
+                // The next step right under the result, the details below: first on a phone lying down (2026-12-18),
+                // then in every single column (2026-12-22), so "Próxima música" shows without scrolling.
+                PassEndButtons(onTryAgain, onDone, next)
                 PassStatTiles(beats, reward?.xp)
                 ResultBreakdown(beats)
                 details()
-                if (!buttonsFirst) PassEndButtons(onTryAgain, onDone, next)
             }
         }
     }
