@@ -268,8 +268,9 @@ fun MelodyScreen(
                 narrow && maxHeight < 700.dp && maxWidth < 300.dp -> (maxHeight - 420.dp).coerceIn(170.dp, 280.dp)
                 narrow && maxHeight < 700.dp -> (maxHeight - 360.dp).coerceIn(170.dp, 280.dp)
                 // A tall phone or foldable standing up (2026-12-22): the lane grows into the empty half of the screen,
-                // so the strings are further apart and easier to read from the guitar (412 × 915, 600 × 960).
-                !short && maxWidth < WIDE_LANE_WIDTH -> (maxHeight - 420.dp).coerceIn(300.dp, 420.dp)
+                // so the strings are further apart and easier to read from the guitar (412 × 915, 600 × 960). It leaves the same
+                // 360 dp as on a small phone, which fits the Tom's feedback and the buttons (no empty fifth under them).
+                !short && maxWidth < WIDE_LANE_WIDTH -> (maxHeight - 360.dp).coerceIn(300.dp, 520.dp)
                 // A large phone lying down (2026-12-22): the lane leaves room for the Tom's feedback below it, even when the window is wide.
                 short -> (maxHeight - 200.dp).coerceIn(110.dp, 220.dp)
                 // On a computer or tablet the lane grows during the pass, so the notes are easier to read from the guitar (2026-12-18).
