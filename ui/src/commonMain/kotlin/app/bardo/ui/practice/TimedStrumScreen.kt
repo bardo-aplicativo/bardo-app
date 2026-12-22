@@ -418,7 +418,9 @@ private fun TimedStrumSummaryBody(summary: TimedStrumState.Summary, beats: List<
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) { details() }
             }
         } else {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            // A tablet standing up (2026-12-22): the tiles, the bar, the prize and the chord rows share one width,
+            // the prize card's, instead of each ending at a different place.
+            Column(Modifier.widthIn(max = SINGLE_COLUMN_MAX), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 result()
                 // A phone lying down: the next step right under the result, the details below (2026-12-18).
                 if (buttonsFirst) PassEndButtons(onTryAgain, onDone, next)
@@ -433,6 +435,8 @@ private fun TimedStrumSummaryBody(summary: TimedStrumState.Summary, beats: List<
 
 /** From this width the end of a pass splits in two columns. */
 private val TWO_COLUMN_SUMMARY = 760.dp
+/** The end of a pass in one column is never wider than the prize card. */
+private val SINGLE_COLUMN_MAX = 560.dp
 private val SIDE_ACTIONS_WIDTH = 1060.dp
 private val SIDE_ACTIONS_COLUMN = 300.dp
 
@@ -445,7 +449,7 @@ private fun PerChordRow(chord: TimedStrumState.ChordSummary, highlighted: Boolea
     val tag = stringResource(Res.string.timed_track_practise_tag)
     val line = stringResource(Res.string.timed_track_chord_result, chord.chordSymbol, chord.onTimeAndRight, chord.beats)
     Row(
-        Modifier.widthIn(max = 480.dp).fillMaxWidth()
+        Modifier.fillMaxWidth()
             .then(if (highlighted) Modifier.border(3.dp, colors.secondary, RoundedCornerShape(16.dp)) else Modifier)
             .background(colors.surface, RoundedCornerShape(16.dp))
             .padding(horizontal = 12.dp, vertical = 8.dp),

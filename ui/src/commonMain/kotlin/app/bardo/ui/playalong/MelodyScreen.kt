@@ -320,7 +320,8 @@ fun MelodyScreen(
                                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) { reward?.let { RewardCard(it) } }
                                     }
                                 } else {
-                                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    // A tablet standing up (2026-12-22): tiles and prize share the prize card's width.
+                                    Column(Modifier.widthIn(max = 560.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                         result()
                                         // A phone lying down: the next step right under the result, the details below (2026-12-18).
                                         if (short) buttons()
