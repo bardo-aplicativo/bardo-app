@@ -29,6 +29,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
+import app.bardo.tutoring.lesson.ChordLesson
 import app.bardo.tutoring.lesson.ChordLessonCatalog
 import app.bardo.tutoring.lesson.ChordVariations
 import androidx.compose.foundation.layout.Box
@@ -621,43 +622,42 @@ private fun ChordPicker(chosen: String, onPick: (String) -> Unit, bests: Map<Str
     val colors = MaterialTheme.colorScheme
     // A phone lying down: one sliding row, so the variation cards show without scrolling (2026-12-18).
     val sliding = isShortWindow()
-    val buttons: @Composable () -> Unit = {
-        ChordLessonCatalog.all.forEach { lesson ->
-            val chord = lesson.chord
-            val selected = chord.id == chosen
-            val total = ChordVariations.forChord(chord).size
-            val starred = ChordVariations.starred(chord, bests)
-            val label = stringResource(Res.string.play_along_variations_chord, chordName(chord))
-            val progress = stringResource(Res.string.play_along_variations_progress, starred, total)
-            val ink = if (selected) colors.onSecondary else colors.inverseOnSurface
-            val shape = RoundedCornerShape(20.dp)
-            val source = remember { MutableInteractionSource() }
-            Column(
-                Modifier
-                    .widthIn(min = 56.dp)
-                    .background(if (selected) colors.secondary else colors.tertiaryContainer, shape)
-                    .border(1.dp, if (selected) colors.secondary else colors.inverseOnSurface.copy(alpha = 0.5f), shape)
-                    .focusRing(source, shape, if (selected) colors.onSecondary else colors.secondary)
-                    .clickable(interactionSource = source, indication = LocalIndication.current, role = Role.Tab, onClickLabel = label) { onPick(chord.id) }
-                    .semantics(mergeDescendants = true) { contentDescription = "$label. $progress"; this.selected = selected }
-                    .padding(horizontal = 14.dp, vertical = 8.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Text(chord.symbol, style = MaterialTheme.typography.titleMedium, color = ink, textAlign = TextAlign.Center)
-                // One dot per variation, filled when it has a star (2026-12-18).
-                Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                    repeat(total) { i ->
-                        Box(
-                            Modifier.size(6.dp).then(
-                                if (i < starred) Modifier.background(ink, CircleShape) else Modifier.border(1.dp, ink.copy(alpha = 0.6f), CircleShape),
-                            ),
-                        )
-                    }
+    val chip: @Composable (ChordLesson) -> Unit = { lesson ->
+        val chord = lesson.chord
+        val selected = chord.id == chosen
+        val total = ChordVariations.forChord(chord).size
+        val starred = ChordVariations.starred(chord, bests)
+        val label = stringResource(Res.string.play_along_variations_chord, chordName(chord))
+        val progress = stringResource(Res.string.play_along_variations_progress, starred, total)
+        val ink = if (selected) colors.onSecondary else colors.inverseOnSurface
+        val shape = RoundedCornerShape(20.dp)
+        val source = remember { MutableInteractionSource() }
+        Column(
+            Modifier
+                .widthIn(min = 56.dp)
+                .background(if (selected) colors.secondary else colors.tertiaryContainer, shape)
+                .border(1.dp, if (selected) colors.secondary else colors.inverseOnSurface.copy(alpha = 0.5f), shape)
+                .focusRing(source, shape, if (selected) colors.onSecondary else colors.secondary)
+                .clickable(interactionSource = source, indication = LocalIndication.current, role = Role.Tab, onClickLabel = label) { onPick(chord.id) }
+                .semantics(mergeDescendants = true) { contentDescription = "$label. $progress"; this.selected = selected }
+                .padding(horizontal = 14.dp, vertical = 8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Text(chord.symbol, style = MaterialTheme.typography.titleMedium, color = ink, textAlign = TextAlign.Center)
+            // One dot per variation, filled when it has a star (2026-12-18).
+            Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                repeat(total) { i ->
+                    Box(
+                        Modifier.size(6.dp).then(
+                            if (i < starred) Modifier.background(ink, CircleShape) else Modifier.border(1.dp, ink.copy(alpha = 0.6f), CircleShape),
+                        ),
+                    )
                 }
             }
         }
     }
+    val buttons: @Composable () -> Unit = { ChordLessonCatalog.all.forEach { chip(it) } }
     if (sliding) {
         // The chosen chord starts in view (only this row scrolls, not the list).
         val row = rememberScrollState()
@@ -667,17 +667,23 @@ private fun ChordPicker(chosen: String, onPick: (String) -> Unit, bests: Map<Str
         Row(Modifier.fillMaxWidth().horizontalScroll(row), horizontalArrangement = Arrangement.spacedBy(8.dp)) { buttons() }
     } else {
         // The rows come out even (7 and 6 on an upright tablet), instead of a full row and a short one
-        // with three chords left alone (2026-12-22).
+        // with three chords left alone (2026-12-22). The longer rows come first, and no row is more than one
+        // chord longer than another: 5, 4 and 4 on a phone held upright, not 5, 5 and 3.
         BoxWithConstraints(Modifier.fillMaxWidth()) {
-            val count = ChordLessonCatalog.all.size
+            val all = ChordLessonCatalog.all
             val fit = ((maxWidth + 8.dp) / PICKER_CHIP_STEP).toInt().coerceAtLeast(1)
-            val rows = (count + fit - 1) / fit
-            FlowRow(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                maxItemsInEachRow = (count + rows - 1) / rows,
-            ) { buttons() }
+            val rows = (all.size + fit - 1) / fit
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                var start = 0
+                for (r in 0 until rows) {
+                    val size = all.size / rows + if (r < all.size % rows) 1 else 0
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                    ) { all.subList(start, start + size).forEach { chip(it) } }
+                    start += size
+                }
+            }
         }
     }
 }
