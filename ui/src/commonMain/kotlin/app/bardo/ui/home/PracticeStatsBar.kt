@@ -302,5 +302,5 @@ private val WRAP_BADGES_WIDTH = 560.dp
 /** The widest the week strip gets: about seven 56 dp columns. */
 private val WEEK_MAX_WIDTH = 400.dp
 
-/** From this card width, the daily goal and the week share one line (2026-12-22). */
-private val GOAL_BESIDE_WEEK_WIDTH = 680.dp
+/** From this width inside the card, the daily goal and the week share one line (2026-12-22); at 692 dp (a 720 dp card on a tablet standing up) "XP" wrapped alone. */
+private val GOAL_BESIDE_WEEK_WIDTH = 720.dp
