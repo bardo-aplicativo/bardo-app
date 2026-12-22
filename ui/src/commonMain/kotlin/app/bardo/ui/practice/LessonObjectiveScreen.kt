@@ -29,6 +29,7 @@ import app.bardo.ui.components.BackArrowButton
 import app.bardo.ui.components.BardoPrimaryButton
 import app.bardo.ui.components.isNarrowWindow
 import app.bardo.ui.components.isShortWindow
+import app.bardo.ui.components.windowWidth
 import app.bardo.ui.components.isWideWindow
 
 /** Stage 1 of the guided lesson: what the student will do in this lesson. */
@@ -43,6 +44,10 @@ fun LessonObjectiveScreen(onStart: () -> Unit, onExit: () -> Unit) {
     // A small phone standing up (under 400 dp wide, 2026-12-22): "Começar a aula" right under "Ouvir o acorde",
     // before the list, so it shows without scrolling on a 320 × 568 screen.
     val narrow = !short && isNarrowWindow()
+    // A small phone lying down (under 720 dp wide, 2026-12-22): the left pane is too narrow for "Ouvir o acorde"
+    // and "Começar a aula" side by side ("Começar" broke letter by letter at 568 × 320 and 640 × 360), so "Começar a aula"
+    // opens the right pane instead.
+    val startOnRight = short && windowWidth() < SHORT_SIDE_BY_SIDE_MIN_WIDTH
     Surface(Modifier.fillMaxSize(), color = colors.tertiary, contentColor = colors.onTertiary) {
         AdaptivePanes(
             modifier = Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp),
@@ -73,7 +78,7 @@ fun LessonObjectiveScreen(onStart: () -> Unit, onExit: () -> Unit) {
                         modifier = modifier,
                     )
                 }
-                if (short) {
+                if (short && !startOnRight) {
                     Row(
                         Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
@@ -82,12 +87,15 @@ fun LessonObjectiveScreen(onStart: () -> Unit, onExit: () -> Unit) {
                         listen(Modifier)
                         BardoPrimaryButton(text = stringResource(Res.string.guided_objective_start), onClick = onStart, modifier = Modifier.weight(1f))
                     }
+                } else if (startOnRight) {
+                    listen(Modifier)
                 } else {
                     listen(Modifier.align(Alignment.CenterHorizontally))
                     if (narrow) BardoPrimaryButton(text = stringResource(Res.string.guided_objective_start), onClick = onStart, modifier = Modifier.fillMaxWidth())
                 }
             },
             end = {
+                if (startOnRight) BardoPrimaryButton(text = stringResource(Res.string.guided_objective_start), onClick = onStart, modifier = Modifier.fillMaxWidth())
                 // Since 2026-12-18 (ISO 9241-110, self-descriptiveness): where this lesson sits on its card.
                 val lesson = LocalChordLesson.current
                 ChordLessonCatalog.placeOnCard(lesson)?.let { (number, total) ->
@@ -115,6 +123,8 @@ fun LessonObjectiveScreen(onStart: () -> Unit, onExit: () -> Unit) {
 }
 
 /** The back arrow and the chord's name ("Mi menor"), on top of the stages that do not have their own header. */
+private val SHORT_SIDE_BY_SIDE_MIN_WIDTH = 720.dp
+
 @Composable
 internal fun LessonTitleRow(onExit: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
