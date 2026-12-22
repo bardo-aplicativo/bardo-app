@@ -11,7 +11,8 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -46,6 +47,8 @@ import app.bardo.tutoring.MasteryLevel
 import app.bardo.tutoring.practice.ChordPracticeState
 import app.bardo.ui.components.AdaptivePanes
 import app.bardo.ui.components.isShortWindow
+import app.bardo.ui.components.windowHeight
+import app.bardo.ui.components.isNarrowWindow
 import androidx.compose.foundation.layout.ColumnScope
 import app.bardo.ui.components.labelRes
 
@@ -62,6 +65,7 @@ import app.bardo.ui.components.labelRes
  * @param onContinue in the guided lesson, "Continuar" goes on to the play-along; "Voltar à trilha"
  *   becomes a link under the buttons.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun LessonCompleteScreen(
     summary: ChordPracticeState.Summary,
@@ -77,9 +81,16 @@ fun LessonCompleteScreen(
 
     // Since 2026-12-18: on a phone lying down (short window), a smaller mascot and the buttons right under
     // the title, so the next step shows without scrolling.
-    val short = isShortWindow()
+    // Since 2026-12-22, also on a small phone standing up (under 400 dp wide and 700 dp high).
+    val short = isShortWindow() || (isNarrowWindow() && windowHeight() < 700.dp)
     val actions: @Composable ColumnScope.() -> Unit = {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally)) {
+                // The two buttons wrap to two lines on a narrow phone, instead of squeezing "Continuar"
+                // letter by letter (since 2026-12-22).
+                FlowRow(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
                     if (onContinue == null) {
                         val ringFocus1 = rememberButtonFocus(MaterialTheme.colorScheme.secondary)
                         Button(
@@ -123,7 +134,7 @@ fun LessonCompleteScreen(
             modifier = Modifier.fillMaxSize().safeDrawingPadding().padding(20.dp),
             start = {
                 Box(
-                    Modifier.fillMaxWidth().widthIn(max = if (short) 150.dp else 280.dp).aspectRatio(1f).align(Alignment.CenterHorizontally)
+                    Modifier.widthIn(max = if (short) 150.dp else 280.dp).fillMaxWidth().aspectRatio(1f).align(Alignment.CenterHorizontally)
                         .scale(jump.value).background(colors.tertiaryContainer, CircleShape),
                     contentAlignment = Alignment.Center,
                 ) {

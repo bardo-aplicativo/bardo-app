@@ -36,6 +36,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.widthIn
@@ -199,11 +200,14 @@ fun ChordPracticeScreen(
 private fun NeedHelpOverlay(onNeedHelp: () -> Unit, onKeepTrying: () -> Unit, onExit: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     Surface(Modifier.fillMaxSize(), color = colors.tertiary.copy(alpha = 0.95f), contentColor = colors.onTertiary) {
+      BoxWithConstraints(Modifier.fillMaxSize()) {
+        // A phone standing up with little height left: a smaller Tom, so the three choices show without scrolling.
+        val tomSize = if (maxWidth < WIDE_HEADER && maxHeight < 640.dp) 140.dp else 260.dp
         AdaptivePanes(
             modifier = Modifier.fillMaxSize().safeDrawingPadding().padding(24.dp),
             start = {
                 Box(
-                    Modifier.fillMaxWidth().widthIn(max = 260.dp).aspectRatio(1f).align(Alignment.CenterHorizontally)
+                    Modifier.widthIn(max = tomSize).fillMaxWidth().aspectRatio(1f).align(Alignment.CenterHorizontally)
                         .background(colors.tertiaryContainer, CircleShape),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -222,15 +226,16 @@ private fun NeedHelpOverlay(onNeedHelp: () -> Unit, onKeepTrying: () -> Unit, on
                 val ringFocus1 = rememberButtonFocus(MaterialTheme.colorScheme.onSurface)
                 Button(
                     onClick = onKeepTrying,
-                    interactionSource = ringFocus1.source, modifier = ringFocus1.modifier.then(Modifier.fillMaxWidth().height(56.dp)),
+                    interactionSource = ringFocus1.source, modifier = ringFocus1.modifier.then(Modifier.fillMaxWidth().heightIn(min = 56.dp)),
                     shape = RoundedCornerShape(32.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = colors.surfaceVariant, contentColor = colors.onSurfaceVariant),
-                ) { Text(stringResource(Res.string.practice_help_keep_trying)) }
+                ) { Text(stringResource(Res.string.practice_help_keep_trying), textAlign = TextAlign.Center) }
                 TextButton(onClick = onExit, modifier = Modifier.align(Alignment.CenterHorizontally)) {
                     Text(stringResource(Res.string.practice_help_go_home), color = colors.secondary, textAlign = TextAlign.Center)
                 }
             },
         )
+      }
     }
 }
 
@@ -308,7 +313,7 @@ private fun PracticeNeck(
                         listening = state.phase == Phase.LISTENING,
                         volume = volumeFraction(state.levelDb),
                         description = neckDescription(state.strings),
-                        modifier = Modifier.fillMaxWidth().height(if (small) 100.dp else (maxWidth / 4.5f).coerceIn(150.dp, 210.dp)),
+                        modifier = Modifier.fillMaxWidth().height(if (small) 88.dp else (maxWidth / 4.5f).coerceIn(150.dp, 210.dp)),
                     )
                 }
 

@@ -235,7 +235,9 @@ fun MelodyScreen(
             // A phone standing up: a smaller Tom, so the instructions next to it keep their width.
             val narrow = maxWidth < NARROW_SCREEN
             // A phone lying down: a low lane and the details under the buttons, so "Começar" shows without scrolling (2026-12-18).
-            val short = maxHeight < 480.dp
+            // Not on a narrow phone standing up: inside the guided lesson, a 320 × 568 phone has less than 480 dp left
+            // under the stage bar, and was taken for a phone lying down (2026-12-22).
+            val short = maxHeight < 480.dp && !narrow
             // A small phone standing up (narrow and under 700 dp high, 2026-12-22): the explanation after the
             // buttons too, so "Começar" shows without scrolling on a 320 × 568 screen.
             val introLate = short || (narrow && maxHeight < 700.dp)
