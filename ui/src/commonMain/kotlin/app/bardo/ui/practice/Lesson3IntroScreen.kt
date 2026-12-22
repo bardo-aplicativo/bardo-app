@@ -42,8 +42,10 @@ import app.bardo.ui.components.BardoPrimaryButton
 import app.bardo.ui.components.YouTubeVideoPlayer
 import app.bardo.ui.components.YouTubeEmbed
 import app.bardo.ui.components.BardoSecondaryButton
+import app.bardo.ui.components.isShortWindow
 import app.bardo.ui.components.isTallWindow
 import app.bardo.ui.components.isWideWindow
+import app.bardo.ui.components.windowHeight
 import androidx.compose.ui.platform.LocalUriHandler
 
 /**
@@ -85,6 +87,9 @@ fun Lesson3IntroScreen(askingToPractice: Boolean, onGoToPractice: () -> Unit, on
                                 when {
                                     isTallWindow() && isWideWindow() -> 320.dp
                                     isTallWindow() -> 220.dp
+                                    // A computer or tablet lying down (2026-12-22): grows with the window, like step 3, instead
+                                    // of a 150 dp neck over half an empty screen (1024 × 600, 1280 × 720).
+                                    isWideWindow() && !isShortWindow() -> (windowHeight() - DEMO_NECK_MARGIN).coerceIn(200.dp, 320.dp)
                                     else -> 150.dp
                                 },
                             ),
@@ -159,3 +164,6 @@ private fun RoundChoice(label: String, mirrored: Boolean, onClick: () -> Unit) {
 }
 
 private val MAX_BUTTON_WIDTH = 420.dp
+
+/** Room under the neck of the demonstration on a computer: stage bar, title and margins (the same as step 3). */
+private val DEMO_NECK_MARGIN = 440.dp
