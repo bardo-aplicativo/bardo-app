@@ -617,10 +617,21 @@ private fun ChordPicker(chosen: String, onPick: (String) -> Unit, bests: Map<Str
         LaunchedEffect(chosen) { row.scrollTo(((index - 1).coerceAtLeast(0) * step).toInt()) }
         Row(Modifier.fillMaxWidth().horizontalScroll(row), horizontalArrangement = Arrangement.spacedBy(8.dp)) { buttons() }
     } else {
-        FlowRow(
-            Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) { buttons() }
+        // The rows come out even (7 and 6 on an upright tablet), instead of a full row and a short one
+        // with three chords left alone (2026-12-22).
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val count = ChordLessonCatalog.all.size
+            val fit = ((maxWidth + 8.dp) / PICKER_CHIP_STEP).toInt().coerceAtLeast(1)
+            val rows = (count + fit - 1) / fit
+            FlowRow(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                maxItemsInEachRow = (count + rows - 1) / rows,
+            ) { buttons() }
+        }
     }
 }
+
+/** About how much room one chord chip takes in the picker, gap included. */
+private val PICKER_CHIP_STEP = 72.dp
