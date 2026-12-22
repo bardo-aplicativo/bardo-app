@@ -18,7 +18,7 @@ class TrackEchoCheckTest {
     }
 
     @Test
-    fun `the quieter of the two checks is the track, decided before the first beat`() {
+    fun `the quieter of the two checks is the track and is decided before the first beat`() {
         val check = check()
         assertTrue(check.heard(0.08, StrumEcho(-30.0)))
         assertTrue(check.heard(2.1, StrumEcho(-24.0))) // the student strummed over this one
@@ -30,7 +30,7 @@ class TrackEchoCheckTest {
     }
 
     @Test
-    fun `nothing heard (headphones, volume down) is no echo`() {
+    fun `nothing heard with headphones or the volume down is no echo`() {
         val check = check()
         assertTrue(check.decideAt(3.0))
         assertNull(check.echo)
