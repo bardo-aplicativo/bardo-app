@@ -30,6 +30,7 @@ import app.bardo.tutoring.practice.PracticeStringState
 import app.bardo.ui.components.AdaptivePanes
 import app.bardo.ui.components.isShortWindow
 import app.bardo.ui.components.isTallWindow
+import app.bardo.ui.components.windowHeight
 import app.bardo.ui.components.isWideWindow
 import app.bardo.ui.components.BardoPrimaryButton
 import app.bardo.domain.GuitarString
@@ -110,8 +111,9 @@ fun FingerPlacementContent(
                     volume = 0f,
                     description = stringResource(Res.string.guided_fingers_neck_description, chordName(LocalChordLesson.current.chord), fingerInstruction(strings)),
                     // Lower on a phone lying down, taller on a tablet standing up, taller still when it is also wide (2026-12-18).
+                    // A big phone lying down (400 dp high or more) has room for a less squashed neck (2026-12-22).
                     modifier = Modifier.fillMaxWidth().height(
-                        if (isShortWindow()) 84.dp
+                        if (isShortWindow()) (if (windowHeight() >= BIG_PHONE_LANDSCAPE) 124.dp else 84.dp)
                         else if (isTallWindow() && isWideWindow()) 320.dp
                         else if (isTallWindow()) 220.dp
                         // A computer screen: wide but not tall, with room under the neck (2026-12-19).
@@ -176,3 +178,6 @@ fun FingerPlacementContent(
 
 /** On a computer or tablet the main button stops growing here, instead of stretching across the column (2026-12-18). */
 private val MAX_BUTTON_WIDTH = 420.dp
+
+/** Height of a big phone lying down (412 dp and so on): the neck can grow a little there. */
+private val BIG_PHONE_LANDSCAPE = 400.dp

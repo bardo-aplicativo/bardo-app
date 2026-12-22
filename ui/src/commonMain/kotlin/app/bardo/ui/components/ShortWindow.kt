@@ -3,6 +3,7 @@ package app.bardo.ui.components
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /** Whether the window is short (under 480 dp high), as a phone lying down: lesson paths then use lower cards. */
@@ -13,6 +14,13 @@ internal fun isShortWindow(): Boolean {
 }
 
 private val SHORT_WINDOW = 480.dp
+
+/** The window's height, in dp. */
+@Composable
+internal fun windowHeight(): Dp {
+    val height = LocalWindowInfo.current.containerSize.height
+    return with(LocalDensity.current) { height.toDp() }
+}
 
 /** Whether the window is narrow (under 400 dp wide), as a small phone standing up: chips get smaller. */
 @Composable
