@@ -106,7 +106,7 @@ fun TuningCheckScreen(
     val cardWide = isWideWindow()
     BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         // Lying down (two panes), the microphone ask goes to the right, which is empty until the microphone opens (2026-12-18).
-        val wide = maxWidth > maxHeight
+        val wide = maxWidth > maxHeight && maxWidth >= 480.dp // same rule as AdaptivePanes
         val micAsk: @Composable () -> Unit = {
             if (!hasMic) {
                 Text(stringResource(if (micDenied) micDeniedMessage else Res.string.practice_mic_needed), style = MaterialTheme.typography.bodyLarge)

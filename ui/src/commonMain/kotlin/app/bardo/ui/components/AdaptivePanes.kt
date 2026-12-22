@@ -18,6 +18,8 @@ import androidx.compose.ui.unit.dp
 /**
  * Lying down (wider than tall), [start] and [end] sit side by side, each scrolling on its own.
  * Standing, they are one column, [start] first. Used by the lesson screens, which open in landscape.
+ * Below [TWO_PANES_MIN_WIDTH] they are one column even lying down (a computer at 400% zoom, WCAG 1.4.10, since 2026-12-22):
+ * two halves of 160 dp broke the chord's name letter by letter.
  */
 @Composable
 fun AdaptivePanes(
@@ -27,7 +29,7 @@ fun AdaptivePanes(
     end: @Composable ColumnScope.() -> Unit,
 ) {
     BoxWithConstraints(modifier) {
-        if (maxWidth > maxHeight) {
+        if (maxWidth > maxHeight && maxWidth >= TWO_PANES_MIN_WIDTH) {
             Row(Modifier.fillMaxSize().testTag(TWO_PANES_TAG), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
                 Column(
                     Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()),
@@ -51,6 +53,8 @@ fun AdaptivePanes(
         }
     }
 }
+
+private val TWO_PANES_MIN_WIDTH = 480.dp
 
 /** Marks the side-by-side layout, for the screen tests. */
 const val TWO_PANES_TAG = "two_panes"
