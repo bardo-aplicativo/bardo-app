@@ -370,8 +370,10 @@ internal fun SectionTitle(text: String, modifier: Modifier = Modifier) {
         style = MaterialTheme.typography.titleLarge,
         color = MaterialTheme.colorScheme.inverseOnSurface,
         textAlign = TextAlign.Center,
-        // The focus ring after a shortcut wraps the title with room around it (2026-12-18: it clipped the text).
-        modifier = Modifier.padding(top = 4.dp).then(modifier).fillMaxWidth()
+        // The focus ring after a shortcut wraps the title with room around it (2026-12-18: it clipped the text),
+        // and hugs the title, in the middle of the row, instead of spanning the whole column (2026-12-22: on a
+        // computer it ran past the cards on both sides).
+        modifier = Modifier.fillMaxWidth().wrapContentWidth(Alignment.CenterHorizontally).padding(top = 4.dp).then(modifier)
             .padding(horizontal = 8.dp, vertical = 4.dp).semantics { heading() },
     )
 }
