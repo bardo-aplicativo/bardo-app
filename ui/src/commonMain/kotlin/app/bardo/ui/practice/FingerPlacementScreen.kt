@@ -102,6 +102,8 @@ fun FingerPlacementContent(
     // A small phone standing up (under 400 dp wide and 700 dp high, 2026-12-22): a lower neck and
     // "Já montei o acorde" beside Tom, so it shows without scrolling on a 320 × 568 screen.
     val small = isNarrowWindow() && windowHeight() < SMALL_PHONE_HEIGHT
+    // Also on a phone lying down (2026-12-22): beside Tom, the button shows without scrolling on a 640 × 360 screen.
+    val readyBesideTom = small || isShortWindow()
 
     Surface(Modifier.fillMaxSize(), color = colors.tertiary, contentColor = colors.onTertiary) {
         AdaptivePanes(
@@ -142,8 +144,8 @@ fun FingerPlacementContent(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     // A smaller Tom on a phone lying down, so "Já montei o acorde" shows without scrolling (2026-12-22).
                     TomHead(if (finished) TomMood.HAPPY else TomMood.CALM, Modifier.size(if (isShortWindow() || small) 48.dp else if (isWideWindow()) 96.dp else 72.dp))
-                    if (small) {
-                        BardoPrimaryButton(text = stringResource(Res.string.guided_fingers_ready), onClick = onDone, modifier = Modifier.padding(start = 12.dp).weight(1f))
+                    if (readyBesideTom) {
+                        BardoPrimaryButton(text = stringResource(Res.string.guided_fingers_ready), onClick = onDone, modifier = Modifier.padding(start = 12.dp).weight(1f, fill = false).widthIn(max = MAX_BUTTON_WIDTH))
                     } else if (index >= 0) {
                         Text(
                             stringResource(Res.string.guided_fingers_step, index + 1, steps.size),
@@ -153,7 +155,7 @@ fun FingerPlacementContent(
                         )
                     }
                 }
-                if (small && index >= 0) {
+                if (readyBesideTom && index >= 0) {
                     Text(
                         stringResource(Res.string.guided_fingers_step, index + 1, steps.size),
                         style = MaterialTheme.typography.labelLarge,
@@ -183,16 +185,8 @@ fun FingerPlacementContent(
                     onRestart = onRestart,
                 )
                 // The whole chord, strummed, to hear what the student is about to play.
-                if (isShortWindow() && listen != null) {
-                    // A phone lying down (2026-12-22): "Ouvir o acorde" and "Já montei o acorde" side by side, so both show without scrolling.
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        listen()
-                        BardoPrimaryButton(text = stringResource(Res.string.guided_fingers_ready), onClick = onDone, modifier = Modifier.weight(1f).widthIn(max = MAX_BUTTON_WIDTH))
-                    }
-                } else {
-                    listen?.invoke()
-                    if (!small) BardoPrimaryButton(text = stringResource(Res.string.guided_fingers_ready), onClick = onDone, modifier = Modifier.widthIn(max = MAX_BUTTON_WIDTH))
-                }
+                listen?.invoke()
+                if (!readyBesideTom) BardoPrimaryButton(text = stringResource(Res.string.guided_fingers_ready), onClick = onDone, modifier = Modifier.widthIn(max = MAX_BUTTON_WIDTH))
             },
         )
     }
