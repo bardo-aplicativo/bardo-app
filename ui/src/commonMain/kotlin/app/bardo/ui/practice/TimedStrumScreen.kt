@@ -218,7 +218,7 @@ fun TimedStrumScreen(
                 // A computer or tablet lying down (2026-12-22): the start buttons sit beside the explanation, so the lane
                 // takes the room left above them, instead of 150 dp over an empty strip (1024 × 600, 1280 × 720).
                 sideActions && state.phase == TimedStrumState.Phase.READY ->
-                    maxOf(maxHeight * 0.3f, maxHeight - READY_SIDE_ROOM).coerceIn(150.dp, 320.dp)
+                    maxOf(maxHeight * 0.3f, maxHeight - READY_SIDE_ROOM).coerceIn(150.dp, 400.dp)
                 // A tablet or open foldable standing up (2026-12-22): the lane grows into the empty strip under the
                 // start buttons, so the strings are easier to read (768 × 1024, 600 × 960).
                 !narrow && maxHeight >= 700.dp && state.phase == TimedStrumState.Phase.READY ->
