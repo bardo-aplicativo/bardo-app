@@ -39,6 +39,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.bardo.tutoring.gamification.RewardUseCase
 import app.bardo.tutoring.gamification.XpRules
@@ -185,7 +186,9 @@ fun ColumnScope.SongPathSection(
     SongPath.units.forEachIndexed { index, unit ->
         val songs = SongPath.of(unit)
         val starred = SongPath.starred(unit, bests)
-        UnitBanner(index + 1, unit, starred, songs.size, Modifier.align(Alignment.CenterHorizontally))
+        // On a computer (2026-12-22) the banner is as wide as the staircase of songs under it (three cards and
+        // their gaps), so the cards that step to the sides end where it ends instead of sticking out past it.
+        UnitBanner(index + 1, unit, starred, songs.size, Modifier.align(Alignment.CenterHorizontally), if (lowWide) STAIRCASE_BANNER_WIDTH else UNIT_WIDTH)
         if (songs.isEmpty()) return@forEachIndexed
         // Upright on a tablet or foldable, the path keeps to the unit banner's width, so the cards that swing
         // to the side end where the banner ends instead of sticking out past it (2026-12-22).
@@ -239,7 +242,7 @@ fun ColumnScope.SongPathSection(
 
 /** The banner on top of a unit: "Unidade 1", its name and how many of its songs have a star; closed for one still to come. */
 @Composable
-private fun UnitBanner(number: Int, unit: SongPath.Unit, starred: Int, total: Int, modifier: Modifier) {
+private fun UnitBanner(number: Int, unit: SongPath.Unit, starred: Int, total: Int, modifier: Modifier, maxWidth: Dp = UNIT_WIDTH) {
     val colors = MaterialTheme.colorScheme
     val soon = SongPath.comingSoon(unit)
     val label = stringResource(Res.string.song_path_unit, number)
@@ -257,7 +260,7 @@ private fun UnitBanner(number: Int, unit: SongPath.Unit, starred: Int, total: In
     val freshSpoken = fresh.map { chordName(it) }.takeIf { it.isNotEmpty() }?.let { stringResource(Res.string.song_path_new_chords, (if (it.size == 1) it.first() else it.dropLast(1).joinToString(", ") + and + it.last())) }
     val ink = if (soon) colors.onTertiaryContainer else colors.onSecondary
     Column(
-        modifier.padding(top = 12.dp).widthIn(max = UNIT_WIDTH).fillMaxWidth()
+        modifier.padding(top = 12.dp).widthIn(max = maxWidth).fillMaxWidth()
             .then(if (soon) Modifier.greyedOut() else Modifier)
             .background(if (soon) colors.tertiaryContainer else colors.secondary, RoundedCornerShape(20.dp))
             .padding(horizontal = 18.dp, vertical = 14.dp),
@@ -331,6 +334,9 @@ private val CARD_CORNER = 32.dp
 private val SLIM_CHIPS_WIDTH = 300.dp
 private val PHONE_WIDTH = 480.dp
 private val UNIT_WIDTH = 560.dp
+
+/** Three compact song cards (260 dp) and the two 40 dp gaps of the staircase on a computer. */
+private val STAIRCASE_BANNER_WIDTH = 860.dp
 private const val MANY_PER_ROW = 3
 
 /** "Desafio do dia": today's song and its bonus, or that today's is done. */
