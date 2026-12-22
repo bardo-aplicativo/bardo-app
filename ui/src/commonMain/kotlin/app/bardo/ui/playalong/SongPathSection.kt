@@ -168,7 +168,9 @@ fun ColumnScope.SongPathSection(
         val starred = SongPath.starred(unit, bests)
         UnitBanner(index + 1, unit, starred, songs.size, Modifier.align(Alignment.CenterHorizontally))
         if (songs.isEmpty()) return@forEachIndexed
-        BoxWithConstraints(Modifier.widthIn(max = if (lowWide) 900.dp else 760.dp).fillMaxWidth().align(Alignment.CenterHorizontally).padding(vertical = 4.dp)) {
+        // Upright on a tablet or foldable, the path keeps to the unit banner's width, so the cards that swing
+        // to the side end where the banner ends instead of sticking out past it (2026-12-22).
+        BoxWithConstraints(Modifier.widthIn(max = if (lowWide) 900.dp else UNIT_WIDTH).fillMaxWidth().align(Alignment.CenterHorizontally).padding(vertical = 4.dp)) {
             // On a tablet or computer the cards grow a little, so long song names and the lock line fit (2026-12-18).
             // On a phone held upright the cards take a bit more of the width (up to 260 dp), so names like
             // "Barquinho na lagoa" fit on one line; the path still swings a little (2026-12-22).
@@ -236,7 +238,7 @@ private fun UnitBanner(number: Int, unit: SongPath.Unit, starred: Int, total: In
     val freshSpoken = fresh.map { chordName(it) }.takeIf { it.isNotEmpty() }?.let { stringResource(Res.string.song_path_new_chords, (if (it.size == 1) it.first() else it.dropLast(1).joinToString(", ") + and + it.last())) }
     val ink = if (soon) colors.onTertiaryContainer else colors.onSecondary
     Column(
-        modifier.padding(top = 12.dp).widthIn(max = 560.dp).fillMaxWidth()
+        modifier.padding(top = 12.dp).widthIn(max = UNIT_WIDTH).fillMaxWidth()
             .then(if (soon) Modifier.greyedOut() else Modifier)
             .background(if (soon) colors.tertiaryContainer else colors.secondary, RoundedCornerShape(20.dp))
             .padding(horizontal = 18.dp, vertical = 14.dp),
@@ -309,6 +311,7 @@ private fun NewChordButtons(chords: List<Chord>) {
 private val CARD_CORNER = 32.dp
 private val SLIM_CHIPS_WIDTH = 300.dp
 private val PHONE_WIDTH = 480.dp
+private val UNIT_WIDTH = 560.dp
 private const val MANY_PER_ROW = 3
 
 /** "Desafio do dia": today's song and its bonus, or that today's is done. */
