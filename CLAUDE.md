@@ -599,6 +599,7 @@ O card **"Partes do violão"** da Home abre esta sequência no lugar da aula 1 a
 | Ordem | Cada tutorial abre quando o anterior tem a estrela; tocar num tutorial trancado avisa "Assista ao tutorial anterior para abrir este.". |
 | Módulo 1 completo | **3 estrelas**: os Módulos 2 e 3 da Home abrem (seção 13) e a aula 1 conta como concluída. |
 | Onde fica o progresso | No celular, um arquivo por conta (`tutorials-<e-mail embaralhado>.json`, `app.bardo.learner.lesson`), como a conclusão das aulas. Ainda não vai ao Supabase (tabela nova, zona protegida). "Excluir conta (teste)" apaga esse arquivo também. Nada disso entra no BKT. |
+| Tablet em pé | Desde 2026-12-22: os cards dos tutoriais param de crescer em 460 dp, no meio da tela, para as fotos não se esticarem pela largura toda. |
 | Orientação | O vídeo fica sempre deitado; as outras telas viram com o celular (em pé ou deitado, se a rotação automática estiver ligada), com os dois layouts do Figma. |
 | Fotos | Desde 2026-12-05, cada tutorial tem a foto mandada pela equipe (`img_tutorial_body`, `img_tutorial_neck`, `img_tutorial_support`). A de "A mão e o braço" veio pequena (334 px de largura) e pode parecer um pouco borrada. **Falta registrar de onde vêm as fotos** (licença, seção 4). |
 | Provisórios | O violão do exercício (redesenhado em vetor a partir da imagem do Figma com `tools/trace_flat_image.py`, as cordas podem parecer um pouco tracejadas) e a divisão do vídeo ao meio. |
