@@ -563,7 +563,9 @@ private fun ModulesInRows(
     BoxWithConstraints(Modifier.padding(start = 40.dp, end = 24.dp).widthIn(max = MODULE_ROWS_MAX_WIDTH).fillMaxWidth()) {
         val gap = 20.dp
         val columns = ((maxWidth + gap) / (300.dp + gap)).toInt().coerceAtLeast(1)
-        val width = minOf(380.dp, (maxWidth - gap * (columns - 1)) / columns)
+        // 1 dp less than the share: rounding to whole pixels could push the last card of a row onto a
+        // line of its own (three cards fit at 1180 × 820, but only two showed; 2026-12-22).
+        val width = minOf(380.dp, (maxWidth - gap * (columns - 1)) / columns - 1.dp)
         Column(verticalArrangement = Arrangement.spacedBy(25.dp)) {
             HomeCatalog.modules.forEachIndexed { index, module ->
                 // Módulos 2 and 3 stay grey and closed until the three stars of "Partes do violão".
