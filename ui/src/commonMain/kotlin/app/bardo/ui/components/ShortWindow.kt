@@ -22,6 +22,13 @@ internal fun windowHeight(): Dp {
     return with(LocalDensity.current) { height.toDp() }
 }
 
+/** The window's width, in dp. */
+@Composable
+internal fun windowWidth(): Dp {
+    val width = LocalWindowInfo.current.containerSize.width
+    return with(LocalDensity.current) { width.toDp() }
+}
+
 /** Whether the window is narrow (under 400 dp wide), as a small phone standing up: chips get smaller. */
 @Composable
 internal fun isNarrowWindow(): Boolean {

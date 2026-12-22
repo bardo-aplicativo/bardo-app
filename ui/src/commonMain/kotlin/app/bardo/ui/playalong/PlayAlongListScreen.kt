@@ -60,6 +60,7 @@ import app.bardo.ui.components.pressScale
 import androidx.compose.runtime.remember
 import app.bardo.ui.components.focusRing
 import app.bardo.ui.components.isNarrowWindow
+import app.bardo.ui.components.windowWidth
 import app.bardo.ui.components.isShortWindow
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -358,7 +359,9 @@ private fun SectionJumps(
     val goTo = stringResource(Res.string.play_along_jump_to)
     // On a small phone the chips get smaller and never break inside (2026-12-18): they took 5 rows at 320 dp.
     // A phone lying down gets the same single sliding row: two rows of chips filled half of its low window.
-    val narrow = isNarrowWindow() || isShortWindow()
+    // Any phone held upright too (under 480 dp wide, 2026-12-22): at 412 dp the chips took five rows, and
+    // "Começar" fell to the bottom of a 412 x 915 screen.
+    val narrow = isNarrowWindow() || isShortWindow() || windowWidth() < PHONE_WIDTH
     // How many songs of each section have a star (2026-12-18, ISO 9241-110: the student sees where to go).
     val sectionSongs = mapOf(
         Section.PATH to PlayAlongCatalog.pathSongs.map { PlayAlongSong.Chords(it) },
@@ -412,6 +415,9 @@ private fun SectionJumps(
         ) { chips() }
     }
 }
+
+/** Under this width (a phone standing up), the section shortcuts slide in one line. */
+private val PHONE_WIDTH = 480.dp
 
 /** The cards of a section, centred, as many per row as fit (at least 160 dp each, at most 230 dp). */
 @OptIn(ExperimentalLayoutApi::class)

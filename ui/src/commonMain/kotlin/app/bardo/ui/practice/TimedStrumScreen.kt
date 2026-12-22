@@ -214,6 +214,9 @@ fun TimedStrumScreen(
                 // A small phone standing up (2026-12-22): a lower lane during the pass, so the Tom's feedback and
                 // "Pausar" (or "Parar sem contar") show without scrolling on a 320 × 568 screen.
                 narrow && maxHeight < 700.dp -> (maxHeight - 360.dp).coerceIn(150.dp, 280.dp)
+                // A tall phone standing up (2026-12-22): the lane grows into the empty half of the screen, so the
+                // strings are further apart and easier to read from the guitar on a 412 × 915 phone.
+                narrow -> (maxHeight - 420.dp).coerceIn(280.dp, 420.dp)
                 // A large phone lying down (2026-12-22): the lane leaves room for the Tom's feedback below it, even when the window is wide.
                 short -> (maxHeight - 200.dp).coerceIn(110.dp, 220.dp)
                 // On a computer or tablet the lane grows during the pass, so the chords are easier to read from the guitar (2026-12-18).
