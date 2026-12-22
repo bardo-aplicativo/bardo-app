@@ -31,6 +31,7 @@ import app.bardo.ui.components.AdaptivePanes
 import app.bardo.ui.components.isShortWindow
 import app.bardo.ui.components.isTallWindow
 import app.bardo.ui.components.windowHeight
+import app.bardo.ui.components.isNarrowWindow
 import app.bardo.ui.components.isWideWindow
 import app.bardo.ui.components.BardoPrimaryButton
 import app.bardo.domain.GuitarString
@@ -96,6 +97,9 @@ fun FingerPlacementContent(
     val index = playback.index
     val step = steps.getOrNull(index)
     val finished = playback.finished
+    // A small phone standing up (under 400 dp wide and 700 dp high, 2026-12-22): a lower neck and
+    // "Já montei o acorde" beside Tom, so it shows without scrolling on a 320 × 568 screen.
+    val small = isNarrowWindow() && windowHeight() < SMALL_PHONE_HEIGHT
 
     Surface(Modifier.fillMaxSize(), color = colors.tertiary, contentColor = colors.onTertiary) {
         AdaptivePanes(
@@ -118,6 +122,7 @@ fun FingerPlacementContent(
                         else if (isTallWindow()) 220.dp
                         // A computer screen: wide but not tall, with room under the neck (2026-12-19).
                         else if (isWideWindow()) 200.dp
+                        else if (small) 110.dp
                         else 150.dp,
                     ),
                     fingersShown = if (index < 0) emptySet() else ChordDemo.fingersDown(steps, index),
@@ -128,8 +133,10 @@ fun FingerPlacementContent(
             end = {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     // A smaller Tom on a phone lying down, so "Já montei o acorde" shows without scrolling (2026-12-22).
-                    TomHead(if (finished) TomMood.HAPPY else TomMood.CALM, Modifier.size(if (isShortWindow()) 48.dp else 72.dp))
-                    if (index >= 0) {
+                    TomHead(if (finished) TomMood.HAPPY else TomMood.CALM, Modifier.size(if (isShortWindow() || small) 48.dp else 72.dp))
+                    if (small) {
+                        BardoPrimaryButton(text = stringResource(Res.string.guided_fingers_ready), onClick = onDone, modifier = Modifier.padding(start = 12.dp).weight(1f))
+                    } else if (index >= 0) {
                         Text(
                             stringResource(Res.string.guided_fingers_step, index + 1, steps.size),
                             style = MaterialTheme.typography.labelLarge,
@@ -137,6 +144,13 @@ fun FingerPlacementContent(
                             modifier = Modifier.padding(start = 12.dp),
                         )
                     }
+                }
+                if (small && index >= 0) {
+                    Text(
+                        stringResource(Res.string.guided_fingers_step, index + 1, steps.size),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = colors.inverseOnSurface,
+                    )
                 }
                 AnimatedContent(
                     targetState = if (finished) null else step,
@@ -169,7 +183,7 @@ fun FingerPlacementContent(
                     }
                 } else {
                     listen?.invoke()
-                    BardoPrimaryButton(text = stringResource(Res.string.guided_fingers_ready), onClick = onDone, modifier = Modifier.widthIn(max = MAX_BUTTON_WIDTH))
+                    if (!small) BardoPrimaryButton(text = stringResource(Res.string.guided_fingers_ready), onClick = onDone, modifier = Modifier.widthIn(max = MAX_BUTTON_WIDTH))
                 }
             },
         )
@@ -181,3 +195,6 @@ private val MAX_BUTTON_WIDTH = 420.dp
 
 /** Height of a big phone lying down (412 dp and so on): the neck can grow a little there. */
 private val BIG_PHONE_LANDSCAPE = 400.dp
+
+/** Height under which a narrow phone standing up counts as small. */
+private val SMALL_PHONE_HEIGHT = 700.dp
