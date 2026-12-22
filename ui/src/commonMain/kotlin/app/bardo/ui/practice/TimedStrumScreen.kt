@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import app.bardo.ui.components.VerticallyCentred
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
@@ -198,6 +199,8 @@ fun TimedStrumScreen(
             // Not on a narrow phone standing up: inside the guided lesson, a 320 × 568 phone has less than 480 dp left
             // under the stage bar, and was taken for a phone lying down (2026-12-22).
             val short = maxHeight < 480.dp && !narrow
+            // On a tall computer screen the end of the pass is centred in the window (2026-12-22).
+            val endMinHeight = if (!short && maxWidth >= WIDE_LANE_WIDTH) maxHeight - END_TOP_SPACE else 0.dp
             // A small phone standing up (narrow and under 700 dp high, 2026-12-22): the explanation after the
             // buttons too, so "Começar" shows without scrolling on a 320 × 568 screen.
             val introLate = short || (narrow && maxHeight < 700.dp)
@@ -248,7 +251,10 @@ fun TimedStrumScreen(
                 )
                 val summary = state.summary
                 when {
-                    state.phase == TimedStrumState.Phase.FINISHED && summary != null -> TimedStrumSummary(summary, state.beats, reward, state.chordSymbol, onTryAgain, onDone, next)
+                    // On a tall computer screen the end of the pass sits in the middle of the window, not at the top (2026-12-22).
+                    state.phase == TimedStrumState.Phase.FINISHED && summary != null -> VerticallyCentred(endMinHeight) {
+                        TimedStrumSummary(summary, state.beats, reward, state.chordSymbol, onTryAgain, onDone, next)
+                    }
                     state.phase == TimedStrumState.Phase.PLAYING -> {
                         PlayAlongProgress(
                             ((now ?: 0.0) / (strumBeatSeconds.last() + beatSeconds)).toFloat(),
@@ -450,6 +456,8 @@ private fun TimedStrumSummaryBody(summary: TimedStrumState.Summary, beats: List<
     }
 }
 
+/** The top bar, the padding and the spacing above the end of a pass, left out when it is centred. */
+private val END_TOP_SPACE = 120.dp
 /** From this width the end of a pass splits in two columns. */
 private val TWO_COLUMN_SUMMARY = 760.dp
 /** The end of a pass in one column is never wider than the prize card. */

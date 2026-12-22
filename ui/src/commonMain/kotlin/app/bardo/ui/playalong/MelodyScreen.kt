@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import app.bardo.ui.components.VerticallyCentred
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
@@ -238,6 +239,8 @@ fun MelodyScreen(
             // Not on a narrow phone standing up: inside the guided lesson, a 320 × 568 phone has less than 480 dp left
             // under the stage bar, and was taken for a phone lying down (2026-12-22).
             val short = maxHeight < 480.dp && !narrow
+            // On a tall computer screen the end of the pass is centred in the window (2026-12-22).
+            val endMinHeight = if (!short && maxWidth >= WIDE_LANE_WIDTH) maxHeight - END_TOP_SPACE else 0.dp
             // A small phone standing up (narrow and under 700 dp high, 2026-12-22): the explanation after the
             // buttons too, so "Começar" shows without scrolling on a 320 × 568 screen.
             val introLate = short || (narrow && maxHeight < 700.dp)
@@ -291,7 +294,8 @@ fun MelodyScreen(
                 )
                 val summary = state.summary
                 when {
-                    state.phase == TimedStrumState.Phase.FINISHED && summary != null -> TomBeside(if (summary.correct) TomMood.HAPPY else TomMood.CONFUSED, 96.dp) {
+                    // On a tall computer screen the end of the pass sits in the middle of the window, not at the top (2026-12-22).
+                    state.phase == TimedStrumState.Phase.FINISHED && summary != null -> VerticallyCentred(endMinHeight) { TomBeside(if (summary.correct) TomMood.HAPPY else TomMood.CONFUSED, 96.dp) {
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             val faster = speed?.let { current -> reward?.stars?.let { MelodySpeed.stepUp(current, it) } }
                             val fasterLabel = faster?.let {
@@ -345,7 +349,7 @@ fun MelodyScreen(
                                 }
                             }
                         }
-                    }
+                    } }
                     state.phase == TimedStrumState.Phase.PLAYING -> {
                         PlayAlongProgress(
                             ((now ?: 0.0) / (noteSeconds.last() + track.notes.last().beats * track.beatSeconds)).toFloat(),
@@ -558,6 +562,8 @@ private fun SpeedChooser(speed: MelodySpeed, onSpeed: (MelodySpeed) -> Unit, sug
 private val NARROW_SCREEN = 420.dp
 
 /** From this width the end of a melody pass splits in two columns. */
+/** The top bar, the padding and the spacing above the end of a pass, left out when it is centred. */
+private val END_TOP_SPACE = 120.dp
 private val TWO_COLUMN_SUMMARY = 760.dp
 // Down to a foldable or small tablet lying down (960 × 600, 2026-12-22): the explanation shrinks to fit.
 private val SIDE_ACTIONS_WIDTH = 880.dp
