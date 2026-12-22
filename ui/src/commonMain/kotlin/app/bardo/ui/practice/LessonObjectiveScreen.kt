@@ -27,6 +27,7 @@ import app.bardo.ui.resources.*
 import app.bardo.ui.components.AdaptivePanes
 import app.bardo.ui.components.BackArrowButton
 import app.bardo.ui.components.BardoPrimaryButton
+import app.bardo.ui.components.isNarrowWindow
 import app.bardo.ui.components.isShortWindow
 import app.bardo.ui.components.isWideWindow
 
@@ -39,6 +40,9 @@ fun LessonObjectiveScreen(onStart: () -> Unit, onExit: () -> Unit) {
     val short = isShortWindow()
     // A computer or tablet (wide window, 700 dp or more, 2026-12-18): bigger Tom and chart, to fill the column.
     val big = !short && isWideWindow()
+    // A small phone standing up (under 400 dp wide, 2026-12-22): "Começar a aula" right under "Ouvir o acorde",
+    // before the list, so it shows without scrolling on a 320 × 568 screen.
+    val narrow = !short && isNarrowWindow()
     Surface(Modifier.fillMaxSize(), color = colors.tertiary, contentColor = colors.onTertiary) {
         AdaptivePanes(
             modifier = Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp),
@@ -78,6 +82,7 @@ fun LessonObjectiveScreen(onStart: () -> Unit, onExit: () -> Unit) {
                     }
                 } else {
                     listen(Modifier.align(Alignment.CenterHorizontally))
+                    if (narrow) BardoPrimaryButton(text = stringResource(Res.string.guided_objective_start), onClick = onStart, modifier = Modifier.fillMaxWidth())
                 }
             },
             end = {
@@ -101,7 +106,7 @@ fun LessonObjectiveScreen(onStart: () -> Unit, onExit: () -> Unit) {
                     stringResource(Res.string.guided_objective_item_strings),
                     stringResource(Res.string.guided_objective_item_play_along),
                 ).forEach { BulletText(it) }
-                if (!short) BardoPrimaryButton(text = stringResource(Res.string.guided_objective_start), onClick = onStart, modifier = Modifier.widthIn(max = MAX_BUTTON_WIDTH))
+                if (!short && !narrow) BardoPrimaryButton(text = stringResource(Res.string.guided_objective_start), onClick = onStart, modifier = Modifier.widthIn(max = MAX_BUTTON_WIDTH))
             },
         )
     }
