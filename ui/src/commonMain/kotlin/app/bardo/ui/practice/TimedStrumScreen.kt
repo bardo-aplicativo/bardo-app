@@ -215,6 +215,10 @@ fun TimedStrumScreen(
                 // A small window on a computer at 400% zoom (WCAG 1.4.10, 2026-12-22): low lane, so "Começar" shows.
                 narrow && maxHeight < 400.dp && state.phase == TimedStrumState.Phase.READY -> 110.dp
                 narrow && state.phase == TimedStrumState.Phase.READY -> 150.dp
+                // A computer or tablet lying down (2026-12-22): the start buttons sit beside the explanation, so the lane
+                // takes the room left above them, instead of 150 dp over an empty strip (1024 × 600, 1280 × 720).
+                sideActions && state.phase == TimedStrumState.Phase.READY ->
+                    maxOf(maxHeight * 0.3f, maxHeight - READY_SIDE_ROOM).coerceIn(150.dp, 320.dp)
                 state.phase == TimedStrumState.Phase.READY -> (maxHeight * 0.3f).coerceIn(150.dp, 280.dp)
                 // A small phone standing up (2026-12-22): a lower lane during the pass, so the Tom's feedback and
                 // "Pausar" (or "Parar sem contar") show without scrolling on a 320 × 568 screen.
@@ -543,3 +547,6 @@ private val READABLE_WIDTH = 640.dp
 
 /** From this width on (a computer or a tablet lying down), the lane is taller during the pass (2026-12-18). */
 private val WIDE_LANE_WIDTH = 760.dp
+
+/** Room under the lane before the pass when the start buttons sit beside the explanation: the Tom, the explanation and the legend. */
+private val READY_SIDE_ROOM = 300.dp
