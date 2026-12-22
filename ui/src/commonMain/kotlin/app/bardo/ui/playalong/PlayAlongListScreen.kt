@@ -425,7 +425,8 @@ private fun CardGrid(count: Int, content: @Composable (Dp) -> Unit) {
         // names broken in two ("Duas batidas"), and no card left alone on the last row.
         while (columns > 2 && widthFor(columns) < 200.dp) columns--
         if (columns > 2 && count % columns == 1) columns--
-        val width = minOf(230.dp, widthFor(columns))
+        // 1 dp short of the exact share: rounded to pixels, the exact share could overflow the row and push the last card down alone (2026-12-22).
+        val width = minOf(230.dp, widthFor(columns) - 1.dp)
         FlowRow(
             Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(gap, Alignment.CenterHorizontally),
