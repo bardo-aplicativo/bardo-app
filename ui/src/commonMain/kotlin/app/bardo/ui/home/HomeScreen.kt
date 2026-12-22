@@ -441,13 +441,15 @@ private fun HomeContentLyingDown(
     onSong: (String) -> Unit,
     nextUp: NextUp? = null,
     grid: Boolean = false,
-) {
+) = BoxWithConstraints(Modifier.fillMaxSize()) {
+    // On a very wide screen (1920 dp and up), the grid sits in the middle, not stuck to the left with the rest empty (2026-12-22).
+    val side = if (grid) ((maxWidth - GRID_MAX_WIDTH) / 2).coerceAtLeast(0.dp) else 0.dp
     Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical + WindowInsetsSides.End))
-            .padding(top = 17.dp, bottom = 16.dp),
+            .padding(start = side, end = side, top = 17.dp, bottom = 16.dp),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(start = 40.dp, end = 24.dp),
@@ -532,6 +534,9 @@ private val TWO_COLUMNS_MIN_WIDTH = 600.dp
 
 /** Three module cards of 380 dp and their two gaps of 20 dp. */
 private val MODULE_ROWS_MAX_WIDTH = 1180.dp
+
+/** The grid with its side paddings (40 + 1180 + 24 dp): wider windows centre it. */
+private val GRID_MAX_WIDTH = 1244.dp
 
 /** Below this window height, lying down keeps the Figma's sideways modules (a phone lying down). */
 private val GRID_MIN_HEIGHT = 600.dp
