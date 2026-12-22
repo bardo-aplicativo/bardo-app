@@ -1,6 +1,10 @@
 package app.bardo.ui.components
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -20,16 +24,29 @@ import androidx.compose.ui.unit.dp
  * Standing, they are one column, [start] first. Used by the lesson screens, which open in landscape.
  * Below [TWO_PANES_MIN_WIDTH] they are one column even lying down (a computer at 400% zoom, WCAG 1.4.10, since 2026-12-22):
  * two halves of 160 dp broke the chord's name letter by letter.
+ * With [centred] (since 2026-12-22, the first and last stages of the guided lesson on a computer), the two panes
+ * scroll together and sit in the middle of the window, instead of at the top with the lower half empty.
  */
 @Composable
 fun AdaptivePanes(
     modifier: Modifier = Modifier,
     spacing: Dp = 16.dp,
+    centred: Boolean = false,
     start: @Composable ColumnScope.() -> Unit,
     end: @Composable ColumnScope.() -> Unit,
 ) {
     BoxWithConstraints(modifier) {
-        if (maxWidth > maxHeight && maxWidth >= TWO_PANES_MIN_WIDTH) {
+        if (centred && maxWidth > maxHeight && maxWidth >= TWO_PANES_MIN_WIDTH) {
+            val windowHeight = maxHeight
+            Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+                Box(Modifier.fillMaxWidth().heightIn(min = windowHeight), contentAlignment = Alignment.Center) {
+                    Row(Modifier.fillMaxWidth().testTag(TWO_PANES_TAG), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(spacing), content = start)
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(spacing), content = end)
+                    }
+                }
+            }
+        } else if (maxWidth > maxHeight && maxWidth >= TWO_PANES_MIN_WIDTH) {
             Row(Modifier.fillMaxSize().testTag(TWO_PANES_TAG), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
                 Column(
                     Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()),

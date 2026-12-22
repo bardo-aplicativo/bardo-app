@@ -46,6 +46,8 @@ fun LessonObjectiveScreen(onStart: () -> Unit, onExit: () -> Unit) {
     Surface(Modifier.fillMaxSize(), color = colors.tertiary, contentColor = colors.onTertiary) {
         AdaptivePanes(
             modifier = Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp),
+            // On a computer (2026-12-22), in the middle of the window, not at the top with two thirds empty.
+            centred = big,
             start = {
                 LessonTitleRow(onExit)
                 // Since 2026-12-18: the chord's chart beside the Tom and "Ouvir o acorde", so the student
