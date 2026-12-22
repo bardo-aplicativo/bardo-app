@@ -38,6 +38,7 @@ import app.bardo.ui.components.greyedOut
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.FlowRowScope
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -195,7 +196,7 @@ fun PlayAlongListScreen(
                     } ?: stringResource(Res.string.play_along_melody_subtitle)
                     SongCard(
                         title, subtitle, PlayAlongCatalog.melodyBest(bests, melody.id),
-                        onClick = { onMelody(melody) }, modifier = Modifier.width(width), locked = lock, onLocked = onLocked,
+                        onClick = { onMelody(melody) }, modifier = Modifier.width(width).fillMaxRowHeight(), growToFit = true, locked = lock, onLocked = onLocked,
                     ) { MelodyTab(melody, Modifier.padding(horizontal = 18.dp, vertical = 16.dp).fillMaxSize()) }
                 }
             }
@@ -229,7 +230,7 @@ fun PlayAlongListScreen(
                     val lock = lockOf(bests, track.id)
                     SongCard(
                         words.name, words.subtitle, bests[PlayAlongCatalog.trackSongId(track)],
-                        onClick = { onChordTrack(track) }, modifier = Modifier.width(width), locked = lock, onLocked = onLocked,
+                        onClick = { onChordTrack(track) }, modifier = Modifier.width(width).fillMaxRowHeight(), growToFit = true, locked = lock, onLocked = onLocked,
                     ) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -261,7 +262,7 @@ fun PlayAlongListScreen(
                     val lock = lockOf(bests, track.id)
                     SongCard(
                         chords.joinToString(" · ") { it.symbol }, trackTitle(track), bests[PlayAlongCatalog.trackSongId(track)],
-                        onClick = { onChordTrack(track) }, modifier = Modifier.width(width), locked = lock, onLocked = onLocked,
+                        onClick = { onChordTrack(track) }, modifier = Modifier.width(width).fillMaxRowHeight(), growToFit = true, locked = lock, onLocked = onLocked,
                     ) {
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                             // Three charts get smaller, so the third isn't cut at the card's edge (2026-12-18).
@@ -292,7 +293,7 @@ fun PlayAlongListScreen(
                         description = if (open) "$title. $subtitle. $poolSpoken" else "$title. $subtitle. $lockedText",
                         clickLabel = title,
                         onClick = if (open) onEarQuiz else ({ onLocked(lockedText) }),
-                        modifier = Modifier.width(width).then(if (open) Modifier else Modifier.greyedOut()),
+                        modifier = Modifier.width(width).fillMaxRowHeight().then(if (open) Modifier else Modifier.greyedOut()),
                         picture = {
                             if (open) {
                                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -427,7 +428,7 @@ private val PHONE_WIDTH = 480.dp
 /** The cards of a section, centred, as many per row as fit (at least 160 dp each, at most 230 dp). */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun CardGrid(count: Int, content: @Composable (Dp) -> Unit) {
+private fun CardGrid(count: Int, content: @Composable FlowRowScope.(Dp) -> Unit) {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val gap = 16.dp
         var columns = ((maxWidth + gap) / (160.dp + gap)).toInt().coerceIn(1, maxOf(1, count))
@@ -522,6 +523,7 @@ internal fun SongCard(
     locked: String? = null,
     onLocked: (String) -> Unit = {},
     compact: Boolean = false,
+    growToFit: Boolean = false,
     picture: @Composable () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -540,6 +542,7 @@ internal fun SongCard(
         onClick = if (locked == null) onClick else ({ onLocked(locked) }),
         modifier = modifier.then(if (locked == null) Modifier else Modifier.greyedOut()),
         compact = compact,
+        growToFit = growToFit,
         picture = {
             // With a padlock or "Novo!" in the corner, the drawing moves down a little, so the badge
             // doesn't cover the top of the last chord chart (three charts on a wide card, 2026-12-22).

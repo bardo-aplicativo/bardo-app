@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -46,13 +47,18 @@ fun BardoLessonCard(
     modifier: Modifier = Modifier,
     picture: @Composable BoxScope.() -> Unit,
     compact: Boolean = false,
+    growToFit: Boolean = false,
     footer: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
     val press = remember { MutableInteractionSource() }
+    val cardHeight = if (compact) COMPACT_CARD_HEIGHT else CARD_HEIGHT
     Column(
         modifier
-            .height(if (compact) COMPACT_CARD_HEIGHT else CARD_HEIGHT)
+            // With [growToFit] (cards in a grid row that takes the tallest card's height), at least this
+            // tall: on a narrow phone the card grows instead of cutting its subtitle short with "…"
+            // ("Uma nota de cada vez, nas cordas 5, 4 e 3" on a 180 dp card, 2026-12-22).
+            .then(if (growToFit) Modifier.heightIn(min = cardHeight) else Modifier.height(cardHeight))
             .pressScale(press)
             .focusRing(press, RoundedCornerShape(32.dp), colors.secondary)
             .clip(RoundedCornerShape(32.dp))
@@ -74,7 +80,7 @@ fun BardoLessonCard(
                 subtitle,
                 style = MaterialTheme.typography.labelMedium,
                 color = colors.onTertiaryContainer,
-                maxLines = 2,
+                maxLines = if (growToFit) 4 else 2,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.offset(y = (-3).dp),
             )
