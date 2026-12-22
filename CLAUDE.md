@@ -578,6 +578,7 @@ Implementado em 2026-12-01, a partir do Figma ("Corda Ré selecionada", "Afinaç
 | Escolher a corda | Tocando na tarraxa. Começa na 6ª corda (mi grave). A troca é animada: as cores passam de uma corda para a outra, a tarraxa nova dá um pulinho e a corda nova treme, como se tivesse sido tocada. |
 | Desenho | A cabeça do violão no Figma é uma imagem com a corda Ré marcada. Ela foi redesenhada em vetor por camadas (`img_tuner_headstock`, `img_tuner_string_1…6`, `img_tuner_peg_1…6`) com `tools/trace_headstock.py`, para o app poder pintar qualquer corda. As letras das tarraxas são texto. A régua é desenhada pelo app (`TunerGauge`). |
 | "Como afinar?" e "Praticar" | Ainda não têm tela: mostram "… chega em breve.". |
+| Tela larga | Desde 2026-12-22: num tablet ou computador, "Como afinar?" e "Praticar" ficam juntos embaixo da cabeça do violão (a fileira para de crescer em 460 dp), em vez de irem para os cantos da janela. |
 
 ---
 
