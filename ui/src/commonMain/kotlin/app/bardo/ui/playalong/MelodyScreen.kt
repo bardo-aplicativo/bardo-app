@@ -252,10 +252,13 @@ fun MelodyScreen(
             val laneHeight = when {
                 state.phase == TimedStrumState.Phase.FINISHED -> 110.dp
                 short && state.phase == TimedStrumState.Phase.READY -> 110.dp
+                // A small window on a computer at 400% zoom (WCAG 1.4.10, 2026-12-22): low lane, so "Começar" shows.
+                narrow && maxHeight < 400.dp && state.phase == TimedStrumState.Phase.READY -> 110.dp
                 narrow && state.phase == TimedStrumState.Phase.READY -> 170.dp
                 state.phase == TimedStrumState.Phase.READY -> (maxHeight * 0.3f).coerceIn(170.dp, 280.dp)
                 // A small phone standing up (2026-12-22): a lower lane during the pass, so the Tom's feedback and
                 // "Pausar" (or "Parar sem contar") show without scrolling on a 320 × 568 screen.
+                narrow && maxHeight < 400.dp -> 110.dp
                 narrow && maxHeight < 700.dp -> (maxHeight - 360.dp).coerceIn(170.dp, 280.dp)
                 // A tall phone or foldable standing up (2026-12-22): the lane grows into the empty half of the screen,
                 // so the strings are further apart and easier to read from the guitar (412 × 915, 600 × 960).
