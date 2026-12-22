@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -53,7 +54,7 @@ fun WelcomeBackScreen(
         MascotHead(onDarkBackground = false, modifier = Modifier.weight(369f))
         if (onSignIn != null) {
             Spacer(Modifier.weight(60f))
-            BardoPrimaryButton(text = stringResource(Res.string.sign_in), onClick = onSignIn)
+            BardoPrimaryButton(text = stringResource(Res.string.sign_in), onClick = onSignIn, modifier = Modifier.widthIn(max = 420.dp))
             Spacer(Modifier.height(12.dp))
             TextWithLink(
                 text = stringResource(Res.string.no_account),
