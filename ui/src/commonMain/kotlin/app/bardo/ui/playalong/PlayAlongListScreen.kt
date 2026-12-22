@@ -478,10 +478,10 @@ fun songTitle(song: PlayAlongSong): String = when (song) {
 internal fun BoxScope.LockBadge() {
     val colors = MaterialTheme.colorScheme
     Box(
-        Modifier.align(Alignment.TopEnd).padding(10.dp).size(40.dp).background(colors.tertiaryContainer, RoundedCornerShape(20.dp)),
+        Modifier.align(Alignment.TopEnd).padding(8.dp).size(34.dp).background(colors.tertiaryContainer, RoundedCornerShape(17.dp)),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(painterResource(Res.drawable.ic_lock), contentDescription = null, tint = colors.onTertiaryContainer, modifier = Modifier.size(22.dp))
+        Icon(painterResource(Res.drawable.ic_lock), contentDescription = null, tint = colors.onTertiaryContainer, modifier = Modifier.size(19.dp))
     }
 }
 
@@ -493,8 +493,8 @@ private fun BoxScope.NewBadge() {
         stringResource(Res.string.play_along_new),
         style = MaterialTheme.typography.labelLarge,
         color = colors.onSecondary,
-        modifier = Modifier.align(Alignment.TopEnd).padding(10.dp)
-            .background(colors.secondary, RoundedCornerShape(12.dp)).padding(horizontal = 10.dp, vertical = 4.dp),
+        modifier = Modifier.align(Alignment.TopEnd).padding(8.dp)
+            .background(colors.secondary, RoundedCornerShape(12.dp)).padding(horizontal = 10.dp, vertical = 2.dp),
     )
 }
 
@@ -536,7 +536,13 @@ internal fun SongCard(
         modifier = modifier.then(if (locked == null) Modifier else Modifier.greyedOut()),
         compact = compact,
         picture = {
-            picture()
+            // With a padlock or "Novo!" in the corner, the drawing moves down a little, so the badge
+            // doesn't cover the top of the last chord chart (three charts on a wide card, 2026-12-22).
+            val badge = locked != null || isNew
+            Box(
+                Modifier.fillMaxSize().then(if (badge && !compact) Modifier.padding(top = 24.dp) else Modifier),
+                contentAlignment = Alignment.Center,
+            ) { picture() }
             when {
                 locked != null -> LockBadge()
                 isNew -> NewBadge()
