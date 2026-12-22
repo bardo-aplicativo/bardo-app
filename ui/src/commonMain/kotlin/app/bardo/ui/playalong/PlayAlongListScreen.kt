@@ -554,8 +554,9 @@ private fun BoxScope.NewBadge() {
 @Composable
 private fun LockedFooter(text: String) {
     val colors = MaterialTheme.colorScheme
+    // The lock grows with big system text (WCAG 1.4.4, 2026-12-22), so it stays as big as the words beside it.
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        Icon(painterResource(Res.drawable.ic_lock), contentDescription = null, tint = colors.onTertiaryContainer, modifier = Modifier.size(16.dp))
+        Icon(painterResource(Res.drawable.ic_lock), contentDescription = null, tint = colors.onTertiaryContainer, modifier = Modifier.size(16.dp * LocalDensity.current.fontScale.coerceIn(1f, 2f)))
         Text(text, style = MaterialTheme.typography.labelMedium, color = colors.onTertiaryContainer, maxLines = 2)
     }
 }
