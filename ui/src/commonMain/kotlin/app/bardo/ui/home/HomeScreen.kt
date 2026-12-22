@@ -530,6 +530,9 @@ private fun HomeContentLyingDown(
 /** From this width, standing up (a tablet), the module cards go two per row. */
 private val TWO_COLUMNS_MIN_WIDTH = 600.dp
 
+/** Three module cards of 380 dp and their two gaps of 20 dp. */
+private val MODULE_ROWS_MAX_WIDTH = 1180.dp
+
 /** Below this window height, lying down keeps the Figma's sideways modules (a phone lying down). */
 private val GRID_MIN_HEIGHT = 600.dp
 
@@ -548,7 +551,9 @@ private fun ModulesInRows(
     onTuner: () -> Unit,
     onLockedModule: () -> Unit,
 ) {
-    BoxWithConstraints(Modifier.fillMaxWidth().padding(start = 40.dp, end = 24.dp)) {
+    // No wider than three cards (the most a module has), so on a big screen the dashed lines end with
+    // the cards instead of running on across an empty window (2026-12-22).
+    BoxWithConstraints(Modifier.padding(start = 40.dp, end = 24.dp).widthIn(max = MODULE_ROWS_MAX_WIDTH).fillMaxWidth()) {
         val gap = 20.dp
         val columns = ((maxWidth + gap) / (300.dp + gap)).toInt().coerceAtLeast(1)
         val width = minOf(380.dp, (maxWidth - gap * (columns - 1)) / columns)
