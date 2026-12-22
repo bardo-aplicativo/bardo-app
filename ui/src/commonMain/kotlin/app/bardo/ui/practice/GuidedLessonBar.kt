@@ -18,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import app.bardo.ui.components.isShortWindow
 import app.bardo.ui.components.focusRing
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -56,6 +57,9 @@ fun GuidedLessonBar(
     BoxWithConstraints(modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
         val wide = maxWidth >= WIDE_BAR
         val tiny = maxWidth < TINY_BAR
+        // A phone lying down (under 480 dp high, 2026-12-22): one row even below 640 dp, with the name in up to
+        // two lines beside the buttons, so the stage itself gets the height (640 × 360).
+        val oneRow = wide || (isShortWindow() && maxWidth >= SHORT_ONE_ROW)
         Column(Modifier.fillMaxWidth()) {
             val name = @Composable { textModifier: Modifier ->
                 Text(
@@ -80,7 +84,7 @@ fun GuidedLessonBar(
                     TextButton(onClick = onNext, contentPadding = padding, interactionSource = focus, modifier = Modifier.focusRing(focus, RoundedCornerShape(50), colors.secondary)) { Text(stringResource(Res.string.guided_next), color = colors.secondary, style = buttonText, maxLines = 1, softWrap = false) }
                 }
             }
-            if (wide) {
+            if (oneRow) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     name(Modifier.weight(1f))
                     buttons()
@@ -106,6 +110,9 @@ fun GuidedLessonBar(
         }
     }
 }
+
+/** On a phone lying down, from this width on, the name and the buttons share one row. */
+private val SHORT_ONE_ROW: Dp = 480.dp
 
 /** Below this (a small phone standing up), the step buttons use a smaller text, to fit on one line. */
 private val TINY_BAR = 340.dp
