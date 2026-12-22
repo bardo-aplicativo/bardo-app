@@ -260,7 +260,8 @@ fun MelodyScreen(
                 // A large phone lying down (2026-12-22): the lane leaves room for the Tom's feedback below it, even when the window is wide.
                 short -> (maxHeight - 200.dp).coerceIn(110.dp, 220.dp)
                 // On a computer or tablet the lane grows during the pass, so the notes are easier to read from the guitar (2026-12-18).
-                maxWidth >= WIDE_LANE_WIDTH -> (maxHeight * 0.6f).coerceIn(300.dp, 580.dp)
+                // On a tall computer screen (1600 × 900, Full HD) the lane takes all but 300 dp, so no quarter of the screen stays empty (2026-12-22).
+                maxWidth >= WIDE_LANE_WIDTH -> maxOf(maxHeight * 0.6f, maxHeight - 300.dp).coerceIn(300.dp, 720.dp)
                 else -> (maxHeight * 0.5f).coerceIn(170.dp, 300.dp)
             }
             Column(
