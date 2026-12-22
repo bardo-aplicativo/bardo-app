@@ -138,6 +138,23 @@ class GuitarSignal(
             return readings
         }
 
+        /**
+         * Gives [listener] what the microphone gives it: each hop of new samples
+         * ([PitchDetector.Listener.onSamples]) and then the reading made with it. [listener] is asked
+         * again before every hop, so a test can move on to a new listener after a result.
+         */
+        fun feed(audio: FloatArray, sampleRate: Int = 44_100, listener: () -> PitchDetector.Listener?) {
+            val analyzer = SlidingPitchAnalyzer(sampleRate.toFloat())
+            val hop = PitchDefaults.HOP_SIZE
+            var i = 0
+            while (i + hop <= audio.size) {
+                val samples = audio.copyOfRange(i, i + hop)
+                listener()?.onSamples(samples, hop, sampleRate)
+                for (reading in analyzer.add(samples)) listener()?.onReading(reading)
+                i += hop
+            }
+        }
+
         /** The time in seconds at which reading [index] (from [readings]) is delivered. */
         fun secondsOf(index: Int, sampleRate: Int = 44_100): Double =
             (index + 1).toDouble() * PitchDefaults.HOP_SIZE / sampleRate

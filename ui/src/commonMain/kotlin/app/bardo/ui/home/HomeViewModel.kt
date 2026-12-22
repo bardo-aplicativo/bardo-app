@@ -7,7 +7,14 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import app.bardo.account.AccountServices
 import app.bardo.account.AuthResult
 import app.bardo.tutoring.ForgetStudentUseCase
+import app.bardo.tutoring.gamification.RewardUseCase
 import app.bardo.tutoring.lesson.PartsProgress
+import app.bardo.tutoring.GetChordMasteryUseCase
+import app.bardo.tutoring.MasteryLevel
+import app.bardo.tutoring.lesson.ChordFamily
+import app.bardo.tutoring.lesson.ChordLessonCatalog
+import app.bardo.tutoring.lesson.PlayAlongCatalog
+import app.bardo.tutoring.lesson.SongPath
 import app.bardo.tutoring.lesson.PartsProgressUseCase
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -28,6 +35,10 @@ class HomeViewModel(
     private val signOut: suspend () -> Unit,
     private val deleteAccount: suspend () -> Boolean = { false },
     private val loadParts: suspend () -> PartsProgress = { PartsProgress() },
+    private val loadPractice: suspend () -> RewardUseCase.Summary? = { null },
+    private val loadChordsMastered: suspend () -> Map<ChordFamily, Int> = { emptyMap() },
+    private val loadSongsWithAStar: suspend () -> Int? = { null },
+    private val loadNextPathSong: suspend () -> String? = { null },
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(HomeUiState(userName = userName))
@@ -37,7 +48,11 @@ class HomeViewModel(
     fun refreshParts() {
         viewModelScope.launch {
             val parts = loadParts()
-            _state.update { it.copy(parts = parts) }
+            val practice = runCatching { loadPractice() }.getOrNull()
+            val chords = runCatching { loadChordsMastered() }.getOrDefault(emptyMap())
+            val songs = runCatching { loadSongsWithAStar() }.getOrNull()
+            val next = runCatching { loadNextPathSong() }.getOrNull()
+            _state.update { it.copy(parts = parts, practice = practice, chordsMastered = chords, songsWithAStar = songs, nextPathSong = next) }
         }
     }
 
@@ -107,6 +122,15 @@ class HomeViewModel(
                         val email = known.load()?.email
                         email?.let { PartsProgressUseCase.forAccount(it).load() } ?: PartsProgress()
                     },
+                    loadPractice = { RewardUseCase.forAccount(known.load()?.email).summary(RewardUseCase.today()) },
+                    loadChordsMastered = {
+                        val mastery = GetChordMasteryUseCase.forSignedInUser()
+                        ChordFamily.entries.associateWith { family ->
+                            ChordLessonCatalog.of(family).count { runCatching { mastery(it.chord.id) }.getOrNull() == MasteryLevel.MASTERED }
+                        }
+                    },
+                    loadSongsWithAStar = { PlayAlongCatalog.songsWithAStar(RewardUseCase.forAccount(known.load()?.email).bests()) },
+                    loadNextPathSong = { SongPath.nextToEarn(RewardUseCase.forAccount(known.load()?.email).bests())?.id },
                 )
             }
         }

@@ -123,6 +123,9 @@ fun TunerScreen(
         Row(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
+                // On a tablet or computer the two buttons stay together under the headstock,
+                // instead of going to the far corners of the window.
+                .widthIn(max = BUTTON_ROW_MAX_WIDTH)
                 .fillMaxWidth()
                 .windowInsetsPadding(WindowInsets.navigationBars)
                 .padding(start = 26.dp, end = 24.dp, bottom = 30.dp),
@@ -143,6 +146,8 @@ fun TunerScreen(
         }
     }
 }
+
+private val BUTTON_ROW_MAX_WIDTH = 460.dp
 
 /** "Toque a corda ‘Ré’", "Descer a afinação", "Subir a afinação" or "Isso mesmo!", with a soft change. */
 @Composable

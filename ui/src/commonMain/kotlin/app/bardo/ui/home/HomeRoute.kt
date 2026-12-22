@@ -9,6 +9,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.bardo.tutoring.lesson.LessonId
+import app.bardo.tutoring.lesson.ChordFamily
 
 /**
  * The Home as one destination of the app. With the menu open, the phone's Back button closes it;
@@ -17,6 +18,9 @@ import app.bardo.tutoring.lesson.LessonId
  * @param onMenuItem the menu items that have no screen yet ("chega em breve").
  * @param onSignedOut after "Sair": the app goes to "Bem vindo de volta".
  * @param onLesson a card with a lesson was tapped.
+ * @param onChords a card of chord lessons ("Acordes menores"…) was tapped.
+ * @param onPlayAlong the "Músicas infantis" card (play-along lessons) was tapped.
+ * @param onSong "Tocar" on the daily challenge: opens that song of the path (its track id).
  * @param onTuner the "Afinando o violão" card was tapped.
  * @param onAccountDeleted after the TEMPORARY "Excluir conta": back to the start of sign-up.
  * @param onDeleteFailed the account could not be deleted (no internet?).
@@ -27,6 +31,9 @@ fun HomeRoute(
     onMenuItem: (HomeMenuItem) -> Unit,
     onSignedOut: () -> Unit,
     onLesson: (LessonId) -> Unit,
+    onChords: (ChordFamily) -> Unit,
+    onPlayAlong: () -> Unit,
+    onSong: (String) -> Unit = { onPlayAlong() },
     onTuner: () -> Unit,
     onAccountDeleted: () -> Unit = {},
     onDeleteFailed: () -> Unit = {},
@@ -71,6 +78,9 @@ fun HomeRoute(
         onSignOut = vm::signOut,
         onDeleteAccount = vm::askDelete,
         onLesson = { vm.closeMenu(); onLesson(it) },
+        onChords = { vm.closeMenu(); onChords(it) },
+        onPlayAlong = { vm.closeMenu(); onPlayAlong() },
+        onSong = { vm.closeMenu(); onSong(it) },
         onTuner = { vm.closeMenu(); onTuner() },
         onLockedModule = { vm.closeMenu(); onLockedModule() },
     )

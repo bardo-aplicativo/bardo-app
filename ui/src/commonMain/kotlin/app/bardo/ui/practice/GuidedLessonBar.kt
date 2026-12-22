@@ -16,9 +16,16 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import app.bardo.ui.components.isShortWindow
+import app.bardo.ui.components.focusRing
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.material3.ButtonDefaults
 import org.jetbrains.compose.resources.stringResource
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.progressBarRangeInfo
@@ -30,7 +37,8 @@ import app.bardo.ui.resources.*
 import app.bardo.tutoring.lesson.GuidedLessonStage
 
 /** From this width on, the stage name and both buttons fit in one line. */
-private val WIDE_BAR: Dp = 480.dp
+// 640 dp since 2026-12-22: at 480 dp the name was cut ("Etapa 3 de 7 · Posição d…") on a foldable or small tablet.
+private val WIDE_BAR: Dp = 640.dp
 
 /**
  * On top of every stage of the guided lesson: which stage this is ("Etapa 3 de 7 · Posição dos
@@ -48,7 +56,13 @@ fun GuidedLessonBar(
     val label = stringResource(Res.string.guided_stage_of, stage.number, GuidedLessonStage.COUNT, stringResource(stage.title))
     // Narrow (phone standing up): the buttons go under the stage name, so the name is not squeezed.
     BoxWithConstraints(modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-        val wide = maxWidth >= WIDE_BAR
+        // Measured in letters, not dp: with big system text (WCAG 1.4.4, 2026-12-22), "Próxima etapa" was cut on a 412 dp phone.
+        val room = maxWidth / LocalDensity.current.fontScale.coerceAtLeast(1f)
+        val wide = room >= WIDE_BAR
+        val tiny = room < TINY_BAR
+        // A phone lying down (under 480 dp high, 2026-12-22): one row even below 640 dp, with the name in up to
+        // two lines beside the buttons, so the stage itself gets the height (640 × 360).
+        val oneRow = wide || (isShortWindow() && room >= SHORT_ONE_ROW)
         Column(Modifier.fillMaxWidth()) {
             val name = @Composable { textModifier: Modifier ->
                 Text(
@@ -60,22 +74,27 @@ fun GuidedLessonBar(
                     modifier = textModifier,
                 )
             }
+            // One line each, with less side padding when narrow, so "Próxima etapa" never breaks in two (2026-12-18).
+            val padding = if (wide) ButtonDefaults.TextButtonContentPadding else PaddingValues(horizontal = 8.dp, vertical = 8.dp)
+            val buttonText = if (tiny) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelLarge
             val buttons = @Composable {
                 if (onPrevious != null) {
-                    TextButton(onClick = onPrevious) { Text(stringResource(Res.string.guided_previous), color = colors.onTertiary) }
+                    val focus = remember { MutableInteractionSource() }
+                    TextButton(onClick = onPrevious, contentPadding = padding, interactionSource = focus, modifier = Modifier.focusRing(focus, RoundedCornerShape(50), colors.secondary)) { Text(stringResource(Res.string.guided_previous), color = colors.onTertiary, style = buttonText, maxLines = 1, softWrap = false) }
                 }
                 if (onNext != null) {
-                    TextButton(onClick = onNext) { Text(stringResource(Res.string.guided_next), color = colors.secondary) }
+                    val focus = remember { MutableInteractionSource() }
+                    TextButton(onClick = onNext, contentPadding = padding, interactionSource = focus, modifier = Modifier.focusRing(focus, RoundedCornerShape(50), colors.secondary)) { Text(stringResource(Res.string.guided_next), color = colors.secondary, style = buttonText, maxLines = 1, softWrap = false) }
                 }
             }
-            if (wide) {
+            if (oneRow) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     name(Modifier.weight(1f))
                     buttons()
                 }
             } else {
                 name(Modifier.fillMaxWidth().padding(top = 8.dp))
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = if (onPrevious != null && onNext != null) Arrangement.SpaceBetween else Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
                     buttons()
                 }
             }
@@ -94,3 +113,9 @@ fun GuidedLessonBar(
         }
     }
 }
+
+/** On a phone lying down, from this width on, the name and the buttons share one row. */
+private val SHORT_ONE_ROW: Dp = 480.dp
+
+/** Below this (a small phone standing up), the step buttons use a smaller text, to fit on one line. */
+private val TINY_BAR = 340.dp

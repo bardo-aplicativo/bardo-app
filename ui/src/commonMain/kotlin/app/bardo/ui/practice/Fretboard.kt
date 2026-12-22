@@ -1,5 +1,6 @@
 package app.bardo.ui.practice
 
+import app.bardo.ui.platform.reduceMotion
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
@@ -39,8 +40,11 @@ import app.bardo.ui.theme.FretboardColors
 import kotlin.math.PI
 import kotlin.math.sin
 
-/** Frets drawn on the neck, counted from the nut. Mi menor only needs the 2nd. */
+/** Frets drawn on the neck, counted from the nut. The chords of the lessons go up to the 3rd. */
 private const val FRETS_SHOWN = 3
+
+/** The six strings of the guitar, one row each. */
+private const val ROWS = 6
 
 /**
  * The neck of the guitar with the chord, drawn by the app so each string can move on its own
@@ -55,7 +59,8 @@ private const val FRETS_SHOWN = 3
  *
  * Shows [strings] as they are: decides nothing.
  *
- * @param strings the six strings, from the 6th to the 1st (ChordPracticeState.strings).
+ * @param strings the strings that sound, from the 6th to the 1st (ChordPracticeState.strings); a
+ *   string missing from the list must not sound and is drawn grey, with an "X".
  * @param description what the screen reader says for the whole neck.
  * @param fingersShown the strings (indices) whose finger dot shows; null: all, popping in one after
  *   the other. Used by the slow demonstration of the guided lesson.
@@ -103,12 +108,14 @@ fun Fretboard(
             fingered.forEach { (i, _) -> launch { dotScale[i].animateTo(if (i in fingersShown) 1f else 0f, pop) } }
         }
     }
-    val pulse by rememberInfiniteTransition(label = "current string").animateFloat(
+    val still = reduceMotion()
+    val pulsing by rememberInfiniteTransition(label = "current string").animateFloat(
         initialValue = 0f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(tween(900, easing = FastOutSlowInEasing), RepeatMode.Reverse),
         label = "pulse",
     )
+    val pulse = if (still) 0.5f else pulsing
     val loudness by androidx.compose.animation.core.animateFloatAsState(volume, tween(120), label = "volume")
     val measurer = rememberTextMeasurer()
     val fingerText = TextStyle(color = FretboardColors.onFinger, fontSize = 15.sp, fontWeight = FontWeight.Bold)
@@ -119,8 +126,10 @@ fun Fretboard(
         val boardTop = 6.dp.toPx()
         val boardBottom = size.height - 6.dp.toPx()
         val fretWidth = nutX / (FRETS_SHOWN + 0.25f)
-        val gap = (boardBottom - boardTop) / (strings.size + 0.2f)
-        fun stringY(i: Int) = boardTop + gap * (i + 0.6f)
+        // Always six rows, the 6th string on top: a string that must not sound ("X") keeps its row.
+        val gap = (boardBottom - boardTop) / (ROWS + 0.2f)
+        fun rowY(row: Int) = boardTop + gap * (row + 0.6f)
+        fun stringY(i: Int) = rowY(ROWS - strings[i].stringNumber)
 
         // Wood, fret wires and the nut.
         drawRoundRect(FretboardColors.wood, Offset(0f, boardTop), Size(nutX + 3.dp.toPx(), boardBottom - boardTop), CornerRadius(3.dp.toPx()))
@@ -130,11 +139,22 @@ fun Fretboard(
         }
         drawLine(FretboardColors.wire, Offset(nutX, boardTop), Offset(nutX, boardBottom), 4.dp.toPx())
 
+        // The strings that must not sound: grey, with an "X" in their circle.
+        val markerX = nutX + markerRadius * 1.8f
+        (1..ROWS).filter { n -> strings.none { it.stringNumber == n } }.forEach { n ->
+            val y = rowY(ROWS - n)
+            drawLine(FretboardColors.wire.copy(alpha = 0.4f), Offset(0f, y), Offset(nutX, y), (1.2f + (n - 1) * 0.35f).dp.toPx())
+            val d = markerRadius.coerceAtMost(gap * 0.42f) * 0.5f
+            val muted = FretboardColors.wire.copy(alpha = 0.7f)
+            drawLine(muted, Offset(markerX - d, y - d), Offset(markerX + d, y + d), 2.dp.toPx(), StrokeCap.Round)
+            drawLine(muted, Offset(markerX - d, y + d), Offset(markerX + d, y - d), 2.dp.toPx(), StrokeCap.Round)
+        }
+
         strings.forEachIndexed { i, string ->
             val y = stringY(i)
             val isCurrent = i == currentIndex
             // Thicker strings at the top: the 6th string is the thickest.
-            val thickness = (1.2f + (strings.size - 1 - i) * 0.35f).dp.toPx()
+            val thickness = (1.2f + (string.stringNumber - 1) * 0.35f).dp.toPx()
             if (isCurrent) {
                 drawLine(FretboardColors.current.copy(alpha = 0.25f + 0.25f * pulse), Offset(0f, y), Offset(nutX, y), thickness + 8.dp.toPx(), StrokeCap.Round)
             }
@@ -206,11 +226,11 @@ private fun DrawScope.drawResult(center: Offset, radius: Float, feedback: String
                 lineTo(center.x - radius * 0.1f, center.y + radius * 0.4f)
                 lineTo(center.x + radius * 0.55f, center.y - radius * 0.4f)
             }
-            drawPath(tick, mark, style = stroke)
+            drawPath(tick, FretboardColors.onLight, style = stroke) // dark on teal: 6.6:1 (WCAG 1.4.11)
         }
         StringFeedback.ALMOST -> {
             drawCircle(FretboardColors.almost, radius * 1.15f, center)
-            drawCircle(mark, radius * 0.22f, center)
+            drawCircle(FretboardColors.onLight, radius * 0.22f, center) // dark on yellow; white was 1.6:1
         }
         else -> {
             drawCircle(FretboardColors.wrong, radius * 1.15f, center)

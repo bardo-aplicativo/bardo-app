@@ -93,3 +93,14 @@ private fun encodeUriComponent(text: String): String = js("encodeURIComponent(te
 private fun browserTimeZone(): String = js("(Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC')")
 
 private fun openInNewTab(url: String): Unit = js("{ window.open(url, '_blank', 'noopener'); }")
+
+/** In the browser, a computer is the usual case; a phone shows the hint too, which does no harm. */
+@Composable
+actual fun hasKeyboard(): Boolean = true
+
+/** The browser's prefers-reduced-motion, read once per screen. */
+@Composable
+actual fun reduceMotion(): Boolean = remember { prefersReducedMotion() }
+
+private fun prefersReducedMotion(): Boolean =
+    js("(typeof window !== 'undefined' && !!window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)")

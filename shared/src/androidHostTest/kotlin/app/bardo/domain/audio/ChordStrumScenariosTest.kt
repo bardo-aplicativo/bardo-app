@@ -5,6 +5,7 @@ import app.bardo.domain.ChordCatalog
 import app.bardo.domain.GuitarString
 import app.bardo.domain.StringTarget
 import kotlin.math.abs
+import kotlin.math.pow
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -137,6 +138,76 @@ class ChordStrumScenariosTest {
         val wrong = GuitarSignal(seconds = 1.5)
         strum(wrong, 0.5)
         assertTrue(listen(wrong, am).single().check is StrumCheck.Wrong)
+    }
+
+    @Test
+    fun `the whole guitar a quarter of a tone low is still right, and a wrong note is still wrong`() {
+        // Reviewed on 2026-12-17: before, every note was "outside the chord" past 35 cents.
+        fun flat(frets: Map<GuitarString, Int> = emptyMap()): StrumCheck {
+            val signal = GuitarSignal(seconds = 1.5)
+            em.playOrder.forEachIndexed { i, t ->
+                val hz = t.string.frequencyAt(frets[t.string] ?: t.fret) * 2.0.pow(-45.0 / 1200)
+                signal.pluck(hz, 0.5 + i * 0.012, 0.25)
+            }
+            return listen(signal).single().check
+        }
+        assertEquals(StrumCheck.Correct, flat())
+        assertTrue(flat(mapOf(GuitarString.THIRD to 1)) is StrumCheck.Wrong, "the Mi maior, 45 cents low")
+    }
+
+    /** The app's own track (the Mi menor) in the phone's speaker, [level] times as loud as the student's strum. */
+    private fun withTrack(signal: GuitarSignal, at: Double, level: Double): FloatArray {
+        val audio = signal.asPhoneHearsIt()
+        val track = GuitarSignal(seconds = audio.size.toDouble() / signal.sampleRate, seed = 9, noiseRms = 0.0)
+        em.playOrder.forEachIndexed { i, t -> track.pluck(t.string.frequencyAt(t.fret), at + i * 0.018, 0.25 * level) }
+        val leak = track.asPhoneHearsIt(cutoffHz = 300.0)
+        return FloatArray(audio.size) { (audio[it] + leak[it]).coerceIn(-1f, 1f) }
+    }
+
+    private fun listen(audio: FloatArray, echo: StrumEcho?): List<Strum> {
+        val strums = mutableListOf<Strum>()
+        val listener = ChordStrumListener(em) { strums += it }
+        listener.echo = echo
+        val hop = PitchDefaults.HOP_SIZE
+        var i = 0
+        while (i + hop <= audio.size) {
+            listener.onSamples(audio.copyOfRange(i, i + hop), hop, 44_100)
+            i += hop
+        }
+        return strums
+    }
+
+    /** The track heard alone, as in the bar to get ready. */
+    private fun trackAlone(level: Double): StrumEcho {
+        val strum = listen(withTrack(GuitarSignal(seconds = 1.5, seed = 5), 0.5, level), echo = null).single()
+        return StrumEcho(strum.levelDb, strum.peaks)
+    }
+
+    @Test
+    fun `the reference track alone in the speaker is not the student`() {
+        val alone = listen(withTrack(GuitarSignal(seconds = 1.5), 0.5, 0.3), echo = null).single()
+        assertEquals(StrumCheck.Correct, alone.check, "without the measure, the track alone sounds like a right strum")
+        val heard = listen(withTrack(GuitarSignal(seconds = 1.5), 0.5, 0.3), trackAlone(0.3)).single()
+        assertTrue(heard.underTrack, "$heard")
+        assertEquals(StrumCheck.NotHeard, heard.check)
+    }
+
+    @Test
+    fun `over the reference track, a right strum is right and the Mi maior is wrong`() {
+        val echo = trackAlone(0.2)
+        val right = GuitarSignal(seconds = 1.5).also { strum(it, 0.5) }
+        assertEquals(StrumCheck.Correct, listen(withTrack(right, 0.5, 0.2), echo).single().check)
+        val major = GuitarSignal(seconds = 1.5).also { strum(it, 0.5, Hand(mapOf(GuitarString.THIRD to 1))) }
+        val check = listen(withTrack(major, 0.5, 0.2), echo).single().check
+        assertTrue(check is StrumCheck.Wrong && check.extraNotesHz.any { it.isNear(GuitarString.THIRD.frequencyAt(1)) }, "$check")
+    }
+
+    @Test
+    fun `over the reference track, a muted 5th string is still a string that did not sound`() {
+        val echo = trackAlone(0.1)
+        val muted = GuitarSignal(seconds = 1.5).also { strum(it, 0.5, Hand(mapOf(GuitarString.FIFTH to null))) }
+        val check = listen(withTrack(muted, 0.5, 0.1), echo).single().check
+        assertTrue(check is StrumCheck.Wrong && GuitarString.FIFTH in check.silentStrings, "$check")
     }
 
     private val StringTarget.Play.note get() = expectedFrequencyHz

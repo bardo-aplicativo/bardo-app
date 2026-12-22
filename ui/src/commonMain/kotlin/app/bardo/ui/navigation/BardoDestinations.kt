@@ -36,6 +36,30 @@ object BardoDestinations {
     /** Lesson 3 practice: Mi menor string by string. Opened by the "Acordes menores" card on the Home. */
     const val PRACTICE_E_MINOR = "lesson3/practice"
 
+    /** The chord lessons of a Home card ("Acordes menores"…), by [app.bardo.tutoring.lesson.ChordFamily] name. */
+    const val CHORDS_ARG_FAMILY = "family"
+    const val CHORDS = "chords/{$CHORDS_ARG_FAMILY}"
+    fun chords(family: String) = "chords/$family"
+
+    /** A guided chord lesson, by chord id ("a_minor"). */
+    const val CHORD_LESSON_ARG_ID = "chord"
+    const val CHORD_LESSON = "chord-lesson/{$CHORD_LESSON_ARG_ID}"
+    fun chordLesson(chordId: String) = "chord-lesson/${encodeRouteArgument(chordId)}"
+
+    /** The play-along lessons ("Músicas infantis" card, 2026-12-15) and one track that changes chords, by id. */
+    const val PLAY_ALONG = "play-along"
+
+    /** "Qual acorde tocou?", the ear-training variation (2026-12-17). */
+    const val EAR_QUIZ = "play-along/ear-quiz"
+    const val CHORD_TRACK_ARG_ID = "track"
+    const val CHORD_TRACK = "play-along/chords/{$CHORD_TRACK_ARG_ID}"
+    fun chordTrack(id: String) = "play-along/chords/${encodeRouteArgument(id)}"
+
+    /** A melody that plays along, by id (2026-12-15; evaluated, outside the BKT). */
+    const val MELODY_ARG_ID = "melody"
+    const val MELODY = "play-along/melody/{$MELODY_ARG_ID}"
+    fun melody(id: String) = "play-along/melody/${encodeRouteArgument(id)}"
+
     /** The tuner: the "Afinando o violão" card and "Afinador" in the menu (CLAUDE.md, section 14). */
     const val TUNER = "tuner"
 

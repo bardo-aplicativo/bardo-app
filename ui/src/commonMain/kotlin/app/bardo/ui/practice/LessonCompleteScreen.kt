@@ -1,6 +1,7 @@
 package app.bardo.ui.practice
 
 import androidx.compose.animation.core.Animatable
+import app.bardo.ui.components.rememberButtonFocus
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -10,7 +11,8 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -39,10 +41,16 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import app.bardo.tutoring.gamification.Reward
 import app.bardo.ui.resources.*
 import app.bardo.tutoring.MasteryLevel
 import app.bardo.tutoring.practice.ChordPracticeState
 import app.bardo.ui.components.AdaptivePanes
+import app.bardo.ui.components.isShortWindow
+import app.bardo.ui.components.windowHeight
+import app.bardo.ui.components.isBigTextPhone
+import app.bardo.ui.components.isNarrowWindow
+import androidx.compose.foundation.layout.ColumnScope
 import app.bardo.ui.components.labelRes
 
 /**
@@ -58,6 +66,7 @@ import app.bardo.ui.components.labelRes
  * @param onContinue in the guided lesson, "Continuar" goes on to the play-along; "Voltar à trilha"
  *   becomes a link under the buttons.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun LessonCompleteScreen(
     summary: ChordPracticeState.Summary,
@@ -65,17 +74,69 @@ fun LessonCompleteScreen(
     onPlayAgain: () -> Unit,
     onBackToTrail: () -> Unit,
     onContinue: (() -> Unit)? = null,
+    reward: Reward? = null,
 ) {
     val colors = MaterialTheme.colorScheme
     val jump = remember { Animatable(0.6f) }
     LaunchedEffect(Unit) { jump.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow)) }
 
+    // Since 2026-12-18: on a phone lying down (short window), a smaller mascot and the buttons right under
+    // the title, so the next step shows without scrolling.
+    // Since 2026-12-22, also on a small phone standing up (under 400 dp wide and 700 dp high).
+    // Also with big system text on any phone standing up (WCAG 1.4.4, 2026-12-22).
+    val short = isShortWindow() || (isNarrowWindow() && windowHeight() < 700.dp) || isBigTextPhone()
+    val actions: @Composable ColumnScope.() -> Unit = {
+                // The two buttons wrap to two lines on a narrow phone, instead of squeezing "Continuar"
+                // letter by letter (since 2026-12-22).
+                FlowRow(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    if (onContinue == null) {
+                        val ringFocus1 = rememberButtonFocus(MaterialTheme.colorScheme.secondary)
+                        Button(
+                            interactionSource = ringFocus1.source,
+                            modifier = ringFocus1.modifier,
+                            onClick = onBackToTrail,
+                            colors = ButtonDefaults.buttonColors(containerColor = colors.tertiaryContainer, contentColor = colors.inverseOnSurface),
+                        ) { Text(stringResource(Res.string.lesson_complete_back_to_trail)) }
+                        val ringFocus2 = rememberButtonFocus(MaterialTheme.colorScheme.onSecondary)
+                        Button(
+                            interactionSource = ringFocus2.source,
+                            modifier = ringFocus2.modifier,
+                            onClick = onPlayAgain,
+                            colors = ButtonDefaults.buttonColors(containerColor = colors.secondary, contentColor = colors.onSecondary),
+                        ) { Text(stringResource(Res.string.practice_try_again)) }
+                    } else {
+                        val ringFocus3 = rememberButtonFocus(MaterialTheme.colorScheme.secondary)
+                        Button(
+                            interactionSource = ringFocus3.source,
+                            modifier = ringFocus3.modifier,
+                            onClick = onPlayAgain,
+                            colors = ButtonDefaults.buttonColors(containerColor = colors.tertiaryContainer, contentColor = colors.inverseOnSurface),
+                        ) { Text(stringResource(Res.string.practice_try_again)) }
+                        val ringFocus4 = rememberButtonFocus(MaterialTheme.colorScheme.onSecondary)
+                        Button(
+                            interactionSource = ringFocus4.source,
+                            modifier = ringFocus4.modifier,
+                            onClick = onContinue,
+                            colors = ButtonDefaults.buttonColors(containerColor = colors.secondary, contentColor = colors.onSecondary),
+                        ) { Text(stringResource(Res.string.guided_continue)) }
+                    }
+                }
+                if (onContinue != null) {
+                    TextButton(onClick = onBackToTrail, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+                        Text(stringResource(Res.string.lesson_complete_back_to_trail), color = colors.inverseOnSurface)
+                    }
+                }
+    }
     Surface(Modifier.fillMaxSize(), color = colors.tertiary, contentColor = colors.onTertiary) {
         AdaptivePanes(
             modifier = Modifier.fillMaxSize().safeDrawingPadding().padding(20.dp),
             start = {
                 Box(
-                    Modifier.fillMaxWidth().widthIn(max = 280.dp).aspectRatio(1f).align(Alignment.CenterHorizontally)
+                    Modifier.widthIn(max = if (short) 150.dp else 280.dp).fillMaxWidth().aspectRatio(1f).align(Alignment.CenterHorizontally)
                         .scale(jump.value).background(colors.tertiaryContainer, CircleShape),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -93,6 +154,7 @@ fun LessonCompleteScreen(
                     textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth(),
                 )
+                if (short) actions()
                 summary.level?.let { MasteryGauge(it, chordSymbol, Modifier.align(Alignment.CenterHorizontally)) }
                 Text(
                     stringResource(Res.string.practice_summary, summary.correctStrings, summary.totalStrings),
@@ -100,6 +162,8 @@ fun LessonCompleteScreen(
                     textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth(),
                 )
+                val lessonChord = LocalChordLesson.current.chord
+                val lessonChordName = chordName(lessonChord)
                 Text(
                     stringResource(
                         when {
@@ -107,37 +171,15 @@ fun LessonCompleteScreen(
                             summary.correctAttempt -> Res.string.practice_summary_correct
                             else -> Res.string.practice_summary_wrong
                         },
+                        lessonChord.symbol,
+                        lessonChordName,
                     ),
                     style = MaterialTheme.typography.bodyLarge,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth(),
                 )
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally)) {
-                    if (onContinue == null) {
-                        Button(
-                            onClick = onBackToTrail,
-                            colors = ButtonDefaults.buttonColors(containerColor = colors.tertiaryContainer, contentColor = colors.inverseOnSurface),
-                        ) { Text(stringResource(Res.string.lesson_complete_back_to_trail)) }
-                        Button(
-                            onClick = onPlayAgain,
-                            colors = ButtonDefaults.buttonColors(containerColor = colors.secondary, contentColor = colors.onSecondary),
-                        ) { Text(stringResource(Res.string.practice_try_again)) }
-                    } else {
-                        Button(
-                            onClick = onPlayAgain,
-                            colors = ButtonDefaults.buttonColors(containerColor = colors.tertiaryContainer, contentColor = colors.inverseOnSurface),
-                        ) { Text(stringResource(Res.string.practice_try_again)) }
-                        Button(
-                            onClick = onContinue,
-                            colors = ButtonDefaults.buttonColors(containerColor = colors.secondary, contentColor = colors.onSecondary),
-                        ) { Text(stringResource(Res.string.guided_continue)) }
-                    }
-                }
-                if (onContinue != null) {
-                    TextButton(onClick = onBackToTrail, modifier = Modifier.align(Alignment.CenterHorizontally)) {
-                        Text(stringResource(Res.string.lesson_complete_back_to_trail), color = colors.inverseOnSurface)
-                    }
-                }
+                reward?.let { RewardCard(it, Modifier.align(Alignment.CenterHorizontally)) }
+                if (!short) actions()
             },
         )
     }

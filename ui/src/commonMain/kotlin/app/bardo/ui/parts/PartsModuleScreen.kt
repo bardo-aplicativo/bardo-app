@@ -118,6 +118,8 @@ private fun PartsTutorial.descriptionRes(): StringResource = when (this) {
     PartsTutorial.SUPPORT -> Res.string.parts_tutorial_support_description
 }
 
+private val MAX_CARD_WIDTH = 460.dp
+
 /** Figma "Group": one tutorial card, with "Assistir" and "Exercícios" hanging from its bottom. */
 @Composable
 private fun TutorialCard(
@@ -130,7 +132,8 @@ private fun TutorialCard(
     val unlocked = progress.isUnlocked(tutorial)
     val starred = progress.hasStar(tutorial)
     val colors = MaterialTheme.colorScheme
-    val sizeModifier = if (width != null) Modifier.width(width) else Modifier.fillMaxWidth()
+    // Standing up on a tablet or foldable the card stops at 460 dp, so the photo does not stretch across the screen.
+    val sizeModifier = if (width != null) Modifier.width(width) else Modifier.widthIn(max = MAX_CARD_WIDTH).fillMaxWidth()
     Box(sizeModifier) {
         Column(
             Modifier

@@ -14,6 +14,9 @@ import androidx.test.platform.app.InstrumentationRegistry
 import app.bardo.R
 import app.bardo.tutoring.MasteryLevel
 import app.bardo.tutoring.lesson.ChordDemo
+import app.bardo.tutoring.lesson.ChordLessonCatalog
+import app.bardo.tutoring.practice.PracticeStrings
+import androidx.compose.runtime.CompositionLocalProvider
 import app.bardo.tutoring.lesson.GuidedLessonStage
 import app.bardo.tutoring.lesson.StepPlayback
 import app.bardo.tutoring.practice.PracticeStringState
@@ -72,7 +75,7 @@ class GuidedLessonScreensTest {
     @Test
     fun theObjectiveListsTheLessonAndStartsIt() {
         rule.setContent { BardoTheme { LessonObjectiveScreen(onStart = { calls += "start" }, onExit = {}) } }
-        rule.onNodeWithText(text(R.string.guided_objective_item_fingers)).performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText(text(R.string.guided_objective_item_fingers, "2" + text(R.string.practice_and) + "3")).performScrollTo().assertIsDisplayed()
         rule.onNodeWithText(text(R.string.guided_objective_start)).performScrollTo().performClick()
         assertEquals(listOf("start"), calls)
     }
@@ -115,7 +118,7 @@ class GuidedLessonScreensTest {
         rule.onNodeWithText(text(R.string.guided_fingers_place, 2, 2, 5)).assertIsDisplayed()
 
         repeat(steps.size) { playback = playback.tick() }
-        rule.onNodeWithText(text(R.string.guided_fingers_done)).assertIsDisplayed()
+        rule.onNodeWithText(text(R.string.guided_fingers_done, "Mi menor")).assertIsDisplayed()
 
         rule.onNodeWithText(text(R.string.guided_fingers_ready)).performScrollTo().performClick()
         assertEquals(listOf("done"), calls)
@@ -206,11 +209,66 @@ class GuidedLessonScreensTest {
     @Test
     fun withoutAnAttemptTheSummaryDoesNotMakeUpABand() {
         rule.setContent { BardoTheme { LessonSummaryScreen("Em", null, onRepeatLesson = {}, onContinue = {}, onExit = {}) } }
-        rule.onNodeWithText(text(R.string.guided_summary_no_attempt)).performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText(text(R.string.guided_summary_no_attempt, "Mi menor")).performScrollTo().assertIsDisplayed()
     }
 
     private fun fingerText() = text(
         R.string.practice_place_fingers,
         text(R.string.practice_place_finger_item, 2, 5, 2) + text(R.string.practice_and) + text(R.string.practice_place_finger_item, 3, 4, 2),
     )
+
+    @Test
+    fun anotherChordNamesItselfAndSaysWhichStringNotToPlay() {
+        val aMinor = ChordLessonCatalog.byChordId("a_minor")!!
+        rule.setContent {
+            BardoTheme {
+                CompositionLocalProvider(LocalChordLesson provides aMinor) {
+                    FingerPlacementScreen(PracticeStrings.of(aMinor.chord), onDone = {}, onExit = {})
+                }
+            }
+        }
+        rule.onNodeWithText(text(R.string.chord_name_a_minor)).assertIsDisplayed()
+        rule.onNodeWithText(text(R.string.practice_dont_play, text(R.string.practice_dont_play_one, 6))).assertIsDisplayed()
+    }
+
+    @Test
+    fun theObjectiveOfAnotherChordListsItsFingers() {
+        val aMinor = ChordLessonCatalog.byChordId("a_minor")!!
+        rule.setContent {
+            BardoTheme {
+                CompositionLocalProvider(LocalChordLesson provides aMinor) { LessonObjectiveScreen(onStart = {}, onExit = {}) }
+            }
+        }
+        rule.onNodeWithText(text(R.string.guided_objective_item_see, text(R.string.chord_name_a_minor), "Am")).performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText(text(R.string.guided_objective_item_fingers, "1, 2" + text(R.string.practice_and) + "3")).performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun aTrackThatChangesChordsShowsHowEachChordCameOut() {
+        val summary = TimedStrumState.Summary(
+            onTimeAndRight = 6, beats = 8, correct = false, level = MasteryLevel.LEARNING,
+            perChord = listOf(
+                TimedStrumState.ChordSummary("Em", 4, 4, correct = true, level = MasteryLevel.LEARNING),
+                TimedStrumState.ChordSummary("Am", 2, 4, correct = false, level = MasteryLevel.NOT_MASTERED),
+            ),
+        )
+        val state = TimedStrumState(
+            chordSymbol = "Em",
+            phase = TimedStrumState.Phase.FINISHED,
+            beatChords = List(4) { "Em" } + List(4) { "Am" },
+            beats = List(6) { BeatResult.RIGHT } + List(2) { BeatResult.MISSED },
+            summary = summary,
+        )
+        rule.setContent {
+            BardoTheme {
+                TimedStrumScreen(
+                    state = state, strumBeatSeconds = List(8) { 4.0 + it }, songSeconds = { null }, trackTitle = "Mi menor e Lá menor",
+                    hasMic = true, micDenied = false, onAllowMic = {}, onStart = {}, onStop = {}, onTryAgain = {}, onDone = {}, onExit = {},
+                )
+            }
+        }
+        rule.onNodeWithText("Mi menor e Lá menor").assertIsDisplayed()
+        rule.onNodeWithText(text(R.string.timed_track_chord_result, "Em", 4, 4)).performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText(text(R.string.timed_track_chord_result, "Am", 2, 4)).performScrollTo().assertIsDisplayed()
+    }
 }

@@ -21,5 +21,17 @@ sealed interface StrumCheck {
 /**
  * One strum heard by [ChordStrumListener]: when it started, in seconds since the listener heard its
  * first sample, and what came out of it.
+ *
+ * @property levelDb how loud the checked stretch was (RMS in dB, 0 = full scale).
+ * @property peaks the frequencies that stood out in it ([SpectrumPeaks]): what [StrumEcho] keeps of the track heard alone.
+ * @property underTrack since 2026-12-17: the strum was not louder than the reference track playing in
+ *   the speaker by [StrumEcho.MARGIN_DB], so it may be only the track: [check] is [StrumCheck.NotHeard]
+ *   and it must not count as the student's strum.
  */
-data class Strum(val atSeconds: Double, val check: StrumCheck)
+data class Strum(
+    val atSeconds: Double,
+    val check: StrumCheck,
+    val levelDb: Double = 0.0,
+    val peaks: List<SpectralPeak> = emptyList(),
+    val underTrack: Boolean = false,
+)

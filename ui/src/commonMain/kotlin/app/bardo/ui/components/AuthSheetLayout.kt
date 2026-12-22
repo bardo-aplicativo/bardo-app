@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
@@ -39,6 +40,8 @@ private val SheetShape = RoundedCornerShape(topStart = 48.dp, topEnd = 48.dp)
  * The whole screen scrolls and shrinks to the space above the keyboard, so the focused field is
  * never hidden behind it.
  */
+private val MAX_SHEET_CONTENT_WIDTH = 440.dp
+
 @Composable
 fun AuthSheetLayout(
     header: @Composable () -> Unit,
@@ -65,17 +68,24 @@ fun AuthSheetLayout(
                 contentAlignment = Alignment.Center,
             ) { header() }
             Spacer(Modifier.height(headerToSheetGap))
-            Column(
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(SheetShape)
                     .background(colors.background)
                     .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
                     .padding(start = 20.dp, end = 20.dp, top = 56.dp, bottom = 72.dp),
-                verticalArrangement = Arrangement.spacedBy(32.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                content = sheet,
-            )
+                contentAlignment = Alignment.TopCenter,
+            ) {
+                // On a tablet or computer the sheet still spans the window, but the fields and buttons
+                // stop growing, instead of stretching across it.
+                Column(
+                    modifier = Modifier.widthIn(max = MAX_SHEET_CONTENT_WIDTH).fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(32.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    content = sheet,
+                )
+            }
         }
     }
 }

@@ -51,3 +51,18 @@ actual fun rememberPracticeCalendar(): (PracticeReminder, String, String) -> Uni
 }
 
 actual val micDeniedMessage: StringResource get() = Res.string.practice_mic_denied
+
+/** A keyboard plugged in or paired (Configuration.KEYBOARD_QWERTY). */
+@Composable
+actual fun hasKeyboard(): Boolean =
+    androidx.compose.ui.platform.LocalConfiguration.current.keyboard == android.content.res.Configuration.KEYBOARD_QWERTY
+
+/** "Remover animações" (and the developer option "Escala de animação: desativada") set the animator scale to 0. */
+@Composable
+actual fun reduceMotion(): Boolean {
+    val resolver = LocalContext.current.contentResolver
+    return remember(resolver) {
+        runCatching { android.provider.Settings.Global.getFloat(resolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }
+            .getOrDefault(false)
+    }
+}

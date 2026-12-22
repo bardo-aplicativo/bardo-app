@@ -1,6 +1,7 @@
 package app.bardo.ui.lesson
 
 import app.bardo.ui.platform.PlatformBackHandler
+import app.bardo.ui.components.rememberButtonFocus
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -99,7 +101,8 @@ fun LessonScreen(state: LessonUiState, onBack: () -> Unit, onNext: () -> Unit, o
                     )
                 }
                 if (video != null) {
-                    OutlinedButton(onClick = { videoVisible = !videoVisible }, modifier = Modifier.fillMaxWidth()) {
+                    val ringFocus1 = rememberButtonFocus(MaterialTheme.colorScheme.secondary)
+                    OutlinedButton(onClick = { videoVisible = !videoVisible }, interactionSource = ringFocus1.source, modifier = ringFocus1.modifier.then(Modifier.widthIn(max = MAX_BUTTON_WIDTH).fillMaxWidth())) {
                         Text(stringResource(if (videoVisible) Res.string.lesson_video_hide else Res.string.lesson_video_show))
                     }
                 }
@@ -108,16 +111,22 @@ fun LessonScreen(state: LessonUiState, onBack: () -> Unit, onNext: () -> Unit, o
                 Text(stringResource(content.body), style = MaterialTheme.typography.bodyLarge)
                 Spacer(Modifier.height(8.dp))
                 if (state.isLast) {
-                    Button(onClick = onComplete, enabled = !state.completing, modifier = Modifier.fillMaxWidth()) {
+                    val ringFocus2 = rememberButtonFocus(MaterialTheme.colorScheme.secondary)
+                    Button(onClick = onComplete, enabled = !state.completing, interactionSource = ringFocus2.source, modifier = ringFocus2.modifier.then(Modifier.widthIn(max = MAX_BUTTON_WIDTH).fillMaxWidth())) {
                         Text(stringResource(Res.string.lesson_complete))
                     }
                 } else {
-                    Button(onClick = onNext, modifier = Modifier.fillMaxWidth()) { Text(stringResource(Res.string.lesson_next)) }
+                    val ringFocus3 = rememberButtonFocus(MaterialTheme.colorScheme.secondary)
+                    Button(onClick = onNext, interactionSource = ringFocus3.source, modifier = ringFocus3.modifier.then(Modifier.widthIn(max = MAX_BUTTON_WIDTH).fillMaxWidth())) { Text(stringResource(Res.string.lesson_next)) }
                 }
                 if (!state.isFirst) {
-                    OutlinedButton(onClick = onBack, modifier = Modifier.fillMaxWidth()) { Text(stringResource(Res.string.lesson_back)) }
+                    val ringFocus4 = rememberButtonFocus(MaterialTheme.colorScheme.secondary)
+                    OutlinedButton(onClick = onBack, interactionSource = ringFocus4.source, modifier = ringFocus4.modifier.then(Modifier.widthIn(max = MAX_BUTTON_WIDTH).fillMaxWidth())) { Text(stringResource(Res.string.lesson_back)) }
                 }
             },
         )
     }
 }
+
+/** The buttons stop growing at 420 dp, like the guided lesson's, on a tablet or computer (2026-12-22). */
+private val MAX_BUTTON_WIDTH = 420.dp

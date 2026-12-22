@@ -70,7 +70,7 @@ class TuningCheckScreenTest {
         pluck(open(5) * 1.05)               // 5th about 85 cents sharp
         listOf(4, 3, 2, 1).forEach { pluck(open(it)) }
 
-        rule.onNodeWithText(text(R.string.tuning_check_out_of_tune)).assertIsDisplayed()
+        rule.onNodeWithText(text(R.string.tuning_check_out_of_tune)).performScrollTo().assertIsDisplayed()
         assertEquals(5, rule.onAllNodesWithText(text(R.string.tuning_check_in_tune)).fetchSemanticsNodes().size)
         rule.onNodeWithText(text(R.string.tuning_check_again)).performScrollTo().performClick()
         rule.onNodeWithText(text(R.string.tuning_check_play_now, 5)).performScrollTo().assertIsDisplayed()

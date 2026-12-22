@@ -1,5 +1,8 @@
 package app.bardo.ui.navigation
 
+import app.bardo.ui.practice.defaultBests
+import app.bardo.ui.practice.defaultChallengeDone
+import androidx.compose.runtime.produceState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -50,7 +53,17 @@ import app.bardo.ui.home.HomeRoute
 import app.bardo.ui.personalization.PersonalizationRoute
 import app.bardo.ui.lesson.LessonRoute
 import app.bardo.ui.parts.PartsRoute
-import app.bardo.ui.practice.Lesson3Route
+import app.bardo.ui.practice.GuidedChordLessonRoute
+import app.bardo.ui.chords.ChordListRoute
+import app.bardo.ui.playalong.ChordTrackRoute
+import app.bardo.ui.playalong.MelodyRoute
+import app.bardo.ui.playalong.nextSong
+import app.bardo.tutoring.lesson.PlayAlongSong
+import app.bardo.ui.playalong.PlayAlongListScreen
+import app.bardo.ui.playalong.EarQuizScreen
+import app.bardo.tutoring.lesson.PlayAlongCatalog
+import app.bardo.tutoring.lesson.ChordFamily
+import app.bardo.tutoring.lesson.ChordLessonCatalog
 import app.bardo.ui.tuner.TunerRoute
 import app.bardo.ui.onboarding.OnboardingScreen
 import app.bardo.ui.splash.SplashScreen
@@ -375,6 +388,9 @@ fun BardoNavHost(navController: NavHostController = rememberNavController()) {
                     },
                     onDeleteFailed = { say { getString(Res.string.delete_account_failed) } },
                     onLockedModule = { say { getString(Res.string.home_module_locked) } },
+                    onChords = { family -> navController.navigate(D.chords(family.name)) },
+                    onPlayAlong = { navController.navigate(D.PLAY_ALONG) },
+                    onSong = { navController.navigate(D.chordTrack(it)) },
                     onLesson = { lesson ->
                         when (lesson) {
                             // "Partes do violão" opens its tutorials (decided on 2026-12-04).
@@ -386,7 +402,90 @@ fun BardoNavHost(navController: NavHostController = rememberNavController()) {
                 )
             }
 
-            composable(D.PRACTICE_E_MINOR) { Lesson3Route(onExit = { navController.popBackStack() }) }
+            composable(D.PRACTICE_E_MINOR) { GuidedChordLessonRoute(onExit = { navController.popBackStack() }) }
+
+            composable(
+                D.CHORDS,
+                arguments = listOf(navArgument(D.CHORDS_ARG_FAMILY) { type = NavType.StringType }),
+            ) { entry ->
+                val family = ChordFamily.entries.firstOrNull { it.name == entry.savedStateHandle.get<String>(D.CHORDS_ARG_FAMILY) }
+                if (family != null) {
+                    ChordListRoute(
+                        family = family,
+                        onChord = { navController.navigate(D.chordLesson(it.chord.id)) },
+                        onExit = { if (navController.currentDestination?.route == D.CHORDS) navController.popBackStack() },
+                    )
+                } else {
+                    LaunchedEffect(Unit) { navController.popBackStack() }
+                }
+            }
+
+            composable(D.PLAY_ALONG) {
+                // Read again each time the list shows, so a new record appears on coming back.
+                val bests by produceState(emptyMap<String, Int>()) { value = defaultBests() }
+                val challengeDone by produceState(false) { value = defaultChallengeDone() }
+                PlayAlongListScreen(
+                    bests = bests,
+                    challengeDone = challengeDone,
+                    onChordTrack = { navController.navigate(D.chordTrack(it.id)) },
+                    onMelody = { navController.navigate(D.melody(it.id)) },
+                    onExit = { if (navController.currentDestination?.route == D.PLAY_ALONG) navController.popBackStack() },
+                    onEarQuiz = { navController.navigate(D.EAR_QUIZ) },
+                    onLocked = { message -> say { message } },
+                )
+            }
+
+            composable(D.EAR_QUIZ) {
+                EarQuizScreen(onExit = { if (navController.currentDestination?.route == D.EAR_QUIZ) navController.popBackStack() })
+            }
+
+            composable(
+                D.CHORD_TRACK,
+                arguments = listOf(navArgument(D.CHORD_TRACK_ARG_ID) { type = NavType.StringType }),
+            ) { entry ->
+                val track = entry.savedStateHandle.get<String>(D.CHORD_TRACK_ARG_ID)?.let(PlayAlongCatalog::chordTrack)
+                if (track != null) {
+                    ChordTrackRoute(
+                        track, onExit = { navController.popBackStack() }, next = nextSong(track.id) { navController.openSong(it) },
+                        onChordLesson = { navController.navigate(D.chordLesson(it)) },
+                    )
+                } else {
+                    LaunchedEffect(Unit) { navController.popBackStack() }
+                }
+            }
+
+            composable(
+                D.MELODY,
+                arguments = listOf(navArgument(D.MELODY_ARG_ID) { type = NavType.StringType }),
+            ) { entry ->
+                val melody = entry.savedStateHandle.get<String>(D.MELODY_ARG_ID)?.let(PlayAlongCatalog::melody)
+                if (melody != null) {
+                    MelodyRoute(melody, onExit = { navController.popBackStack() }, next = nextSong(melody.id) { navController.openSong(it) })
+                } else {
+                    LaunchedEffect(Unit) { navController.popBackStack() }
+                }
+            }
+
+            composable(
+                D.CHORD_LESSON,
+                arguments = listOf(navArgument(D.CHORD_LESSON_ARG_ID) { type = NavType.StringType }),
+            ) { entry ->
+                val lesson = entry.savedStateHandle.get<String>(D.CHORD_LESSON_ARG_ID)?.let(ChordLessonCatalog::byChordId)
+                if (lesson != null) {
+                    GuidedChordLessonRoute(
+                        lesson,
+                        onExit = { navController.popBackStack() },
+                        // The next lesson takes this one's place, so Back still returns to the chord list.
+                        onNextLesson = { next ->
+                            navController.navigate(D.chordLesson(next.chord.id)) {
+                                popUpTo(D.CHORD_LESSON) { inclusive = true }
+                            }
+                        },
+                    )
+                } else {
+                    LaunchedEffect(Unit) { navController.popBackStack() }
+                }
+            }
 
             composable(D.PARTS) {
                 PartsRoute(
@@ -435,4 +534,13 @@ private inline fun <reified T : ViewModel> authViewModel(
 ): T {
     val authEntry = remember(entry) { navController.getBackStackEntry(D.AUTH) }
     return viewModel(viewModelStoreOwner = authEntry, factory = factory)
+}
+
+/** Opens [song] in place of the one that just ended: Back still goes to the play-along list. */
+private fun androidx.navigation.NavController.openSong(song: PlayAlongSong) {
+    val route = when (song) {
+        is PlayAlongSong.Melody -> D.melody(song.id)
+        is PlayAlongSong.Chords -> D.chordTrack(song.id)
+    }
+    navigate(route) { popUpTo(D.PLAY_ALONG) }
 }

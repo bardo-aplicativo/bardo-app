@@ -3,7 +3,6 @@ package app.bardo.tutoring.practice
 import app.bardo.concurrency.guarded
 import app.bardo.concurrency.newGuard
 import app.bardo.domain.Chord
-import app.bardo.domain.NoteMapper
 import app.bardo.domain.audio.MicrophoneError
 import app.bardo.domain.audio.PitchDetector
 import app.bardo.domain.audio.PitchReading
@@ -67,6 +66,11 @@ class ChordPracticeController(
         }
 
         override fun onError(error: MicrophoneError) = onMicError(error)
+
+        // The raw sound too: the string check also looks at the spectrum (StringStrikeListener).
+        override fun onSamples(samples: FloatArray, count: Int, sampleRate: Int) {
+            strike?.onSamples(samples, count, sampleRate)
+        }
     }
 
     /** Opens the microphone and listens to the current string. The screen checks the permission first. */
@@ -221,14 +225,7 @@ class ChordPracticeController(
 
     private fun initialState() = ChordPracticeState(
         chordSymbol = chord.symbol,
-        strings = targets.map {
-            PracticeStringState(
-                stringNumber = it.string.number,
-                fret = it.fret,
-                finger = it.finger,
-                noteName = NoteMapper.fromFrequency(it.expectedFrequencyHz)?.solfege ?: it.string.openNote,
-            )
-        },
+        strings = PracticeStrings.of(chord),
         currentIndex = 0,
         phase = ChordPracticeState.Phase.IDLE,
     )

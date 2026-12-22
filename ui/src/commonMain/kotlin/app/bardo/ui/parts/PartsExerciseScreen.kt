@@ -60,7 +60,12 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import app.bardo.ui.resources.*
 import app.bardo.tutoring.lesson.ExerciseState
+import androidx.compose.ui.text.font.FontWeight
 import app.bardo.tutoring.lesson.PartsExerciseAnswer
+import androidx.compose.ui.input.key.Key
+import app.bardo.ui.components.keyShortcuts
+import app.bardo.ui.components.optionIndex
+import app.bardo.ui.platform.hasKeyboard
 import app.bardo.tutoring.lesson.PartsTutorial
 import app.bardo.ui.components.BardoPrimaryButton
 import app.bardo.ui.theme.ExerciseColors
@@ -94,7 +99,19 @@ fun PartsExerciseScreen(
     onReview: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Box(modifier.fillMaxSize().background(MaterialTheme.colorScheme.tertiary)) {
+    // Keys (2026-12-18, WCAG 2.1.1): 1 to 4 answer, Enter goes on from the feedback card.
+    val keys = Modifier.keyShortcuts(focusKey = state.phase) { key ->
+        val answer = key.optionIndex()?.let { PartsExerciseAnswer.entries.getOrNull(it) }
+        when {
+            answer != null && state.phase == ExerciseState.Phase.ASKING -> { onChoose(answer); true }
+            (key == Key.Enter || key == Key.NumPadEnter) && state.phase == ExerciseState.Phase.FEEDBACK -> {
+                if (state.chosen?.correct == true) onContinue() else onRetry()
+                true
+            }
+            else -> false
+        }
+    }
+    Box(modifier.fillMaxSize().then(keys).background(MaterialTheme.colorScheme.tertiary)) {
         BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
             val subtitle = stringResource(tutorial.titleRes())
             val answered = state.phase != ExerciseState.Phase.ASKING
@@ -246,6 +263,10 @@ private fun AnswerButton(answer: PartsExerciseAnswer, state: ExerciseState, onCh
             disabledContentColor = content,
         ),
     ) {
+        // With a keyboard, the key that gives this answer, before it.
+        if (hasKeyboard()) {
+            Text("${answer.ordinal + 1}", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, modifier = Modifier.padding(end = 8.dp))
+        }
         Text(stringResource(answer.label()), style = MaterialTheme.typography.labelMedium)
     }
 }
