@@ -34,6 +34,7 @@ import app.bardo.tutoring.practice.PracticeStrings
 import androidx.compose.runtime.remember
 import app.bardo.ui.components.AdaptivePanes
 import androidx.compose.foundation.layout.ColumnScope
+import app.bardo.ui.components.isNarrowWindow
 import app.bardo.ui.components.isShortWindow
 import app.bardo.ui.components.isWideWindow
 import app.bardo.ui.components.BardoPrimaryButton
@@ -61,6 +62,9 @@ fun LessonSummaryScreen(
     val short = isShortWindow()
     // A computer or tablet (wide window, 700 dp or more, 2026-12-18): bigger Tom and chart, as on the objective stage.
     val big = !short && isWideWindow()
+    // A small phone held upright (under 400 dp wide, 2026-12-22): the list pushed "Próxima aula" below the fold,
+    // so the buttons come first there too.
+    val buttonsFirst = short || isNarrowWindow()
     Surface(Modifier.fillMaxSize(), color = colors.tertiary, contentColor = colors.onTertiary) {
         AdaptivePanes(
             modifier = Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp),
@@ -143,7 +147,7 @@ fun LessonSummaryScreen(
                         Text(stringResource(Res.string.guided_summary_repeat), color = colors.onTertiary)
                     }
                 }
-                if (short) { actions(); learned() } else { learned(); actions() }
+                if (buttonsFirst) { actions(); learned() } else { learned(); actions() }
             },
         )
     }
