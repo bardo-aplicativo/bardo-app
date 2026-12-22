@@ -42,6 +42,8 @@ import app.bardo.ui.components.BardoPrimaryButton
 import app.bardo.ui.components.YouTubeVideoPlayer
 import app.bardo.ui.components.YouTubeEmbed
 import app.bardo.ui.components.BardoSecondaryButton
+import app.bardo.ui.components.isTallWindow
+import app.bardo.ui.components.isWideWindow
 import androidx.compose.ui.platform.LocalUriHandler
 
 /**
@@ -78,7 +80,14 @@ fun Lesson3IntroScreen(askingToPractice: Boolean, onGoToPractice: () -> Unit, on
                             listening = false,
                             volume = 0f,
                             description = stringResource(Res.string.guided_fingers_neck_description, chordName(lesson.chord), fingerInstruction(strings)),
-                            modifier = Modifier.fillMaxWidth().height(150.dp),
+                            // Taller on a tablet standing up, like the neck of step 3 (2026-12-22): a long, low neck squeezes the strings.
+                            modifier = Modifier.fillMaxWidth().height(
+                                when {
+                                    isTallWindow() && isWideWindow() -> 320.dp
+                                    isTallWindow() -> 220.dp
+                                    else -> 150.dp
+                                },
+                            ),
                         )
                     } else if (!askingToPractice) {
                         YouTubeVideoPlayer(videoId = video.youtubeId, title = stringResource(video.title))
