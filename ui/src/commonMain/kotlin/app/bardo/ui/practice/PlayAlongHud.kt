@@ -287,9 +287,15 @@ fun ResultBreakdown(results: List<BeatResult>) {
     val close = results.count { it == BeatResult.EARLY || it == BeatResult.LATE }
     val wrong = results.size - right - close
     val words = listOfNotNull(
-        stringResource(Res.string.play_along_breakdown_right, right),
+        // "1 certa", not "1 certas" (2026-12-22).
+        if (right == 1) stringResource(Res.string.play_along_breakdown_right_one)
+        else stringResource(Res.string.play_along_breakdown_right, right),
         close.takeIf { it > 0 }?.let { stringResource(Res.string.play_along_breakdown_close, it) },
-        wrong.takeIf { it > 0 }?.let { stringResource(Res.string.play_along_breakdown_wrong, it) },
+        when (wrong) {
+            0 -> null
+            1 -> stringResource(Res.string.play_along_breakdown_wrong_one)
+            else -> stringResource(Res.string.play_along_breakdown_wrong, wrong)
+        },
     ).joinToString(" · ")
     Column(Modifier.fillMaxWidth().semantics { contentDescription = words }, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(Modifier.fillMaxWidth().height(14.dp).clip(RoundedCornerShape(50))) {

@@ -457,6 +457,8 @@
     <string name="play_along_breakdown_right">%1$d certas</string>
     <string name="play_along_breakdown_close">%1$d fora do tempo</string>
     <string name="play_along_breakdown_wrong">%1$d erradas ou perdidas</string>
+    <string name="play_along_breakdown_right_one">1 certa</string>
+    <string name="play_along_breakdown_wrong_one">1 errada ou perdida</string>
     <string name="melody_speed">Velocidade</string>
     <string name="melody_speed_slow">Devagar</string>
     <string name="melody_speed_normal">Normal</string>
