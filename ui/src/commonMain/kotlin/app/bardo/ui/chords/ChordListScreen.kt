@@ -141,12 +141,14 @@ fun ChordListScreen(
             val start = ChordLessonCatalog.nextToStart(items.map { it.level != null })
             if (items.isNotEmpty()) ChordListCheer(items, Modifier.align(Alignment.CenterHorizontally))
             // A phone lying down: lower, wider cards and a shorter gap, so a chord does not take the whole screen.
-            val short = isShortWindow() || isLowWideWindow()
+            val lowWide = isLowWideWindow()
+            val short = isShortWindow() || lowWide
             val player = rememberSoundPlayer()
             val listen = stringResource(Res.string.chord_list_listen)
-            BoxWithConstraints(Modifier.fillMaxWidth().widthIn(max = PATH_MAX_WIDTH).align(Alignment.CenterHorizontally)) {
+            BoxWithConstraints(Modifier.fillMaxWidth().widthIn(max = if (lowWide) STAIRCASE_MAX_WIDTH else PATH_MAX_WIDTH).align(Alignment.CenterHorizontally)) {
                 // On a tablet or computer the cards grow a little, like the song path (2026-12-18).
                 val cardWidth = minOf(if (short) COMPACT_CARD_WIDTH else if (maxWidth >= 700.dp) WIDE_CARD_WIDTH else MAX_CARD_WIDTH, maxWidth * 0.66f)
+                val staircase = lowWide && maxWidth >= cardWidth * 3 + 80.dp
                 WindingPath(
                     count = items.size,
                     done = { items[it].level != null },
@@ -154,6 +156,9 @@ fun ChordListScreen(
                     todoColor = colors.onTertiary.copy(alpha = 0.3f),
                     modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                     gap = if (short) 20.dp else 36.dp,
+                    // A computer: the cards step down like a staircase, side by side, so more lessons fit (2026-12-19).
+                    stagger = staircase,
+                    maxSwing = if (staircase) cardWidth + 40.dp else 210.dp,
                 ) { index ->
                     val item = items[index]
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -211,6 +216,7 @@ private val MAX_CARD_WIDTH = 220.dp
 private val COMPACT_CARD_WIDTH = 260.dp
 private val WIDE_CARD_WIDTH = 280.dp
 private val PATH_MAX_WIDTH = 760.dp
+private val STAIRCASE_MAX_WIDTH = 900.dp
 
 @Composable
 private fun ChordCard(item: ChordListItem, best: Int?, startHere: Boolean, onClick: () -> Unit, compact: Boolean = false, modifier: Modifier = Modifier) {
