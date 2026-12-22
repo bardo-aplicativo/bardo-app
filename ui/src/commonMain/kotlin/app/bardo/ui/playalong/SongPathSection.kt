@@ -127,7 +127,8 @@ fun ColumnScope.SongPathSection(
     // On a phone lying down the intro hid the first card; the Tom's balloon says what to do (2026-12-18).
     if (!isShortWindow()) Text(stringResource(Res.string.song_path_intro), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
     // A phone lying down: lower cards and a smaller swing, so the path does not take a screen per song.
-    val short = isShortWindow() || isLowWideWindow()
+    val lowWide = isLowWideWindow()
+    val short = isShortWindow() || lowWide
     TomCheer(SongPath.cheer(bests), Modifier.align(Alignment.CenterHorizontally))
     // One big button that opens the song to play next, as the "continue" button of game-like learning apps
     // (2026-12-18): the first song still without a star, always open (SongPath.nextToEarn).
@@ -164,9 +165,11 @@ fun ColumnScope.SongPathSection(
         val starred = SongPath.starred(unit, bests)
         UnitBanner(index + 1, unit, starred, songs.size, Modifier.align(Alignment.CenterHorizontally))
         if (songs.isEmpty()) return@forEachIndexed
-        BoxWithConstraints(Modifier.widthIn(max = 760.dp).fillMaxWidth().align(Alignment.CenterHorizontally).padding(vertical = 4.dp)) {
+        BoxWithConstraints(Modifier.widthIn(max = if (lowWide) 900.dp else 760.dp).fillMaxWidth().align(Alignment.CenterHorizontally).padding(vertical = 4.dp)) {
             // On a tablet or computer the cards grow a little, so long song names and the lock line fit (2026-12-18).
             val cardWidth = minOf(if (short) 260.dp else if (maxWidth >= 700.dp) 280.dp else 220.dp, maxWidth * 0.66f)
+            // A computer: the songs step down like a staircase, like the chord lists (2026-12-19).
+            val staircase = lowWide && maxWidth >= cardWidth * 3 + 80.dp
             WindingPath(
                 count = songs.size,
                 done = { (bests[PlayAlongCatalog.trackSongId(songs[it].track)] ?: 0) >= XpRules.ONE_STAR_PERCENT },
@@ -174,6 +177,8 @@ fun ColumnScope.SongPathSection(
                 todoColor = colors.onTertiary.copy(alpha = 0.3f),
                 modifier = Modifier.fillMaxWidth(),
                 gap = if (short) 20.dp else 36.dp,
+                stagger = staircase,
+                maxSwing = if (staircase) cardWidth + 40.dp else 210.dp,
             ) { i ->
                 val song = songs[i]
                 val track = song.track
