@@ -567,7 +567,10 @@ private fun ModulesInRows(
         val gap = 20.dp
         // 266 dp is the narrowest a card can be with its three chord charts (3 × 82 + 2 × 10): at 1024 × 768 three
         // cards fit in a row, where at 300 dp the third went alone to a second row (2026-12-22).
-        val columns = ((maxWidth + gap) / (MIN_MODULE_CARD_WIDTH + gap)).toInt().coerceAtLeast(1)
+        // Never more columns than the biggest module has cards: four columns of 279 dp left the three cards of
+        // each module short of the dashed lines on a wide screen, where 380 dp fit (2026-12-22).
+        val mostCards = HomeCatalog.modules.maxOf { it.lessons.size }
+        val columns = ((maxWidth + gap) / (MIN_MODULE_CARD_WIDTH + gap)).toInt().coerceIn(1, mostCards)
         // 1 dp less than the share: rounding to whole pixels could push the last card of a row onto a
         // line of its own (three cards fit at 1180 × 820, but only two showed; 2026-12-22).
         val width = minOf(380.dp, (maxWidth - gap * (columns - 1)) / columns - 1.dp)
