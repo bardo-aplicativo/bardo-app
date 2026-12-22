@@ -436,7 +436,8 @@ fun MelodyScreen(
                                     Text(stringResource(Res.string.melody_body, track.beatsPerMinute), style = MaterialTheme.typography.bodyLarge)
                                 }
                                 if (!introLate) intro()
-                                speed?.let { SpeedChooser(it, onSpeed, suggested) }
+                                // A phone lying down: the "Dica do Tom" after the buttons, so "Começar" shows without scrolling (2026-12-22).
+                                speed?.let { SpeedChooser(it, onSpeed, suggested.takeUnless { short }) }
                                 // On a phone standing up the buttons come before the legend and the notes, so
                                 // "Começar" shows without scrolling (2026-12-18, responsiveness).
                                 val details: @Composable () -> Unit = {
@@ -456,6 +457,7 @@ fun MelodyScreen(
                                     // A phone lying down: "Ouvir a música" and the main button side by side,
                                     // the explanations after them (2026-12-18).
                                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) { listen(); main() }
+                                    if (speed != null) suggested?.let { SpeedHint(it) }
                                     micText()
                                 } else if (introLate) {
                                     listen()
@@ -568,20 +570,24 @@ private fun SpeedChooser(speed: MelodySpeed, onSpeed: (MelodySpeed) -> Unit, sug
         }
         }
         // Why the screen opened on this speed (2026-12-18): the Tutoring's suggestion, said in words.
-        suggested?.let {
-            Text(
-                stringResource(
-                    when (it) {
-                        MelodySpeed.SLOW -> Res.string.melody_speed_hint_slow
-                        MelodySpeed.NORMAL -> Res.string.melody_speed_hint_normal
-                        MelodySpeed.FAST -> Res.string.melody_speed_hint_fast
-                    },
-                ),
-                style = MaterialTheme.typography.bodyMedium,
-                color = colors.inverseOnSurface,
-            )
-        }
+        suggested?.let { SpeedHint(it) }
     }
+}
+
+/** "Dica do Tom: …": why the screen opened on this speed. */
+@Composable
+private fun SpeedHint(suggested: MelodySpeed) {
+    Text(
+        stringResource(
+            when (suggested) {
+                MelodySpeed.SLOW -> Res.string.melody_speed_hint_slow
+                MelodySpeed.NORMAL -> Res.string.melody_speed_hint_normal
+                MelodySpeed.FAST -> Res.string.melody_speed_hint_fast
+            },
+        ),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.inverseOnSurface,
+    )
 }
 
 private val NARROW_SCREEN = 420.dp
@@ -606,5 +612,6 @@ private val READY_SIDE_ROOM = 420.dp
 /** Room under the lane before the pass on a tablet standing up: the explanation, the speeds, the legend and the buttons. */
 private val READY_TALL_ROOM = 560.dp
 
-/** Room under the lane before the pass on a phone lying down: the title row and the start buttons (2026-12-22). */
-private val SHORT_READY_ROOM = 180.dp
+/** Room under the lane before the pass on a phone lying down: the title row, the speeds and the start buttons
+ * (2026-12-22: 250 dp, because on a 568 × 320 phone "Começar" was below the fold). */
+private val SHORT_READY_ROOM = 250.dp
