@@ -516,8 +516,14 @@ private fun SpeedChooser(speed: MelodySpeed, onSpeed: (MelodySpeed) -> Unit, sug
         Text(stringResource(Res.string.melody_speed), style = MaterialTheme.typography.titleSmall)
         // Three equal segments on one line, even on a 320 dp phone, so "Começar" stays near the top (2026-12-18).
         BoxWithConstraints(Modifier.widthIn(max = 420.dp).fillMaxWidth()) {
-        val labelStyle = if (maxWidth < 300.dp) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelLarge
-        Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        // Beside the Tom on a folded phone (280 dp screen, about 190 dp here, 2026-12-22) "Devagar" was cut: smaller text and gaps.
+        val tiny = maxWidth < 220.dp
+        val labelStyle = when {
+            tiny -> MaterialTheme.typography.labelSmall
+            maxWidth < 300.dp -> MaterialTheme.typography.labelMedium
+            else -> MaterialTheme.typography.labelLarge
+        }
+        Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(if (tiny) 4.dp else 6.dp)) {
             MelodySpeed.entries.forEach { option ->
                 val chosen = option == speed
                 val focus = remember { MutableInteractionSource() }
@@ -543,7 +549,7 @@ private fun SpeedChooser(speed: MelodySpeed, onSpeed: (MelodySpeed) -> Unit, sug
                         .focusRing(focus, RoundedCornerShape(50), if (chosen) colors.onSecondary else colors.secondary)
                         .selectable(selected = chosen, interactionSource = focus, indication = LocalIndication.current, role = Role.RadioButton, onClick = { onSpeed(option) })
                         .wrapContentHeight(Alignment.CenterVertically)
-                        .padding(horizontal = 4.dp),
+                        .padding(horizontal = if (tiny) 2.dp else 4.dp),
                 )
             }
         }
