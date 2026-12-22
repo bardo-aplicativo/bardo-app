@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -101,12 +103,8 @@ fun TuningCheckScreen(
     onRetryMic: () -> Unit = {},
 ) {
     // On a computer or tablet the light card keeps a margin and round corners, lined up with the stage bar (2026-12-18).
-    val wide = isWideWindow()
-    Surface(
-        if (wide) Modifier.fillMaxSize().padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp) else Modifier.fillMaxSize(),
-        shape = if (wide) RoundedCornerShape(24.dp) else RectangleShape,
-    ) {
-      BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+    val cardWide = isWideWindow()
+    BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         // Lying down (two panes), the microphone ask goes to the right, which is empty until the microphone opens (2026-12-18).
         val wide = maxWidth > maxHeight
         val micAsk: @Composable () -> Unit = {
@@ -116,51 +114,71 @@ fun TuningCheckScreen(
                 Button(onClick = onAllowMic, interactionSource = ringFocus1.source, modifier = ringFocus1.modifier.then(Modifier.widthIn(max = MAX_BUTTON_WIDTH).fillMaxWidth())) { Text(stringResource(Res.string.practice_mic_allow)) }
             }
         }
-        AdaptivePanes(
-            // A computer or tablet (2026-12-18): no wider than the string-by-string practice, so the rows don't stretch.
-            modifier = Modifier.widthIn(max = MAX_TUNING_WIDTH).fillMaxSize().safeDrawingPadding().padding(20.dp),
-            start = {
-                Text(stringResource(Res.string.tuning_check_title), style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.tertiary)
-                Text(stringResource(Res.string.tuning_check_instructions), style = MaterialTheme.typography.bodyLarge)
+        val start: @Composable ColumnScope.() -> Unit = {
+            Text(stringResource(Res.string.tuning_check_title), style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.tertiary)
+            Text(stringResource(Res.string.tuning_check_instructions), style = MaterialTheme.typography.bodyLarge)
 
-                if (!wide) micAsk()
+            if (!wide) micAsk()
 
-                state.strings.forEachIndexed { i, string -> TuningRow(string, isCurrent = i == state.currentIndex) }
-            },
-            end = {
-                if (wide) micAsk()
-                state.micError?.let { MicrophoneErrorMessage(it, onAllowMic, onRetryMic) }
+            state.strings.forEachIndexed { i, string -> TuningRow(string, isCurrent = i == state.currentIndex) }
+        }
+        val end: @Composable ColumnScope.() -> Unit = {
+            if (wide) micAsk()
+            state.micError?.let { MicrophoneErrorMessage(it, onAllowMic, onRetryMic) }
 
-                val current = state.current
-                if (hasMic && state.micError == null && current != null && (state.phase == Phase.LISTENING || state.phase == Phase.IDLE)) {
-                    Text(stringResource(Res.string.tuning_check_play_now, current.stringNumber), style = MaterialTheme.typography.headlineSmall)
-                    if (state.noClearNote) {
-                        Text(stringResource(Res.string.tuning_check_no_clear_note), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.error)
+            val current = state.current
+            if (hasMic && state.micError == null && current != null && (state.phase == Phase.LISTENING || state.phase == Phase.IDLE)) {
+                Text(stringResource(Res.string.tuning_check_play_now, current.stringNumber), style = MaterialTheme.typography.headlineSmall)
+                if (state.noClearNote) {
+                    Text(stringResource(Res.string.tuning_check_no_clear_note), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.error)
+                }
+                Text(stringResource(Res.string.practice_listening), style = MaterialTheme.typography.bodyLarge)
+                val volume = stringResource(Res.string.practice_volume)
+                LinearProgressIndicator(
+                    progress = { (((state.levelDb ?: -60.0) + 60.0) / 60.0).coerceIn(0.0, 1.0).toFloat() },
+                    modifier = Modifier.fillMaxWidth().semantics { contentDescription = volume },
+                )
+            }
+
+            when (state.phase) {
+                Phase.NEEDS_TUNING -> {
+                    Text(stringResource(Res.string.tuning_check_needs_tuning), style = MaterialTheme.typography.bodyLarge)
+                    val ringFocus2 = rememberButtonFocus(MaterialTheme.colorScheme.secondary)
+                    Button(onClick = onCheckAgain, interactionSource = ringFocus2.source, modifier = ringFocus2.modifier.then(Modifier.widthIn(max = MAX_BUTTON_WIDTH).fillMaxWidth())) { Text(stringResource(Res.string.tuning_check_again)) }
+                }
+                Phase.PASSED -> {
+                    Text(stringResource(Res.string.tuning_check_passed), style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.primary)
+                    val ringFocus3 = rememberButtonFocus(MaterialTheme.colorScheme.secondary)
+                    Button(onClick = onContinue, interactionSource = ringFocus3.source, modifier = ringFocus3.modifier.then(Modifier.widthIn(max = MAX_BUTTON_WIDTH).fillMaxWidth())) { Text(stringResource(Res.string.tuning_check_continue)) }
+                }
+                else -> Unit
+            }
+        }
+        if (cardWide && !wide) {
+            // A tablet standing up (2026-12-22): the card ends with its content, instead of a half-empty card down to the bottom.
+            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
+                Surface(Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp).widthIn(max = MAX_TUNING_WIDTH).fillMaxWidth(), shape = RoundedCornerShape(24.dp)) {
+                    Column(Modifier.safeDrawingPadding().padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                        start()
+                        end()
                     }
-                    Text(stringResource(Res.string.practice_listening), style = MaterialTheme.typography.bodyLarge)
-                    val volume = stringResource(Res.string.practice_volume)
-                    LinearProgressIndicator(
-                        progress = { (((state.levelDb ?: -60.0) + 60.0) / 60.0).coerceIn(0.0, 1.0).toFloat() },
-                        modifier = Modifier.fillMaxWidth().semantics { contentDescription = volume },
+                }
+            }
+        } else {
+            Surface(
+                if (cardWide) Modifier.fillMaxSize().padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp) else Modifier.fillMaxSize(),
+                shape = if (cardWide) RoundedCornerShape(24.dp) else RectangleShape,
+            ) {
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+                    AdaptivePanes(
+                        // A computer or tablet (2026-12-18): no wider than the string-by-string practice, so the rows don't stretch.
+                        modifier = Modifier.widthIn(max = MAX_TUNING_WIDTH).fillMaxSize().safeDrawingPadding().padding(20.dp),
+                        start = start,
+                        end = end,
                     )
                 }
-
-                when (state.phase) {
-                    Phase.NEEDS_TUNING -> {
-                        Text(stringResource(Res.string.tuning_check_needs_tuning), style = MaterialTheme.typography.bodyLarge)
-                        val ringFocus2 = rememberButtonFocus(MaterialTheme.colorScheme.secondary)
-                        Button(onClick = onCheckAgain, interactionSource = ringFocus2.source, modifier = ringFocus2.modifier.then(Modifier.widthIn(max = MAX_BUTTON_WIDTH).fillMaxWidth())) { Text(stringResource(Res.string.tuning_check_again)) }
-                    }
-                    Phase.PASSED -> {
-                        Text(stringResource(Res.string.tuning_check_passed), style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.primary)
-                        val ringFocus3 = rememberButtonFocus(MaterialTheme.colorScheme.secondary)
-                        Button(onClick = onContinue, interactionSource = ringFocus3.source, modifier = ringFocus3.modifier.then(Modifier.widthIn(max = MAX_BUTTON_WIDTH).fillMaxWidth())) { Text(stringResource(Res.string.tuning_check_continue)) }
-                    }
-                    else -> Unit
-                }
-            },
-        )
-      }
+            }
+        }
     }
 }
 
