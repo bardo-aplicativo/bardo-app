@@ -540,12 +540,15 @@ private val MODULE_ROWS_MAX_WIDTH = 1180.dp
 /** The grid with its side paddings (40 + 1180 + 24 dp): wider windows centre it. */
 private val GRID_MAX_WIDTH = 1244.dp
 
+/** The narrowest module card in [ModulesInRows]: room for three chord charts. */
+private val MIN_MODULE_CARD_WIDTH = 266.dp
+
 /** Below this window height, lying down keeps the Figma's sideways modules (a phone lying down). */
 private val GRID_MIN_HEIGHT = 600.dp
 
 /**
  * The modules one under the other, each one's cards in rows that wrap (2026-12-18, for a tablet lying
- * down or a computer): as many cards per row as fit, 300 to 380 dp wide.
+ * down or a computer): as many cards per row as fit, 266 to 380 dp wide.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -562,7 +565,9 @@ private fun ModulesInRows(
     // the cards instead of running on across an empty window (2026-12-22).
     BoxWithConstraints(Modifier.padding(start = 40.dp, end = 24.dp).widthIn(max = MODULE_ROWS_MAX_WIDTH).fillMaxWidth()) {
         val gap = 20.dp
-        val columns = ((maxWidth + gap) / (300.dp + gap)).toInt().coerceAtLeast(1)
+        // 266 dp is the narrowest a card can be with its three chord charts (3 × 82 + 2 × 10): at 1024 × 768 three
+        // cards fit in a row, where at 300 dp the third went alone to a second row (2026-12-22).
+        val columns = ((maxWidth + gap) / (MIN_MODULE_CARD_WIDTH + gap)).toInt().coerceAtLeast(1)
         // 1 dp less than the share: rounding to whole pixels could push the last card of a row onto a
         // line of its own (three cards fit at 1180 × 820, but only two showed; 2026-12-22).
         val width = minOf(380.dp, (maxWidth - gap * (columns - 1)) / columns - 1.dp)
