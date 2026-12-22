@@ -247,6 +247,8 @@ fun MelodyScreen(
                 short && state.phase == TimedStrumState.Phase.READY -> 110.dp
                 narrow && state.phase == TimedStrumState.Phase.READY -> 170.dp
                 state.phase == TimedStrumState.Phase.READY -> (maxHeight * 0.3f).coerceIn(170.dp, 280.dp)
+                // A large phone lying down (2026-12-22): the lane leaves room for the Tom's feedback below it, even when the window is wide.
+                short -> (maxHeight - 200.dp).coerceIn(110.dp, 220.dp)
                 // On a computer or tablet the lane grows during the pass, so the notes are easier to read from the guitar (2026-12-18).
                 maxWidth >= WIDE_LANE_WIDTH -> (maxHeight * 0.6f).coerceIn(300.dp, 480.dp)
                 else -> (maxHeight * 0.5f).coerceIn(170.dp, 300.dp)
