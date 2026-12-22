@@ -125,21 +125,25 @@ fun ChordListScreen(
                 .wrapContentWidth(Alignment.CenterHorizontally).widthIn(max = 1100.dp).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
+            // A phone lying down (2026-12-22): the Tom's balloon beside the title, not under it, so the first
+            // card shows without scrolling on a 915 × 412 screen.
+            val cheerBeside = isShortWindow() && items.isNotEmpty()
             Row(verticalAlignment = Alignment.CenterVertically) {
                 BackArrowButton(onClick = onExit)
                 Text(
                     stringResource(family.titleRes),
                     style = MaterialTheme.typography.headlineSmall,
                     color = colors.inverseOnSurface,
-                    modifier = Modifier.padding(start = 12.dp),
+                    modifier = Modifier.padding(start = 12.dp, end = 16.dp),
                 )
+                if (cheerBeside) ChordListCheer(items, Modifier.weight(1f))
             }
             // On a phone lying down the intro hid the first card; the Tom's balloon says what to do (2026-12-18).
             if (!isShortWindow()) Text(stringResource(Res.string.chord_list_intro), style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
             // A lesson path, as in game-like learning apps (asked by the team on 2026-12-17): the cards one
             // under the other, swinging from side to side, with "Comece aqui" on the first one never practised.
             val start = ChordLessonCatalog.nextToStart(items.map { it.level != null })
-            if (items.isNotEmpty()) ChordListCheer(items, Modifier.align(Alignment.CenterHorizontally))
+            if (items.isNotEmpty() && !cheerBeside) ChordListCheer(items, Modifier.align(Alignment.CenterHorizontally))
             // A phone lying down: lower, wider cards and a shorter gap, so a chord does not take the whole screen.
             val lowWide = isLowWideWindow()
             val short = isShortWindow() || lowWide
