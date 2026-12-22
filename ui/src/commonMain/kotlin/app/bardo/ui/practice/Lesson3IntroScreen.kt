@@ -46,6 +46,7 @@ import app.bardo.ui.components.isShortWindow
 import app.bardo.ui.components.isTallWindow
 import app.bardo.ui.components.isWideWindow
 import app.bardo.ui.components.windowHeight
+import app.bardo.ui.components.windowWidth
 import androidx.compose.ui.platform.LocalUriHandler
 
 /**
@@ -85,11 +86,14 @@ fun Lesson3IntroScreen(askingToPractice: Boolean, onGoToPractice: () -> Unit, on
                             // Taller on a tablet standing up, like the neck of step 3 (2026-12-22): a long, low neck squeezes the strings.
                             modifier = Modifier.fillMaxWidth().height(
                                 when {
+                                    // A computer or tablet lying down, even a tall one (1280 × 800, Full HD), grows with the window (2026-12-22).
+                                    isWideWindow() && !isShortWindow() && windowWidth() > windowHeight() ->
+                                        (windowHeight() - DEMO_NECK_MARGIN).coerceIn(200.dp, 400.dp)
                                     isTallWindow() && isWideWindow() -> 320.dp
                                     isTallWindow() -> 220.dp
                                     // A computer or tablet lying down (2026-12-22): grows with the window, like step 3, instead
                                     // of a 150 dp neck over half an empty screen (1024 × 600, 1280 × 720).
-                                    isWideWindow() && !isShortWindow() -> (windowHeight() - DEMO_NECK_MARGIN).coerceIn(200.dp, 320.dp)
+                                    isWideWindow() && !isShortWindow() -> (windowHeight() - DEMO_NECK_MARGIN).coerceIn(200.dp, 400.dp)
                                     else -> 150.dp
                                 },
                             ),

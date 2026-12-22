@@ -32,6 +32,7 @@ import app.bardo.ui.components.AdaptivePanes
 import app.bardo.ui.components.isShortWindow
 import app.bardo.ui.components.isTallWindow
 import app.bardo.ui.components.windowHeight
+import app.bardo.ui.components.windowWidth
 import app.bardo.ui.components.isNarrowWindow
 import app.bardo.ui.components.isWideWindow
 import app.bardo.ui.components.BardoPrimaryButton
@@ -119,11 +120,14 @@ fun FingerPlacementContent(
                     // A big phone lying down (400 dp high or more) has room for a less squashed neck (2026-12-22).
                     modifier = Modifier.fillMaxWidth().height(
                         if (isShortWindow()) (if (windowHeight() >= BIG_PHONE_LANDSCAPE) 124.dp else 84.dp)
+                        // A computer or tablet lying down, even a tall one (1280 × 800, Full HD): grows with the window
+                        // (2026-12-22), instead of the fixed 320 dp of a tablet standing up.
+                        else if (isWideWindow() && windowWidth() > windowHeight()) (windowHeight() - COMPUTER_NECK_MARGIN).coerceIn(200.dp, 400.dp)
                         else if (isTallWindow() && isWideWindow()) 320.dp
                         else if (isTallWindow()) 220.dp
                         // A computer screen: wide but not tall, with room under the neck (2026-12-19). It grows with the
                         // window's height, so the neck is not a thin strip above an empty half (2026-12-22).
-                        else if (isWideWindow()) (windowHeight() - COMPUTER_NECK_MARGIN).coerceIn(200.dp, 320.dp)
+                        else if (isWideWindow()) (windowHeight() - COMPUTER_NECK_MARGIN).coerceIn(200.dp, 400.dp)
                         else if (small) 110.dp
                         else 150.dp,
                     ),
