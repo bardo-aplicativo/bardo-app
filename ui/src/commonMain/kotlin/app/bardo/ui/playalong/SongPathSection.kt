@@ -167,7 +167,13 @@ fun ColumnScope.SongPathSection(
         if (songs.isEmpty()) return@forEachIndexed
         BoxWithConstraints(Modifier.widthIn(max = if (lowWide) 900.dp else 760.dp).fillMaxWidth().align(Alignment.CenterHorizontally).padding(vertical = 4.dp)) {
             // On a tablet or computer the cards grow a little, so long song names and the lock line fit (2026-12-18).
-            val cardWidth = minOf(if (short) 260.dp else if (maxWidth >= 700.dp) 280.dp else 220.dp, maxWidth * 0.66f)
+            // On a phone held upright the cards take a bit more of the width (up to 260 dp), so names like
+            // "Barquinho na lagoa" fit on one line; the path still swings a little (2026-12-22).
+            val cardWidth = when {
+                short -> minOf(260.dp, maxWidth * 0.66f)
+                maxWidth >= 700.dp -> minOf(280.dp, maxWidth * 0.66f)
+                else -> minOf(260.dp, maxWidth * 0.8f)
+            }
             // A computer: the songs step down like a staircase, like the chord lists (2026-12-19).
             val staircase = lowWide && maxWidth >= cardWidth * 3 + 80.dp
             WindingPath(
