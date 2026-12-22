@@ -57,14 +57,15 @@ internal fun isWideWindow(): Boolean {
 private val WIDE_WINDOW = 700.dp
 
 /**
- * Whether the window is a computer screen: wide (900 dp or more) but under 1000 dp high. Lesson paths
- * then use their lower cards too, so more than one lesson shows without scrolling (2026-12-18).
+ * Whether the window is a computer screen (or a tablet lying down): wide (900 dp or more) and wider than
+ * it is high. Lesson paths then use their lower cards too, so more than one lesson shows without scrolling
+ * (2026-12-18). Until 2026-12-22 it also had to be under 1000 dp high, which left out a Full HD screen
+ * (1920 x 1080): only two lessons showed there.
  */
 @Composable
 internal fun isLowWideWindow(): Boolean {
     val size = LocalWindowInfo.current.containerSize
-    return with(LocalDensity.current) { size.width.toDp() >= LOW_WIDE_MIN_WIDTH && size.height.toDp() < LOW_WIDE_MAX_HEIGHT }
+    return with(LocalDensity.current) { size.width.toDp() >= LOW_WIDE_MIN_WIDTH && size.width > size.height }
 }
 
 private val LOW_WIDE_MIN_WIDTH = 900.dp
-private val LOW_WIDE_MAX_HEIGHT = 1000.dp
